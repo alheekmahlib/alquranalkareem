@@ -1422,13 +1422,13 @@
     "type": "text",
     "placeholders": {}
   },
-  "What'sNewDetails15": "۞ Kur'an Öğretmeni bölümündeki Tasmee' iyileştirildi ve Tasmee' sıkılığını ayarlamaya yönelik yeni seçenekler eklendi.\n۞ Başlangıç ekranı seçimindeki bir sorun giderildi.\n۞ Yeni bir yazı tipi eklendi.\n۞ Performans iyileştirmeleri.",
-  "@What'sNewDetails15": {
+  "chooseDhekr": "اختر الذكر",
+  "@chooseDhekr": {
     "type": "text",
     "placeholders": {}
   },
-  "chooseDhekr": "اختر الذكر",
-  "@chooseDhekr": {
+  "What'sNewDetails16": "۞ Uygulamanın tüm bölümleri için yeni etkileşimli tanıtım turları eklendi: Mushaf, Tasmee, Sesli Mushaf, Midad, İslam Kütüphanesi, Zikir ve Ana Ekran — Ayarlar'dan dilediğiniz an yeniden oynatılabilir.\n۞ Midad'ın güvenilirliği ve ağ geçidi bağlantısının güvenliği iyileştirildi; yerel kitaplarında gezinme sorunu giderildi.\n۞ Cihaz senkronizasyonunda QR kod tarayıcı iyileştirildi.",
+  "@What'sNewDetails16": {
     "type": "text",
     "placeholders": {}
   },

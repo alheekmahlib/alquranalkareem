@@ -22,30 +22,13 @@ class SyncScannerScreen extends GetView<SyncScannerController> {
       ),
       body: Stack(
         children: [
-          Obx(
-            () => controller.cameraFailed.value
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(32.0),
-                      child: Text(
-                        'cameraPermissionDenied'.tr,
-                        textAlign: TextAlign.center,
-                        style: AppTextStyles.bodyMedium().copyWith(
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  )
-                : ReaderWidget(
-                    onScan: controller.onScan,
-                    onControllerCreated: controller.onControllerCreated,
-                    codeFormat: Format.qrCode,
-                    tryHarder: true,
-                    showScannerOverlay: false,
-                    showFlashlight: false,
-                    showToggleCamera: false,
-                    showGallery: false,
-                  ),
+          // بلا template ولا overlay من المكتبة: معاينة الكاميرا وحدها،
+          // والإطار وخط المسح الخاصان بالتطبيق يُرسمان فوقها.
+          BarcodeScanner(
+            controller: controller.scanner,
+            onDetect: controller.onDetect,
+            overlayBuilder: (_, __) => const SizedBox.shrink(),
+            errorBuilder: (context, _) => _cameraDenied(context),
           ),
           Center(
             child: Obx(
@@ -132,4 +115,16 @@ class SyncScannerScreen extends GetView<SyncScannerController> {
       ),
     );
   }
+
+  /// أغلب أخطاء الكاميرا سببها رفض الإذن — البديل هو الرمز اليدوي.
+  Widget _cameraDenied(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(32.0),
+      child: Text(
+        'cameraPermissionDenied'.tr,
+        textAlign: TextAlign.center,
+        style: AppTextStyles.bodyMedium().copyWith(color: Colors.white),
+      ),
+    ),
+  );
 }

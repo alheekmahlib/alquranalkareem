@@ -1421,13 +1421,13 @@
     "type": "text",
     "placeholders": {}
   },
-  "What'sNewDetails15": "۞ Improved Tasmee' in the Quran Teacher section, with new options to set Tasmee' strictness.\n۞ Fixed an issue with selecting the Start Screen.\n۞ Added a new font.\n۞ Performance improvements.",
-  "@What'sNewDetails15": {
+  "chooseDhekr": "Set a time for reflection.",
+  "@chooseDhekr": {
     "type": "text",
     "placeholders": {}
   },
-  "chooseDhekr": "Set a time for reflection.",
-  "@chooseDhekr": {
+  "What'sNewDetails16": "۞ New interactive guided tours across all app sections: Mushaf, Tasmee, Audio Mushaf, Midad, Islamic Library, Athkar, and the Home screen — replayable anytime from Settings.\n۞ Improved Midad reliability and secure gateway connection, and fixed navigation in its local books.\n۞ Improved the QR code scanner for syncing across devices.",
+  "@What'sNewDetails16": {
     "type": "text",
     "placeholders": {}
   },

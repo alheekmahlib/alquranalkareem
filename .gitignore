@@ -45,7 +45,7 @@ assets/QuranData.sqlite
 .packages
 .pub-cache/
 .pub/
-.agent/
+.agents/
 docs/
 /build/
 post.md

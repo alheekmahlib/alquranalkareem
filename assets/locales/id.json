@@ -1422,13 +1422,13 @@
     "type": "text",
     "placeholders": {}
   },
-  "What'sNewDetails15": "۞ Peningkatan Tasmee' di bagian Guru Qur'an, dengan opsi baru untuk mengatur tingkat ketegasan Tasmee'.\n۞ Perbaikan masalah pemilihan Layar Awal.\n۞ Penambahan font baru.\n۞ Peningkatan performa.",
-  "@What'sNewDetails15": {
+  "chooseDhekr": "Pilih Dzikir",
+  "@chooseDhekr": {
     "type": "text",
     "placeholders": {}
   },
-  "chooseDhekr": "Pilih Dzikir",
-  "@chooseDhekr": {
+  "What'sNewDetails16": "۞ Tur interaktif baru untuk semua bagian aplikasi: Mushaf, tasmi', Mushaf audio, Midad, Perpustakaan Islami, dzikir, dan Layar Utama — dapat diputar ulang kapan saja dari Pengaturan.\n۞ Peningkatan keandalan Midad dan keamanan koneksi gateway, serta perbaikan navigasi di buku lokalnya.\n۞ Peningkatan pemindai kode QR untuk sinkronisasi perangkat.",
+  "@What'sNewDetails16": {
     "type": "text",
     "placeholders": {}
   },

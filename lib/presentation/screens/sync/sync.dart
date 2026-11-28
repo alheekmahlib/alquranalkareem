@@ -7,7 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:gap/gap.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
-import 'package:flutter_zxing/flutter_zxing.dart';
+import 'package:flutter_zxing/scanner.dart';
 import 'package:particles_flutter/engine.dart';
 import 'package:pretty_qr_code/pretty_qr_code.dart';
 

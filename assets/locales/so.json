@@ -1428,13 +1428,13 @@
     "type": "text",
     "placeholders": {}
   },
-  "What'sNewDetails15": "۞ Horumarin laga sameeyay Tasmee' qaybta Macallinka Qur'aanka, waxaana lagu daray ikhtiyaaro cusub oo lagu dejin karo darnaanta Tasmee'.\n۞ Waxaa la hagaajiyay dhibka doorashada Shaashadda Bilowga.\n۞ Waxaa lagu daray font cusub.\n۞ Horumarin waxqabadka.",
-  "@What'sNewDetails15": {
+  "chooseDhekr": "Dooro xuska.",
+  "@chooseDhekr": {
     "type": "text",
     "placeholders": {}
   },
-  "chooseDhekr": "Dooro xuska.",
-  "@chooseDhekr": {
+  "What'sNewDetails16": "۞ Safarro cusub oo wax is-marayn (interactive) oo la daray dhammaan qaybaha abka: Mushafka, tasmi', Mushafka codka, Midad, Maktabadda Islaamka, athkarka iyo Shaashadda Hore — wakhti kasta waad ku celin kartaa Dejinta.\n۞ Waxaa la hagaajiyay kalsoonida Midad, amniga xiriirka gateway-ka, iyo dhaq-dhaqaaqa buugaagtiisa gudaha ah.\n۞ Waxaa la hagaajiyay isku-dhubka qalabka ee QR-ka.",
+  "@What'sNewDetails16": {
     "type": "text",
     "placeholders": {}
   },

@@ -1422,13 +1422,13 @@
     "type": "text",
     "placeholders": {}
   },
-  "What'sNewDetails15": "۞ Pinabuti ang Tasmee' sa seksyon ng Quran Teacher, kasama ang mga bagong opsyon para itakda ang kahigpitan ng Tasmee'.\n۞ Naayos ang problema sa pagpili ng Pangunahing Screen.\n۞ Idinagdag ang bagong font.\n۞ Mga pagpapabuti sa performance.",
-  "@What'sNewDetails15": {
+  "chooseDhekr": "Piliin ang Dzikr",
+  "@chooseDhekr": {
     "type": "text",
     "placeholders": {}
   },
-  "chooseDhekr": "Piliin ang Dzikr",
-  "@chooseDhekr": {
+  "What'sNewDetails16": "۞ Mga bagong interaktibong tour sa lahat ng seksyon ng app: Mushaf, tasmi, Audio Mushaf, Midad, Islamic Library, mga Dhikr, at Home Screen — maaaring i-ulit anumang oras mula sa Mga Setting.\n۞ Pinabuti ang reliability ng Midad at seguridad ng gateway connection, at inayos ang navigation sa mga lokal nitong libro.\n۞ Pinabuti ang QR code scanner para sa pag-sync ng mga device.",
+  "@What'sNewDetails16": {
     "type": "text",
     "placeholders": {}
   },

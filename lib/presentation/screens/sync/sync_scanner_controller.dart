@@ -1,13 +1,14 @@
 part of 'sync.dart';
 
-/// متحكم شاشة مسح QR للانضمام لمجموعة مزامنة — يملك خط المسح المتحرك
-/// وحالة الالتقاط وفشل الكاميرا، ويعيد رمز الغرفة عبر Get.back.
+/// متحكم شاشة مسح QR للانضمام لمجموعة مزامنة — يملك ماسح الكاميرا وخط
+/// المسح المتحرك وحالة الالتقاط، ويعيد رمز الغرفة عبر Get.back.
 class SyncScannerController extends GetxController
     with GetSingleTickerProviderStateMixin {
   final RxBool captured = false.obs;
 
-  /// أغلب أخطاء التشغيل سببها رفض إذن الكاميرا — البديل الرمز اليدوي.
-  final RxBool cameraFailed = false.obs;
+  /// ماسح QR فقط: صيغة واحدة تُفكّك كل إطار أسرع من البحث في كل الصيغ،
+  /// وtryHarder مفعّل ضمن إعدادات الكاميرا الافتراضية.
+  late final ScannerController scanner;
 
   bool _handled = false;
   late final AnimationController scanLine;
@@ -15,6 +16,7 @@ class SyncScannerController extends GetxController
   @override
   void onInit() {
     super.onInit();
+    scanner = ScannerController(formats: const {BarcodeFormat.qrCode});
     scanLine = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2400),
@@ -23,14 +25,16 @@ class SyncScannerController extends GetxController
 
   @override
   void onClose() {
+    scanner.dispose();
     scanLine.dispose();
     super.onClose();
   }
 
-  void onScan(Code result) {
+  void onDetect(BarcodeCapture capture) {
     if (_handled) return;
-    final raw = result.text;
-    if (raw == null || !SyncLogic.isLikelyRoomCode(raw)) return;
+    // نص الرمز لا يكون null في flutter_zxing 4.
+    final raw = capture.barcode.text;
+    if (!SyncLogic.isLikelyRoomCode(raw)) return;
     _handled = true;
     final context = Get.context;
     if (context == null || MediaQuery.disableAnimationsOf(context)) {
@@ -42,10 +46,6 @@ class SyncScannerController extends GetxController
     Future.delayed(const Duration(milliseconds: 320), () {
       if (!isClosed) Get.back<String>(result: raw);
     });
-  }
-
-  void onControllerCreated(CameraController? controller, Exception? error) {
-    if (error != null) cameraFailed.value = true;
   }
 }
 

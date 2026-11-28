@@ -165,7 +165,7 @@ class SectionFilterWidget extends StatelessWidget {
               ),
             ],
           ),
-          scrollbarTheme: ScrollbarThemeData(
+          scrollbarTheme: mui.ScrollbarThemeData(
             radius: const Radius.circular(4),
             thickness: WidgetStateProperty.all(4),
           ),

@@ -28,21 +28,12 @@
       }
     },
     {
-      "identity" : "tajweedformer-apple",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/Quran-Lab/tajweedformer-apple",
-      "state" : {
-        "revision" : "c0158080cb0b3c1855dc5dbef7c68f54eaba125b",
-        "version" : "3.1.4"
-      }
-    },
-    {
       "identity" : "transistor-background-fetch",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/transistorsoft/transistor-background-fetch.git",
       "state" : {
-        "revision" : "34676021268c22c5cd356d9c96644aa0ee5fb68d",
-        "version" : "4.1.1"
+        "revision" : "399765cc89f03ccaec19464ea87f47c3f3d66f4d",
+        "version" : "4.2.1"
       }
     }
   ],

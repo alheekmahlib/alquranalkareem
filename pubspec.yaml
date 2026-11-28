@@ -3,7 +3,7 @@ description: Al-Quran Al-Kareem - Al-Heekmah Library.
 
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
-version: 5.5.7+130
+version: 5.6.0+133
 
 environment:
   sdk: '>=3.12.2 <4.0.0'
@@ -16,9 +16,9 @@ dependencies:
   another_xlider: ^3.0.2
   arabic_justified_text: ^1.0.4
   arabic_numbers: ^1.0.0
-  archive: ^4.6.0
+  archive: ^4.7.1
   awesome_notifications: ^0.12.1
-  background_fetch: ^1.7.0
+  background_fetch: ^2.0.1
   badges: ^4.0.1
   camera_desktop: ^2.0.0
   connectivity_kit:
@@ -35,12 +35,12 @@ dependencies:
       url: https://github.com/alheekmahlib/drawing_animation.git
   drift: ^2.35.4
   drift_flutter: ^0.3.1
-  dropdown_button2: ^3.1.0
+  dropdown_button2: ^4.0.0
   easy_image_viewer: ^1.5.1
   either_dart: ^1.0.0
   expansion_tile_card: ^3.0.0
   family_bottom_sheet: ^0.1.0
-  file_picker: ^13.3.2
+  file_picker: ^13.4.1
   flex_color_picker: ^4.0.0
   flexible_sheet: ^1.0.0+2
   floating_menu_expendable: ^1.1.1
@@ -51,7 +51,7 @@ dependencies:
       url: https://github.com/alheekmahlib/flutter-app-info.git
       ref: v4.0.0
   flutter_cache_manager: ^3.5.0
-  flutter_dotenv: ^6.0.1
+  flutter_dotenv: ^6.0.2
   flutter_launcher_icons: ^0.14.4
   flutter_localizations:
     sdk: flutter
@@ -63,9 +63,9 @@ dependencies:
   flutter_staggered_animations: ^1.1.1
   flutter_staggered_grid_view: ^0.7.0
   flutter_streaming_text_markdown: ^1.11.2
-  flutter_svg: ^2.3.2
+  flutter_svg: ^2.5.1
   flutter_timezone: ^5.1.1
-  flutter_zxing: ^3.1.0
+  flutter_zxing: ^4.0.0
   gap: ^3.1.0
   get: ^4.7.3
   get_it: ^9.3.0
@@ -94,7 +94,6 @@ dependencies:
     path: ../quran_library
   spotlight_tour:
     path: ../spotlight_tour
-
     # git:
     #   url: https://github.com/alheekmahlib/quran_library.git
   read_more_less: ^1.0.1
@@ -105,7 +104,7 @@ dependencies:
   # shared_preferences: ^2.2.0
   shimmer: ^4.0.0
   smooth_page_indicator: ^3.0.0
-  smooth_sheets: ^1.3.0
+  smooth_sheets: ^1.4.0
   square_percent_indicater: ^0.1.0
   timezone: ^0.11.2
   url_launcher: ^6.3.3
@@ -173,7 +172,7 @@ msix_config:
   publisher_display_name: مكتبة الحكمة - Al-hikmah Library
   identity_name: -Al-hikmahLibrary.-
   publisher: CN=80C4D4C2-E4E8-47EC-8263-D409F68DE30F
-  msix_version: 5.5.1.0
+  msix_version: 5.6.0.0
   logo_path: assets\quran_logo_mac.png
   capabilities: internetClient, microphone
   store: true
