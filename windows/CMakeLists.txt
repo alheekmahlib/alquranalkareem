@@ -52,6 +52,10 @@ add_subdirectory(${FLUTTER_MANAGED_DIR})
 # Application build; see runner/CMakeLists.txt.
 add_subdirectory("runner")
 
+# Pre-place ONNX Runtime for flutter_onnxruntime (its GitHub download source is
+# gone; see cmake/onnxruntime_nuget_fetch.cmake). Must run before the plugins.
+include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/onnxruntime_nuget_fetch.cmake)
+
 # Generated plugin build rules, which manage building the plugins and adding
 # them to the application.
 include(flutter/generated_plugins.cmake)
