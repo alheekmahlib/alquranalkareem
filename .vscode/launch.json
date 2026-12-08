@@ -2,32 +2,38 @@
     // Use IntelliSense to learn about possible attributes.
     // Hover to view descriptions of existing attributes.
     // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+    // toolArgs passes the Midad endpoints (no API keys) from the git-ignored
+    // .midad.local.json; without it the AI Assistant is "not configured".
     "version": "0.2.0",
     "configurations": [
     {
         "name": "Flutter",
         "type": "dart",
         "request": "launch",
-        "program": "lib/main.dart"
+        "program": "lib/main.dart",
+        "toolArgs": ["--dart-define-from-file=.midad.local.json"]
     },
         {
             "name": "alquranalkareem",
             "request": "launch",
             "type": "dart",
             "program": "lib/main.dart",
-            "cwd": "${workspaceFolder}"
+            "cwd": "${workspaceFolder}",
+            "toolArgs": ["--dart-define-from-file=.midad.local.json"]
         },
         {
             "name": "alquranalkareem (profile mode)",
             "request": "launch",
             "type": "dart",
-            "flutterMode": "profile"
+            "flutterMode": "profile",
+            "toolArgs": ["--dart-define-from-file=.midad.local.json"]
         },
         {
             "name": "alquranalkareem (release mode)",
             "request": "launch",
             "type": "dart",
-            "flutterMode": "release"
+            "flutterMode": "release",
+            "toolArgs": ["--dart-define-from-file=.midad.local.json"]
         }
     ]
 }

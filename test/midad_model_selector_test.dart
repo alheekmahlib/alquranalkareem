@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:material_ui/material_ui.dart' as mui;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 class _FakePathProvider extends PathProviderPlatform {
@@ -27,7 +28,13 @@ void main() {
   ) async {
     Get.testMode = true;
     await tester.pumpWidget(
-      GetMaterialApp(home: Scaffold(body: ModelSelectorWidget())),
+      // Same material_ui delegate as MyApp: dropdown_button2 needs it.
+      GetMaterialApp(
+        localizationsDelegates: const [
+          mui.DefaultMaterialLocalizations.delegate,
+        ],
+        home: Scaffold(body: ModelSelectorWidget()),
+      ),
     );
     expect(tester.takeException(), isNull);
 
@@ -35,6 +42,13 @@ void main() {
       expect(find.byType(DropdownButton2<LlmProvider>), findsNothing);
     } else {
       expect(find.text(LlmService.defaultProvider.displayName), findsOneWidget);
+      // Opening the menu pushes a route that also needs material_ui ancestors.
+      await tester.tap(find.text(LlmService.defaultProvider.displayName));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text(LlmService.providers.last.displayName), findsWidgets);
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
       final next = LlmService.providers.firstWhere(
         (p) => p.id == 'zai-glm-4-5-flash',
       );

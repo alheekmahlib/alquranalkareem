@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart' as mui;
 import 'package:spotlight_tour/spotlight_tour.dart';
 
 import 'core/services/languages/app_constants.dart';
@@ -42,6 +43,9 @@ class MyApp extends StatelessWidget {
             title: 'Al Quran Al Kareem',
             localizationsDelegates: const [
               GlobalMaterialLocalizations.delegate,
+              // Packages built on material_ui (e.g. dropdown_button2) look up
+              // its own MaterialLocalizations, separate from flutter/material.
+              mui.GlobalMaterialLocalizations.delegate,
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
             ],
