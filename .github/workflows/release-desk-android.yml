@@ -58,8 +58,15 @@ jobs:
             echo "keyPassword=$KEY_PASSWORD"
           } > android/key.properties
 
+      - name: Write Midad config (public endpoints only, no API keys)
+        env:
+          MIDAD_CONFIG_JSON: ${{ secrets.MIDAD_CONFIG_JSON }}
+        run: |
+          if [ -z "$MIDAD_CONFIG_JSON" ]; then echo "::error::Missing GitHub secret: MIDAD_CONFIG_JSON"; exit 1; fi
+          printf '%s' "$MIDAD_CONFIG_JSON" > .midad.local.json
+
       - name: Build app bundle
-        run: flutter build appbundle --release --build-name "${{ inputs.version }}" --build-number "${{ inputs.build }}"
+        run: flutter build appbundle --release --dart-define-from-file=.midad.local.json --build-name "${{ inputs.version }}" --build-number "${{ inputs.build }}"
 
       - name: Check signing
         run: keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab | head -6

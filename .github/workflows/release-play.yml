@@ -41,7 +41,7 @@ jobs:
           path: spotlight_tour
       - name: Validate required secrets
         env:
-          DOTENV_BASE64: ${{ secrets.DOTENV_BASE64 }}
+          MIDAD_CONFIG_JSON: ${{ secrets.MIDAD_CONFIG_JSON }}
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -50,7 +50,7 @@ jobs:
         run: |
           miss=0
           need() { if [ -z "${!1}" ]; then echo "::error::Missing GitHub secret: $1"; miss=1; fi; }
-          need DOTENV_BASE64
+          need MIDAD_CONFIG_JSON
           need ANDROID_KEYSTORE_BASE64
           need ANDROID_KEYSTORE_PASSWORD
           need ANDROID_KEY_ALIAS
@@ -66,10 +66,10 @@ jobs:
         with:
           flutter-version: 3.47.5
           cache: true
-      - name: Restore .env (bundled asset)
+      - name: Write Midad config (public endpoints only, no API keys)
         env:
-          DOTENV_BASE64: ${{ secrets.DOTENV_BASE64 }}
-        run: printf '%s' "$DOTENV_BASE64" | base64 --decode > .env
+          MIDAD_CONFIG_JSON: ${{ secrets.MIDAD_CONFIG_JSON }}
+        run: printf '%s' "$MIDAD_CONFIG_JSON" > .midad.local.json
       - name: Restore signing keystore
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -84,7 +84,7 @@ jobs:
             echo "storeFile=keyStore.jks"
           } > android/key.properties
       - run: flutter pub get
-      - run: flutter build appbundle --release
+      - run: flutter build appbundle --release --dart-define-from-file=.midad.local.json
       - name: Build localized what's-new files
         run: |
           VERSION=$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml | tr -d '[:space:]')

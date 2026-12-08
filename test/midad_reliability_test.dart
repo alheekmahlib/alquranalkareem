@@ -40,4 +40,21 @@ void main() {
     );
     state.searchTextEditing.dispose();
   });
+
+  test('request modes match the gateway contract', () {
+    expect(MidadMode.values.map((m) => m.name), ['classify', 'answer']);
+  });
+
+  test('requests fail clearly when the gateway URL is not configured', () {
+    expect(
+      LlmService().chatCompletion(
+        messages: [
+          {'role': 'user', 'content': 'سؤال'},
+        ],
+        provider: LlmService.providers.first,
+        mode: MidadMode.classify,
+      ),
+      throwsA(isA<LlmException>()),
+    );
+  });
 }

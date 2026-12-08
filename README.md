@@ -113,7 +113,7 @@ The flagship section. Open the Quran page, tap the mic, and recite — the app v
 - **Natural-language Quran search** — ask questions and get answers grounded in the Quran, powered by a unified LLM layer (OpenRouter / Zai / Mistral — configurable).
 - **Hybrid retrieval** — combines classic keyword search (BM25), vector embeddings, and MCP knowledge services (tafsir & seerah) for accurate, referenced results.
 - **Chat history** — your conversations are saved locally for later reference.
-- Requires API keys in `assets/.env` (see [Environment Configuration](#-environment-configuration)); the rest of the app works without them.
+- Model calls go through the Midad gateway (a Cloudflare Worker that keeps the provider keys server-side); the app ships no API keys. See [Environment Configuration](#-environment-configuration).
 
 ### 📚 Knowledge Library
 
@@ -236,29 +236,30 @@ cd alquranalkareem
 # 2. Install dependencies
 flutter pub get
 
-# 3. (Optional) Configure API keys — see section below
-cp assets/.env.example assets/.env   # or create assets/.env manually
+# 3. (Optional) Configure the AI Assistant endpoints — see section below
+cp midad.config.example.json .midad.local.json
 
 # 4. Run the app
-flutter run
+flutter run --dart-define-from-file=.midad.local.json
 ```
 
 ### 🔐 Environment Configuration
 
-The app runs **without any keys** — only the AI Assistant needs them. `assets/.env` is git-ignored; start from the provided template (all listed providers have free tiers):
+The app contains **no API keys**. Anything shipped inside an app (assets, `.env`, `--dart-define`, obfuscated code) can be extracted, so provider keys live only as secrets of the Midad gateway Worker. The AI Assistant needs only public endpoints, passed at build time from a git-ignored file:
 
 ```bash
-cp assets/.env.example assets/.env
-# then edit assets/.env and fill in the keys you want
+cp midad.config.example.json .midad.local.json
+# then set the endpoints and build/run with:
+flutter run --dart-define-from-file=.midad.local.json
 ```
 
-| Variable | Provider | Purpose |
-| --- | --- | --- |
-| `ZAI_API_KEY` | [z.ai](https://z.ai/) | GLM Flash — free & unlimited |
-| `MISTRAL_API_KEY` | [Mistral AI](https://console.mistral.ai/) | Mistral Small/Medium — permanent free tier |
-| `OPENROUTER_API_KEY` | [OpenRouter](https://openrouter.ai/) | Free models (Nemotron, etc.) |
-| `HEEKMAH_MCP_ENDPOINT` | Self-hosted MCP | Islamic sections search (Hadith, Fiqh, Aqeedah) |
-| `SEERAH_MCP_ENDPOINT` | Self-hosted MCP | Seerah & history search |
+| Variable | Purpose |
+| --- | --- |
+| `MIDAD_GATEWAY_URL` | Midad gateway (Cloudflare Worker) — holds the Z.ai / Mistral / OpenRouter keys as Worker secrets |
+| `HEEKMAH_MCP_ENDPOINT` | Islamic sections search (Hadith, Fiqh, Aqeedah) |
+| `SEERAH_MCP_ENDPOINT` | Seerah & history search |
+
+Release workflows write this file from the `MIDAD_CONFIG_JSON` GitHub secret.
 
 Models whose keys are empty are hidden from the in-app model selector automatically. If the file is missing, the app still starts normally and the AI Assistant shows a friendly configuration error when opened.
 
@@ -329,7 +330,7 @@ Deployment instructions (D1 creation, migrations, `wrangler deploy`) are in [`sy
 | Problem | Likely cause | Solution |
 | --- | --- | --- |
 | `flutter pub get` fails on `connectivity_kit` / `multi_store_review` | Git dependencies pulled from GitHub | Ensure you have network access to GitHub and a valid Git setup (`git --version`). Then retry `flutter pub get`. |
-| App runs but AI Assistant shows a configuration error | `assets/.env` missing or keys invalid | Create `assets/.env` with at least one provider key (see [Environment Configuration](#-environment-configuration)) and fully restart the app. |
+| App runs but AI Assistant shows a configuration error | The build has no `MIDAD_GATEWAY_URL` | Build with `--dart-define-from-file=.midad.local.json` (see [Environment Configuration](#-environment-configuration)). |
 | Tasmee mic button does nothing / model missing | The ONNX speech model isn't downloaded yet | Open **Tasmee settings** on the Quran page and download the model (one-time, requires internet). |
 | Tasmee recognition is poor | Mic permission or noisy environment | Grant microphone permission in system settings; recite closer to the mic in a quiet place. You can also delete & re-download the model from Tasmee settings. |
 | Audio not playing / downloading | No internet or storage pressure | Check connectivity, free storage; downloaded surahs work offline — re-download if a file was corrupted. |

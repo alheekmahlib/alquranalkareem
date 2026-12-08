@@ -1803,7 +1803,7 @@
   "assistantUnexpectedError": "Beklenmeyen bir hata olustu. Lutfen tekrar deneyin.",
   "assistantRateLimit": "Bu modelin kullanim limiti asildi. Baska bir model deneyin veya biraz bekleyin.",
   "assistantPaymentRequired": "Bu modelin ucretsiz kotasi doldu. Listeden baska bir model secin.",
-  "assistantInvalidKey": "Gecersiz API anahtari. .env dosyasindaki anahtarlari kontrol edin.",
+  "assistantInvalidKey": "Midad hizmeti şu anda kullanılamıyor. Lütfen daha sonra tekrar deneyin.",
   "assistantModelUnavailable": "Bu model su anda kullanilamiyor. Listeden baska bir model secin.",
   "assistantOverloaded": "Sunucu su anda mesgul. Biraz sonra tekrar deneyin.",
   "assistantTooLarge": "Soru cok uzun. Kisaltmayi deneyin.",

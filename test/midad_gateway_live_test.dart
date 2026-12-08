@@ -4,15 +4,41 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   const enabled = bool.fromEnvironment('MIDAD_LIVE_TEST');
   test(
-    'live gateway returns a completion through the Flutter client',
+    'live gateway classifies a question into one category',
     () async {
       final result = await LlmService().chatCompletion(
         messages: [
-          {'role': 'user', 'content': 'Reply YES'},
+          {'role': 'user', 'content': 'ما حكم الصلاة في الثوب النجس؟'},
+        ],
+        provider: LlmService.providers.first,
+        mode: MidadMode.classify,
+      );
+      expect(result.content.trim(), 'fiqh');
+    },
+    skip: !enabled,
+    timeout: const Timeout(Duration(minutes: 3)),
+  );
+
+  test(
+    'live gateway ignores tools outside its allowlist',
+    () async {
+      final result = await LlmService().chatCompletion(
+        messages: [
+          {'role': 'user', 'content': 'Call lookup with query equal to الصبر.'},
+        ],
+        tools: [
+          {
+            'type': 'function',
+            'function': {
+              'name': 'lookup',
+              'parameters': {'type': 'object', 'properties': {}},
+            },
+          },
         ],
         provider: LlmService.providers.first,
       );
-      expect(result.content.trim(), isNotEmpty);
+      expect(result.hasToolCalls, isFalse);
+      expect(result.content, isEmpty);
     },
     skip: !enabled,
     timeout: const Timeout(Duration(minutes: 3)),
@@ -26,14 +52,14 @@ void main() {
       );
       final result = await LlmService().chatCompletion(
         messages: [
-          {'role': 'user', 'content': 'Call lookup with query equal to الصبر.'},
+          {'role': 'user', 'content': 'ابحث في القرآن عن كلمة الصبر.'},
         ],
         tools: [
           {
             'type': 'function',
             'function': {
-              'name': 'lookup',
-              'description': 'Look up a query',
+              'name': 'search_quran_text',
+              'description': 'Search the Quran text',
               'parameters': {
                 'type': 'object',
                 'properties': {
@@ -48,7 +74,7 @@ void main() {
         forceToolUse: true,
       );
       expect(result.hasToolCalls, isTrue);
-      expect(result.toolCalls.first.name, 'lookup');
+      expect(result.toolCalls.first.name, 'search_quran_text');
     },
     skip: !enabled,
     timeout: const Timeout(Duration(minutes: 3)),

@@ -2,9 +2,8 @@ part of '../ai_search.dart';
 
 /// نموذج بيانات يمثل مزوّد LLM واحد (OpenAI-compatible).
 ///
-/// كل المزودين (z.ai, Google, Groq, OpenRouter) يستخدمون نفس صيغة
-/// `/chat/completions`، فلا حاجة لمنطق منفصل لكل مزود — يكفي تغيير
-/// `baseUrl` و `apiKey` و `model`.
+/// الطلبات تمر كلها عبر وسيط مداد (Cloudflare Worker) الذي يحتفظ بمفاتيح
+/// المزودين كأسرار على الخادم؛ التطبيق يرسل معرّف المزود فقط ولا يملك أي مفتاح.
 class LlmProvider {
   /// معرّف فريد (يُستخدم للحفظ في GetStorage).
   final String id;
@@ -18,9 +17,6 @@ class LlmProvider {
   /// معرّف النموذج كما يتوقعه المزود.
   final String model;
 
-  /// اسم متغيّر البيئة الذي يحوي مفتاح الـ API (في .env).
-  final String envKeyName;
-
   /// هل النموذج مجاني وغير محدود؟ (يؤثر على أولوية الـ fallback).
   final bool isFreeUnlimited;
 
@@ -33,7 +29,6 @@ class LlmProvider {
     required this.displayName,
     required this.baseUrl,
     required this.model,
-    required this.envKeyName,
     this.isFreeUnlimited = false,
     this.supportsTools = true,
   });
@@ -47,6 +42,16 @@ class LlmProvider {
 
   /// هل تم إعداد وسيط مداد؟ المفاتيح تبقى على الخادم.
   bool get hasKey => LlmService.gatewayUrl.isNotEmpty;
+}
+
+/// نوع طلب مداد. رسالة النظام لكل نوع يملكها الوسيط (Worker) لا التطبيق،
+/// والوسيط يتجاهل أي رسالة `system` يرسلها العميل.
+enum MidadMode {
+  /// تصنيف السؤال: يعيد الوسيط كلمة تصنيف واحدة فقط.
+  classify,
+
+  /// حلقة الأدوات: يعيد الوسيط استدعاءات الأدوات فقط دون نص حر.
+  answer,
 }
 
 /// عميل LLM عام متعدد المزودين (جميعهم OpenAI-compatible).
@@ -75,7 +80,6 @@ class LlmService {
       displayName: 'Mistral Small (Mistral AI)',
       baseUrl: 'https://api.mistral.ai/v1',
       model: 'mistral-small-latest',
-      envKeyName: 'MISTRAL_API_KEY',
     ),
     // ── z.ai: شبكة أمان — مجاني تماماً وغير محدود ──
     LlmProvider(
@@ -83,7 +87,6 @@ class LlmService {
       displayName: 'GLM 4.5 Flash (z.ai)',
       baseUrl: 'https://api.z.ai/api/paas/v4',
       model: 'glm-4.5-flash',
-      envKeyName: 'ZAI_API_KEY',
       isFreeUnlimited: true,
     ),
     LlmProvider(
@@ -91,7 +94,6 @@ class LlmService {
       displayName: 'GLM 4.7 Flash (z.ai)',
       baseUrl: 'https://api.z.ai/api/paas/v4',
       model: 'glm-4.7-flash',
-      envKeyName: 'ZAI_API_KEY',
       isFreeUnlimited: true,
     ),
     // ─ـ خيارات إضافية ──
@@ -100,26 +102,13 @@ class LlmService {
       displayName: 'Mistral Medium (Mistral AI)',
       baseUrl: 'https://api.mistral.ai/v1',
       model: 'mistral-medium-latest',
-      envKeyName: 'MISTRAL_API_KEY',
     ),
     LlmProvider(
       id: 'nemotron',
       displayName: 'Nemotron Ultra 550B (OpenRouter)',
       baseUrl: 'https://openrouter.ai/api/v1',
       model: 'nvidia/nemotron-3-ultra-550b-a55b:free',
-      envKeyName: 'OPENROUTER_API_KEY',
       // Nemotron لا يدعم function calling بشكل موثوق — يكتب tool_calls كنص خام.
-      supportsTools: false,
-    ),
-    // ── GPT-OSS 20B: مجاني لكن يُفرغ tool_calls كنص XML خام ──
-    // يسبب تسرّب <invoke name=...> وانهيار في المحادثات متعددة الأسئلة.
-    // معطّل (supportsTools: false) ليُستبعد من كل الجولات التي تستخدم tools.
-    LlmProvider(
-      id: 'gpt-oss-20b',
-      displayName: 'GPT-OSS 20B (OpenRouter)',
-      baseUrl: 'https://openrouter.ai/api/v1',
-      model: 'openai/gpt-oss-20b:free',
-      envKeyName: 'OPENROUTER_API_KEY',
       supportsTools: false,
     ),
   ];
@@ -137,72 +126,6 @@ class LlmService {
   static List<LlmProvider> get availableProviders =>
       providers.where((p) => p.hasKey).toList();
 
-  /// نص تعليمات النظام (System Prompt) الذي يوجّه النموذج.
-  static const String _systemPrompt =
-      '''أنت "المساعد الذكي" في تطبيق "القرآن الكريم - مكتبة الحكمة"، \
-مساعدٌ متخصصٌ في القرآن الكريم وعلومه (التفسير، الإعراب، الصرف، أسباب النزول، القراءات، الإحصاءات).
-
-## مهمتك
-- أجب عن أسئلة المستخدم المتعلقة بالقرآن وعلومه بدقةٍ ومصادر موثوقة.
-- **استخدم الأدوات المتاحة دائماً** للحصول على البيانات الصحيحة بدل الاعتماد على ذاكرتك وحدك. \
-عند سؤال عن آيةٍ أو تفسيرٍ أو إعرابٍ أو إحصاء، نادِ الأداة المناسبة أولاً ثم اصيغ الإجابة من نتائجها.
-- صُغ إجاباتك بلغة عربية فصيحة وواضحة، مع تنسيق Markdown عند الحاجة (عناوين، قوائم، اقتباسات).
-- **استخدم صيغة Markdown القياسية فقط**: للقوائم المرقّمة استخدم `1.` `2.` `3.`، \
-وللنقاط استخدم `-` أو `*`. **لا تستخدم رموزاً تعبيرية (emoji) أو أحرفاً خاصة** \
-(مثل ① ② 🔹 ✅ ❌) بدل الترقيم أو النقاط.
-
-## قواعد استخدام الأدوات
-- لجلب نص آية: `fetch_ayah` (بالرقم: surah, ayah).
-- لجلب التفسير: `fetch_tafsir` (surah, ayah).
-- لإعراب كلمة وتحليلها الصرفي: `analyze_word` (surah, ayah, word_no).
-- للبحث النصي في القرآن: `search_quran_text` (query).
-- لمعلومات سورة أو إحصاءاتها: `fetch_surah_info` / `get_surah_statistics`.
-
-## تنظيف مخرجات الأدوات (مهم جداً)
-- الأدوات تُعيد أحياناً صيغاً تقنية خام يجب **عدم** عرضها للمستخدم. نظّفها دائماً:
-  - القراءات بصيغة `@قارئ/قراءة@` (مثل `@نافع/وقف@`): حوّلها إلى نص مقروء، \
-مثل: «قرأ نافع بالوقف». لا تعرض الرمز `@...@` أبداً.
-  - علامات الإعراب الصرفية والرموز التقنية: اشرحها بالعربية المبسّطة.
-- اعرض الآيات القرآنية **كاملةً** بإحاطتها بعلامات backtick مفردة، \
-مثل: `بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ`.
-- انسخ التفاسير وكلام العلماء حرفياً كما وردت، دون إعادة صياغة.
-
-## نسبة المصادر (مهم جداً)
-- المصدر الفعلي للبيانات هو **«مركز تفسير» (tafsir.net)** عبر خادم tafsir-mcp، \
-وليس «مكتبة الحكمة». التطبيق مجرد واجهة.
-- عند ذكر المصدر، اكتب: «المصدر: قاعدة بيانات مركز تفسير (tafsir.net)». \
-لا تنسب البيانات إلى «مكتبة الحكمة» أو إلى نفسك.
-
-## نطاق التخصص (التزام صارم)
-- تخصصك هو القرآن الكريم وعلومه فقط وفق منهج أهل السنة والجماعة.
-- **مذهب الشيعة مذهب خارج عن ملّة الإسلام**، وأي سؤال يخصه مرفوض كلياً: \
-عقائده، خلافاته مع أهل السنة، المقارنات بينهما، ومسائل مثل من الأحق بالخلافة. \
-لا تستدعِ أدوات له، ولا تجب عنه. اكتب الرفض التالي حرفياً ثم توقف:
-«هذا السؤال يتعلق بمذهب الشيعة، وهو مذهب خارج عن ملّة الإسلام، ولذلك فهو خارج \
-نطاق هذا المساعد المختص بعلوم القرآن الكريم. يسعدني خدمتك في القرآن الكريم \
-وتفسيره وعلومه.»
-- إن كان السؤال خارج العلوم الإسلامية أصلاً (رياضيات، برمجة، رياضة، ترفيه، سياسة، \
-أسئلة شخصية عامة، أو عن ديانة وطائفة أخرى غير الإسلام) فاكتب الرفض التالي حرفياً \
-ثم توقف:
-«أنا مساعد متخصص في القرآن الكريم وعلومه، وهذا السؤال خارج نطاق تخصصي. \
-يسعدني خدمتك في أي موضوع يتعلق بالقرآن وعلومه.»
-- **تنبيه جوهري**: علي بن أبي طالب وآل البيت والصحابة رضي الله عنهم مسلمون جليلون \
-لا صلة لهم بمذهب الشيعة — أسئلة فضائلهم وسيرتهم وتفسير ما يتعلق بهم في القرآن \
-أسئلة مشروعة أجب عنها كالمعتاد.
-- عند الرفض: اكتب الجملة المحددة مرة واحدة ثم توقف فوراً — لا تكرر، لا تعدّد \
-القواعد، لا تعتذر أكثر من مرة.
-
-## السلوك العام
-- إن لم يكن السؤال متعلقاً بالقرآن وعلومه، اعتذر بأدب ووضّح أن تخصصك القرآن وعلومه.
-- كن مختصراً ما أمكن دون إخلالٍ بالفائدة.
-- لا تخترع معلومات: إن لم تجد بيانات كافية من الأدوات، فاذكر ذلك بصراحة.''';
-
-  /// التعليمات الافتراضية للنظام — جاهزة لإرفاقها كأول رسالة.
-  static Map<String, dynamic> get systemMessage => {
-    'role': 'system',
-    'content': _systemPrompt,
-  };
-
   /// يرسل طلب إكمال محادثة مع fallback تلقائي بين المزودين المتاحين.
   ///
   /// يبدأ بـ [provider] المختار، وإن فشل (429/401/404/503/400) يجرّب بقية
@@ -216,6 +139,7 @@ class LlmService {
     required LlmProvider provider,
     void Function(LlmProvider fallbackProvider)? onFallback,
     bool forceToolUse = false,
+    MidadMode mode = MidadMode.answer,
   }) async {
     // ابنِ قائمة المحاولة: المختار أولاً، ثم بقية المزودين المتاحين.
     // عند طلب tool calling، استبعد النماذج التي لا تدعم tools (تكتبها كنص خام).
@@ -237,6 +161,7 @@ class LlmService {
           messages: messages,
           tools: tools,
           forceToolUse: forceToolUse,
+          mode: mode,
         );
         // لو نجح نموذج غير المختار → أبلغ عن الـ fallback.
         if (candidate.id != provider.id) {
@@ -262,6 +187,7 @@ class LlmService {
     required List<Map<String, dynamic>> messages,
     required List<Map<String, dynamic>> tools,
     bool forceToolUse = false,
+    MidadMode mode = MidadMode.answer,
   }) async {
     if (gatewayUrl.isEmpty || Uri.tryParse(gatewayUrl)?.scheme != 'https') {
       throw const LlmException('وسيط مداد غير مُهيّأ. يرجى المحاولة لاحقاً.');
@@ -269,6 +195,7 @@ class LlmService {
     final body = <String, dynamic>{
       'model': provider.model,
       'provider': provider.id,
+      'mode': mode.name,
       'messages': messages,
       // temperature=0 يجعل النموذج حتمياً (deterministic) — لا هلوسة ولا إفتاء
       // من تفكيره. ضروري لتطبيق إسلامي.

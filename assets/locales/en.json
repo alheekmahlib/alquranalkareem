@@ -1819,7 +1819,7 @@
   "assistantUnexpectedError": "An unexpected error occurred. Please try again.",
   "assistantRateLimit": "Usage limit for this model has been exceeded. Try another model or wait a moment.",
   "assistantPaymentRequired": "The free quota for this model is exhausted. Choose another model from the list.",
-  "assistantInvalidKey": "Invalid API key. Check the keys in the .env file.",
+  "assistantInvalidKey": "The Midad service is unavailable right now. Please try again later.",
   "assistantModelUnavailable": "This model is currently unavailable. Choose another model from the list.",
   "assistantOverloaded": "The server is currently busy. Try again in a moment.",
   "assistantTooLarge": "The question is too long. Try shortening it.",

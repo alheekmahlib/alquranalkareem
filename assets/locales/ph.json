@@ -1805,7 +1805,7 @@
   "assistantUnexpectedError": "May naganap na hindi inaasahang error. Pakiusap subukang muli.",
   "assistantRateLimit": "Na-exceed na ang limitasyon ng paggamit para sa model na ito. Subukan ang ibang model o maghintay sandali.",
   "assistantPaymentRequired": "Ubos na ang libreng quota para sa model na ito. Pumili ng ibang model sa listahan.",
-  "assistantInvalidKey": "Hindi wastong API key. Suriin ang mga key sa .env file.",
+  "assistantInvalidKey": "Hindi available ang serbisyo ng Midad ngayon. Pakisubukang muli mamaya.",
   "assistantModelUnavailable": "Hindi available ngayon ang model na ito. Pumili ng ibang model sa listahan.",
   "assistantOverloaded": "Busy ngayon ang server. Subukang muli pagkalipas ng ilang sandali.",
   "assistantTooLarge": "Masyadong mahaba ang tanong. Subukang paliitin ito.",

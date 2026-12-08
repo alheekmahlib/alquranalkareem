@@ -51,7 +51,6 @@ dependencies:
       url: https://github.com/alheekmahlib/flutter-app-info.git
       ref: v4.0.0
   flutter_cache_manager: ^3.5.0
-  flutter_dotenv: ^6.0.2
   flutter_launcher_icons: ^0.14.4
   flutter_localizations:
     sdk: flutter

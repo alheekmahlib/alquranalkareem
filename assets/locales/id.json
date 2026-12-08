@@ -1805,7 +1805,7 @@
   "assistantUnexpectedError": "Terjadi kesalahan tak terduga. Silakan coba lagi.",
   "assistantRateLimit": "Batas penggunaan untuk model ini telah terlampaui. Coba model lain atau tunggu sebentar.",
   "assistantPaymentRequired": "Kuota gratis untuk model ini telah habis. Pilih model lain dari daftar.",
-  "assistantInvalidKey": "Kunci API tidak valid. Periksa kunci di file .env.",
+  "assistantInvalidKey": "Layanan Midad sedang tidak tersedia. Silakan coba lagi nanti.",
   "assistantModelUnavailable": "Model ini saat ini tidak tersedia. Pilih model lain dari daftar.",
   "assistantOverloaded": "Server saat ini sibuk. Coba lagi dalam beberapa saat.",
   "assistantTooLarge": "Pertanyaan terlalu panjang. Coba persingkat.",

@@ -1783,7 +1783,7 @@
   "assistantUnexpectedError": "Khalad aan la filayay ayaa dhacay. Fadlan isku day mar kale.",
   "assistantRateLimit": "Xadka isticmaalka moodelkan waa la dhaafay. Isku day moodel kale ama wax yar sug.",
   "assistantPaymentRequired": "Hakabka bilaashka ah ee moodelkan waa dhammaaday. Dooro moodel kale liiska.",
-  "assistantInvalidKey": "Furaha API-ga maaha mid sax ah. Hubi furayaasha faylka .env.",
+  "assistantInvalidKey": "Adeegga Midad hadda lama heli karo. Fadlan isku day mar kale goor dambe.",
   "assistantModelUnavailable": "Moodelkan hadda lama heli karo. Dooro moodel kale liiska.",
   "assistantOverloaded": "Server-ku hadda waa mashqulay. Isku day mar kale dabool kasta.",
   "assistantTooLarge": "Su aashu waa dheer tahay. Isku day inaad gaabisato.",

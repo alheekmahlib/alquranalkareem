@@ -1811,7 +1811,7 @@
   "assistantUnexpectedError": "Ocurrio un error inesperado. Intentalo de nuevo.",
   "assistantRateLimit": "Se ha superado el limite de uso de este modelo. Prueba otro modelo o espera un momento.",
   "assistantPaymentRequired": "La cuota gratuita de este modelo se ha agotado. Elige otro modelo de la lista.",
-  "assistantInvalidKey": "Clave de API no valida. Comprueba las claves en el archivo .env.",
+  "assistantInvalidKey": "El servicio Midad no está disponible ahora. Inténtalo más tarde.",
   "assistantModelUnavailable": "Este modelo no esta disponible actualmente. Elige otro modelo de la lista.",
   "assistantOverloaded": "El servidor esta ocupado actualmente. Intentalo de nuevo en un momento.",
   "assistantTooLarge": "La pregunta es demasiado larga. Intenta acortarla.",
