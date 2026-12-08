@@ -66,7 +66,9 @@ class EmbeddingService {
 
     _ort = OnnxRuntime();
     try {
-      print('[AiSearch] Creating ONNX session from: ${modelFile.path} (${await modelFile.length()} bytes)');
+      print(
+        '[AiSearch] Creating ONNX session from: ${modelFile.path} (${await modelFile.length()} bytes)',
+      );
       _session = await _ort!.createSession(modelFile.path);
       print('[AiSearch] ONNX session created successfully');
     } catch (e, stack) {

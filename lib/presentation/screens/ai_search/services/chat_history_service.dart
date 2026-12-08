@@ -53,16 +53,16 @@ class SerializableSearchResult {
   }
 
   Map<String, dynamic> toJson() => {
-        's': score,
-        'sid': sectionId,
-        'i': metadataId,
-        'p': preview,
-        'src': source,
-        'a': author,
-        't': type,
-        'r': reference,
-        'd': details,
-      };
+    's': score,
+    'sid': sectionId,
+    'i': metadataId,
+    'p': preview,
+    'src': source,
+    'a': author,
+    't': type,
+    'r': reference,
+    'd': details,
+  };
 
   SearchResult toSearchResult() {
     return SearchResult(
@@ -114,8 +114,7 @@ class ChatHistoryEntry {
       sectionResults.values.fold(0, (sum, list) => sum + list.length);
 
   /// عدد رسائل المستخدم في محادثة المساعد (للعرض في السجل).
-  int get userMessageCount =>
-      messages.where((m) => m.isUser).length;
+  int get userMessageCount => messages.where((m) => m.isUser).length;
 
   factory ChatHistoryEntry.fromJson(Map<String, dynamic> json) {
     final typeStr = json['type'] as String? ?? 'semanticSearch';
@@ -128,7 +127,9 @@ class ChatHistoryEntry {
     final raw = json['results'] as Map<String, dynamic>? ?? {};
     for (final entry in raw.entries) {
       results[entry.key] = (entry.value as List)
-          .map((e) => SerializableSearchResult.fromJson(e as Map<String, dynamic>))
+          .map(
+            (e) => SerializableSearchResult.fromJson(e as Map<String, dynamic>),
+          )
           .toList();
     }
 
