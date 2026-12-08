@@ -613,6 +613,11 @@
     "type": "text",
     "placeholders": {}
   },
+  "reader22": "Badr Al-Turki",
+  "@reader22": {
+    "type": "text",
+    "placeholders": {}
+  },
   "alheekmahlib": "Biblioteca Alheekmah",
   "@alheekmahlib": {
     "type": "text",

@@ -3,7 +3,7 @@ description: Al-Quran Al-Kareem - Al-Heekmah Library.
 
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
-version: 5.6.0+133
+version: 5.6.1+134
 
 environment:
   sdk: '>=3.12.2 <4.0.0'
@@ -171,7 +171,7 @@ msix_config:
   publisher_display_name: مكتبة الحكمة - Al-hikmah Library
   identity_name: -Al-hikmahLibrary.-
   publisher: CN=80C4D4C2-E4E8-47EC-8263-D409F68DE30F
-  msix_version: 5.6.0.0
+  msix_version: 5.6.1.0
   logo_path: assets\quran_logo_mac.png
   capabilities: internetClient, microphone
   store: true

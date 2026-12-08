@@ -320,6 +320,7 @@
 				33CC110E2044A8840003C045 /* Bundle Framework */,
 				3399D490228B24CF009A79C7 /* ShellScript */,
 				D45C6E6C2F75DAC9007064FC /* Embed Foundation Extensions */,
+				D4A5C8E52C75D1AB00000001 /* Generate dSYM for prebuilt sherpa-onnx dylib */,
 			);
 			buildRules = (
 			);
@@ -372,7 +373,6 @@
 					33CC10EC2044A3C60003C045 = {
 						CreatedOnToolsVersion = 9.2;
 						LastSwiftMigration = 1100;
-						ProvisioningStyle = Automatic;
 						SystemCapabilities = {
 							com.apple.Sandbox = {
 								enabled = 1;
@@ -450,6 +450,26 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		D4A5C8E52C75D1AB00000001 /* Generate dSYM for prebuilt sherpa-onnx dylib */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Generate dSYM for prebuilt sherpa-onnx dylib";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# sherpa_onnx_macos ships a stripped dylib without a dSYM; App Store Connect\n# rejects the symbol upload without one. dsymutil emits a stub dSYM with\n# matching UUIDs, which satisfies the upload validation.\nif [ \"${CONFIGURATION}\" = \"Release\" ] && [ -n \"${DWARF_DSYM_FOLDER_PATH:-}\" ] && [ -f \"${BUILT_PRODUCTS_DIR}/libsherpa-onnx-c-api.dylib\" ]; then\n\tmkdir -p \"${DWARF_DSYM_FOLDER_PATH}\"\n\tdsymutil \"${BUILT_PRODUCTS_DIR}/libsherpa-onnx-c-api.dylib\" -o \"${DWARF_DSYM_FOLDER_PATH}/libsherpa-onnx-c-api.dylib.dSYM\"\nfi\n";
+			showEnvVarsInLog = 0;
+		};
 		082ED2D232B063CA10C67981 /* [CP] Check Pods Manifest.lock */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
@@ -724,7 +744,7 @@
 				CLANG_ENABLE_EXPLICIT_MODULES = NO;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Runner/DebugProfile.entitlements;
-				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
+				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				DEVELOPMENT_TEAM = Y9R8TJ3LS7;
@@ -864,7 +884,7 @@
 				CLANG_ENABLE_EXPLICIT_MODULES = NO;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Runner/DebugProfile.entitlements;
-				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
+				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				DEVELOPMENT_TEAM = Y9R8TJ3LS7;
@@ -892,7 +912,7 @@
 				CLANG_ENABLE_EXPLICIT_MODULES = NO;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Runner/Release.entitlements;
-				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
+				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				DEVELOPMENT_TEAM = Y9R8TJ3LS7;

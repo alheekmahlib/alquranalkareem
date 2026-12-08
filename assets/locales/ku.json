@@ -612,6 +612,11 @@
     "type": "text",
     "placeholders": {}
   },
+  "reader22": "بەدر تورکی",
+  "@reader22": {
+    "type": "text",
+    "placeholders": {}
+  },
   "alheekmahlib": "کتێبخانەی حیکمە",
   "@alheekmahlib": {
     "type": "text",

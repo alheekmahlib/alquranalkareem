@@ -2053,5 +2053,10 @@
   "tasmeeToleranceTashkeelDesc": "تبديل الفتحة والكسرة والضمة",
   "tasmeeToleranceMadd": "المدود",
   "tasmeeToleranceMaddDesc": "قياس طول المد مقارنة بالحركة القصيرة",
-  "audioManager": "إدارة الصوت"
+  "audioManager": "إدارة الصوت",
+  "reader22": "بدر تركي",
+  "@reader22": {
+    "type": "text",
+    "placeholders": {}
+  }
 }

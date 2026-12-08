@@ -202,4 +202,10 @@ List<ReaderInfo> surahReaderInfo = [
     readerNamePath: 'ali_jaber/',
     url: ReadersConstants.surahUrl1,
   ),
+  ReaderInfo(
+    index: 21,
+    name: 'reader22'.tr,
+    readerNamePath: 'badr-turki/r1/',
+    url: ReadersConstants.surahUrl7,
+  ),
 ];

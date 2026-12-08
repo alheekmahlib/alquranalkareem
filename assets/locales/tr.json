@@ -612,6 +612,11 @@
     "type": "text",
     "placeholders": {}
   },
+  "reader22": "Bedir et-Türki",
+  "@reader22": {
+    "type": "text",
+    "placeholders": {}
+  },
   "alheekmahlib": "مكتبة الحكمة",
   "@alheekmahlib": {
     "type": "text",

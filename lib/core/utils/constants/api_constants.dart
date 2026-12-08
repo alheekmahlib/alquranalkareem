@@ -25,7 +25,7 @@ class ApiConstants {
       'https://gitlab.com/haozo89/data/-/raw/main/noti.json?ref_type=heads';
   static const String appUrl = 'https://alhikmah.vexaltech.dev/download/quran';
   static const String quranShareUrl =
-      'https://alheekmahlib.github.io/alheekmahlib/#/quran?page=';
+      'https://alhikmah.vexaltech.dev/en/quran?page=';
 
   static const String booksGithubUrl =
       'https://github.com/alheekmahlib/Islamic_database/releases/download';
