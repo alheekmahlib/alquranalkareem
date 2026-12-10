@@ -617,6 +617,26 @@
     "type": "text",
     "placeholders": {}
   },
+  "reader23": "Neama Al-Hassan",
+  "@reader23": {
+    "type": "text",
+    "placeholders": {}
+  },
+  "reader24": "Muftah As-Saltani",
+  "@reader24": {
+    "type": "text",
+    "placeholders": {}
+  },
+  "reader25": "Dawud Hamzah",
+  "@reader25": {
+    "type": "text",
+    "placeholders": {}
+  },
+  "reader26": "Raad Al-Kurdi",
+  "@reader26": {
+    "type": "text",
+    "placeholders": {}
+  },
   "alheekmahlib": "Perpustakaan Hikmah",
   "@alheekmahlib": {
     "type": "text",
@@ -1432,8 +1452,8 @@
     "type": "text",
     "placeholders": {}
   },
-  "What'sNewDetails16": "۞ Tur interaktif baru untuk semua bagian aplikasi: Mushaf, tasmi', Mushaf audio, Midad, Perpustakaan Islami, dzikir, dan Layar Utama — dapat diputar ulang kapan saja dari Pengaturan.\n۞ Peningkatan keandalan Midad dan keamanan koneksi gateway, serta perbaikan navigasi di buku lokalnya.\n۞ Peningkatan pemindai kode QR untuk sinkronisasi perangkat.",
-  "@What'sNewDetails16": {
+  "What'sNewDetails17": "۞ Masalah menu pilihan di bagian Midad telah diperbaiki.\n۞ Qari baru ditambahkan ke Mushaf audio: Neama Al-Hassan, Muftah As-Saltani, Dawud Hamzah, dan Raad Al-Kurdi.",
+  "@What'sNewDetails17": {
     "type": "text",
     "placeholders": {}
   },
@@ -2035,5 +2055,6 @@
   "tasmeeToleranceTashkeelDesc": "Pertukaran fathah, kasrah dan dammah",
   "tasmeeToleranceMadd": "Mad",
   "tasmeeToleranceMaddDesc": "Mengukur panjang mad dibandingkan dengan harakat pendek",
-  "audioManager": "Kelola Audio"
+  "audioManager": "Kelola Audio",
+  "autoTimingsNotice": "Waktu kata dibuat secara otomatis dan mungkin tidak akurat"
 }

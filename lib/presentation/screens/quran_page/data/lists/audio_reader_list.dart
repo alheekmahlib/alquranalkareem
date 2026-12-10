@@ -97,8 +97,8 @@ List<ReaderInfo> surahReaderInfo = [
   ReaderInfo(
     index: 3,
     name: 'reader4'.tr,
-    readerNamePath: 'ahmed_ibn_3ali_al-3ajamy/',
-    url: ReadersConstants.surahUrl1,
+    readerNamePath: 'ahmad-ajmi/r1/',
+    url: ReadersConstants.surahUrl7,
   ),
   ReaderInfo(
     index: 4,
@@ -121,8 +121,8 @@ List<ReaderInfo> surahReaderInfo = [
   ReaderInfo(
     index: 7,
     name: 'reader8'.tr,
-    readerNamePath: 'mustafa_al3azzawi/',
-    url: ReadersConstants.surahUrl1,
+    readerNamePath: 'mustafa-azzawi/r1/',
+    url: ReadersConstants.surahUrl7,
   ),
   ReaderInfo(
     index: 8,
@@ -175,14 +175,14 @@ List<ReaderInfo> surahReaderInfo = [
   ReaderInfo(
     index: 16,
     name: 'reader17'.tr,
-    readerNamePath: 'muhammad_ayyoob_hq/',
-    url: ReadersConstants.surahUrl1,
+    readerNamePath: 'muhammad-ayyub/r1/',
+    url: ReadersConstants.surahUrl7,
   ),
   ReaderInfo(
     index: 17,
     name: 'reader18'.tr,
-    readerNamePath: 'maher/',
-    url: ReadersConstants.surahUrl3,
+    readerNamePath: 'maher-muaiqly/r3/',
+    url: ReadersConstants.surahUrl7,
   ),
   ReaderInfo(
     index: 18,
@@ -199,13 +199,37 @@ List<ReaderInfo> surahReaderInfo = [
   ReaderInfo(
     index: 20,
     name: 'reader21'.tr,
-    readerNamePath: 'ali_jaber/',
-    url: ReadersConstants.surahUrl1,
+    readerNamePath: 'ali-jaber/r1/',
+    url: ReadersConstants.surahUrl7,
   ),
   ReaderInfo(
     index: 21,
     name: 'reader22'.tr,
     readerNamePath: 'badr-turki/r1/',
+    url: ReadersConstants.surahUrl7,
+  ),
+  ReaderInfo(
+    index: 22,
+    name: 'reader23'.tr,
+    readerNamePath: 'neama-hassan/r1/',
+    url: ReadersConstants.surahUrl7,
+  ),
+  ReaderInfo(
+    index: 23,
+    name: 'reader24'.tr,
+    readerNamePath: 'muftah-saltani/r3/',
+    url: ReadersConstants.surahUrl7,
+  ),
+  ReaderInfo(
+    index: 24,
+    name: 'reader25'.tr,
+    readerNamePath: 'dawood-hamza/r1/',
+    url: ReadersConstants.surahUrl7,
+  ),
+  ReaderInfo(
+    index: 25,
+    name: 'reader26'.tr,
+    readerNamePath: 'raad-kurdi/r1/',
     url: ReadersConstants.surahUrl7,
   ),
 ];

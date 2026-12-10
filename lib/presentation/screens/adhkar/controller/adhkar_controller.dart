@@ -4,9 +4,9 @@ import 'dart:developer';
 import 'dart:io';
 
 import 'package:drift/drift.dart' as drift;
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -65,7 +65,7 @@ class AzkarController extends GetxController {
   /// -------- [Methods] ----------
 
   Future<List<AdhkarData>> readJsonData() async {
-    final jsonData = await rootBundle.loadString('assets/json/azkar_v2.json');
+    final jsonData = await rootBundle.loadString('assets/json/azkar_v3.json');
     final Map<String, dynamic> map = json.decode(jsonData);
     final list = map['data'] as List<dynamic>;
 
@@ -73,7 +73,7 @@ class AzkarController extends GetxController {
         .map(
           (e) => AdhkarData.fromJson({
             ...e as Map<String, dynamic>,
-            // أعمدة المزامنة غير موجودة في azkar_v2.json الأصلي —
+            // أعمدة المزامنة غير موجودة في azkar_v3.json الأصلي —
             // fromJson المولد يطلبها كقيم غير فارغة.
             'updatedAt': 0,
             'deleted': false,

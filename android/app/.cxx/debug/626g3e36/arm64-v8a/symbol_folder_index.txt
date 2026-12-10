@@ -1,0 +1,1 @@
+/Volumes/HawazenSSD/Projects/alquranalkareem/android/app/build/intermediates/cxx/debug/626g3e36/obj/arm64-v8a

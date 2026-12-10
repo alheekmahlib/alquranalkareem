@@ -617,6 +617,26 @@
     "type": "text",
     "placeholders": {}
   },
+  "reader23": "Nime el-Hassan",
+  "@reader23": {
+    "type": "text",
+    "placeholders": {}
+  },
+  "reader24": "Miftah es-Saltani",
+  "@reader24": {
+    "type": "text",
+    "placeholders": {}
+  },
+  "reader25": "Davud Hamza",
+  "@reader25": {
+    "type": "text",
+    "placeholders": {}
+  },
+  "reader26": "Raad el-Kürdi",
+  "@reader26": {
+    "type": "text",
+    "placeholders": {}
+  },
   "alheekmahlib": "مكتبة الحكمة",
   "@alheekmahlib": {
     "type": "text",
@@ -1432,8 +1452,8 @@
     "type": "text",
     "placeholders": {}
   },
-  "What'sNewDetails16": "۞ Uygulamanın tüm bölümleri için yeni etkileşimli tanıtım turları eklendi: Mushaf, Tasmee, Sesli Mushaf, Midad, İslam Kütüphanesi, Zikir ve Ana Ekran — Ayarlar'dan dilediğiniz an yeniden oynatılabilir.\n۞ Midad'ın güvenilirliği ve ağ geçidi bağlantısının güvenliği iyileştirildi; yerel kitaplarında gezinme sorunu giderildi.\n۞ Cihaz senkronizasyonunda QR kod tarayıcı iyileştirildi.",
-  "@What'sNewDetails16": {
+  "What'sNewDetails17": "۞ Midad bölümündeki seçim menülerindeki sorun giderildi.\n۞ Sesli Mushaf'a yeni okuyucular eklendi: Nime el-Hassan, Miftah es-Saltani, Davud Hamza ve Raad el-Kürdi.",
+  "@What'sNewDetails17": {
     "type": "text",
     "placeholders": {}
   },
@@ -2033,5 +2053,6 @@
   "tasmeeToleranceTashkeelDesc": "Üstün, esre ve ötünün yer değiştirmesi",
   "tasmeeToleranceMadd": "Medler",
   "tasmeeToleranceMaddDesc": "Med uzunluğunun kısa harekeyle karşılaştırılması",
-  "audioManager": "Ses Yönetimi"
+  "audioManager": "Ses Yönetimi",
+  "autoTimingsNotice": "Kelime zamanlamaları otomatik olarak oluşturulmuştur ve hatalı olabilir"
 }

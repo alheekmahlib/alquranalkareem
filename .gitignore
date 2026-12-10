@@ -49,6 +49,7 @@ assets/QuranData.sqlite
 docs/
 /build/
 post.md
+CLAUDE.md
 
 # Symbolication related
 app.*.symbols

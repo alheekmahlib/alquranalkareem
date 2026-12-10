@@ -52,7 +52,8 @@ android {
     }
 
     // flutter_onnxruntime pulls libonnxruntime.so twice: via its Maven AAR
-    // (onnxruntime-android) and via sherpa_onnx prebuilt jniLibs. Pick one copy.
+    // (onnxruntime-android) and via sherpa_onnx prebuilt jniLibs. Pick one copy
+    // (sherpa's wins); see onnxruntime_jni_patch.gradle for the JNI alignment.
     packaging {
         jniLibs {
             pickFirsts += ['lib/**/libonnxruntime.so']
@@ -95,17 +96,20 @@ android {
     }
 }
 
-// Both copies of libonnxruntime.so must be the SAME version: sherpa_onnx's
-// prebuilt jniLibs and libonnxruntime4j_jni.so (from the Maven AAR) resolve
-// OrtGetApiBase against strictly versioned symbols, so a 1.23.0/1.24.3 mix
-// fails dlopen at startup and aborts plugin registration. sherpa_onnx 1.12.40
-// bundles onnxruntime 1.24.3 — force the Maven dep to match. Revisit this
-// version whenever sherpa_onnx is upgraded.
+// Only sherpa_onnx's libonnxruntime.so ships (pickFirst above), so the Maven
+// JNI library (libonnxruntime4j_jni.so) must be on the SAME minor line: it
+// imports OrtGetApiBase@VERS_x.y.z and a mismatch makes Midad's offline
+// search crash on the first query. sherpa_onnx 1.13.x/2.0.x bundle
+// onnxruntime 1.28.2, which has no Maven artifact, so pin 1.28.0 (same C API)
+// and let onnxruntime_jni_patch.gradle retarget the version requirement.
+// Revisit whenever sherpa_onnx is upgraded; the build fails if lines diverge.
 configurations.all {
     resolutionStrategy {
-        force 'com.microsoft.onnxruntime:onnxruntime-android:1.24.3'
+        force 'com.microsoft.onnxruntime:onnxruntime-android:1.28.0'
     }
 }
+
+apply from: 'onnxruntime_jni_patch.gradle'
 
 flutter {
     source '../..'

@@ -617,6 +617,26 @@
     "type": "text",
     "placeholders": {}
   },
+  "reader23": "نیعمە ئەلحەسان",
+  "@reader23": {
+    "type": "text",
+    "placeholders": {}
+  },
+  "reader24": "موفتاح ئەلسەلتانی",
+  "@reader24": {
+    "type": "text",
+    "placeholders": {}
+  },
+  "reader25": "داود حەمزە",
+  "@reader25": {
+    "type": "text",
+    "placeholders": {}
+  },
+  "reader26": "ڕەعد کوردی",
+  "@reader26": {
+    "type": "text",
+    "placeholders": {}
+  },
   "alheekmahlib": "کتێبخانەی حیکمە",
   "@alheekmahlib": {
     "type": "text",
@@ -1432,8 +1452,8 @@
     "type": "text",
     "placeholders": {}
   },
-  "What'sNewDetails16": "۞ زیادکردنی گەشتە ناساندنە کارلێکەرەکان بۆ هەموو بەشەکانی ئەپ: موسحەف، تەسمیع، موسحەفی دەنگی، مداد، کتێبخانەی ئیسلامی، ئەذکار و پەڕەی سەرەکی — لە ڕێکخستنەکانەوە لە هەر کاتێک دووبارەیان بکەرەوە.\n۞ باشترکردنی متمانەپێکراوی مداد و پاراستنی پەیوەندی بە دەروازەکەیەوە، چارەسەرکردنی گەشتکردن لە کتێبە ناوخۆییەکانییدا.\n۞ باشترکردنی سکانەری کۆدی QR بۆ هاوکات‌کردنی ئامێرەکان.",
-  "@What'sNewDetails16": {
+  "What'sNewDetails17": "۞ چارەسەرکردنی کێشەی مینیوە هەڵبژاردنەکان لە بەشی مداد.\n۞ زیادکردنی قورئانخوێنی نوێ بۆ موسحەفی دەنگی: نیعمە ئەلحەسان، موفتاح ئەلسەلتانی، داود حەمزە و ڕەعد کوردی.",
+  "@What'sNewDetails17": {
     "type": "text",
     "placeholders": {}
   },
@@ -2033,5 +2053,6 @@
   "tasmeeToleranceTashkeelDesc": "Cihguherandina fathe, kesre û damme",
   "tasmeeToleranceMadd": "Med",
   "tasmeeToleranceMaddDesc": "Pîvana dirêjahiya medê li gorî hareka kurt",
-  "audioManager": "بەڕێوەبردنی دەنگ"
+  "audioManager": "بەڕێوەبردنی دەنگ",
+  "autoTimingsNotice": "کاتی وشەکان بە شێوەی خۆکار دروستکراون و لەوانەیە ورد نەبن"
 }

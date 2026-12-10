@@ -1,0 +1,2 @@
+/Volumes/HawazenSSD/Projects/alquranalkareem/android/app/.cxx/debug/626g3e36/arm64-v8a/CMakeFiles/edit_cache.dir
+/Volumes/HawazenSSD/Projects/alquranalkareem/android/app/.cxx/debug/626g3e36/arm64-v8a/CMakeFiles/rebuild_cache.dir

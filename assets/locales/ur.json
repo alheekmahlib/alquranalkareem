@@ -618,6 +618,26 @@
     "type": "text",
     "placeholders": {}
   },
+  "reader23": "نعمہ الحسان",
+  "@reader23": {
+    "type": "text",
+    "placeholders": {}
+  },
+  "reader24": "مفتاح السلطانی",
+  "@reader24": {
+    "type": "text",
+    "placeholders": {}
+  },
+  "reader25": "داؤد حمزہ",
+  "@reader25": {
+    "type": "text",
+    "placeholders": {}
+  },
+  "reader26": "رعد الکردی",
+  "@reader26": {
+    "type": "text",
+    "placeholders": {}
+  },
   "alheekmahlib": "الحکمہ لائبریری",
   "@alheekmahlib": {
     "type": "text",
@@ -1438,8 +1458,8 @@
     "type": "text",
     "placeholders": {}
   },
-  "What'sNewDetails16": "۞ ایپ کے تمام حصوں کے لیے نئے تفاعلی تعارفی دورے شامل کیے گئے: مصحف، تسمیع، آڈیو مصحف، مداد، اسلامی لائبریری، اذکار اور ہوم اسکرین — ترتیبات سے کسی بھی وقت دوبارہ چلائے جا سکتے ہیں۔\n۞ مداد کی بھروسے مندی اور گیٹ وے رابطے کی حفاظت میں بہتری، اور اس کی مقامی کتابوں کی نیویگیشن کا مسئلہ حل کیا گیا۔\n۞ ڈیوائسز کی مطابقت کے لیے QR کوڈ اسکینر میں بہتری۔",
-  "@What'sNewDetails16": {
+  "What'sNewDetails17": "۞ مداد سیکشن میں انتخاب مینو کے مسئلے کی اصلاح۔\n۞ آڈیو مصحف میں نئے قارئین شامل کیے گئے: نعمہ الحسان، مفتاح السلطانی، داؤد حمزہ اور رعد الکردی۔",
+  "@What'sNewDetails17": {
     "type": "text",
     "placeholders": {}
   },
@@ -2041,5 +2061,6 @@
   "tasmeeToleranceTashkeelDesc": "زبر، زیر اور پیش کی تبدیلی",
   "tasmeeToleranceMadd": "مدود",
   "tasmeeToleranceMaddDesc": "مختصر حرکت کے مقابلے میں مد کی لمبائی کی پیمائش",
-  "audioManager": "آڈیو مینجمنٹ"
+  "audioManager": "آڈیو مینجمنٹ",
+  "autoTimingsNotice": "الفاظ کے اوقات خودکار طور پر تیار کیے گئے ہیں اور غلط ہو سکتے ہیں"
 }

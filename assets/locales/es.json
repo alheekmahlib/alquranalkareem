@@ -618,6 +618,26 @@
     "type": "text",
     "placeholders": {}
   },
+  "reader23": "Neama Al-Hassan",
+  "@reader23": {
+    "type": "text",
+    "placeholders": {}
+  },
+  "reader24": "Muftah Al-Saltani",
+  "@reader24": {
+    "type": "text",
+    "placeholders": {}
+  },
+  "reader25": "Dawud Hamza",
+  "@reader25": {
+    "type": "text",
+    "placeholders": {}
+  },
+  "reader26": "Raad Al-Kurdi",
+  "@reader26": {
+    "type": "text",
+    "placeholders": {}
+  },
   "alheekmahlib": "Biblioteca Alheekmah",
   "@alheekmahlib": {
     "type": "text",
@@ -1438,8 +1458,8 @@
     "type": "text",
     "placeholders": {}
   },
-  "What'sNewDetails16": "۞ Nuevos recorridos interactivos por todas las secciones de la aplicación: Mushaf, Tasmee, Mushaf de audio, Midad, Biblioteca Islámica, Athkar y la pantalla de inicio; se pueden repetir en cualquier momento desde la Configuración.\n۞ Mejoras en la fiabilidad de Midad y en la seguridad de su conexión con la puerta de enlace, y se corrigió la navegación en sus libros locales.\n۞ Mejora del escáner de códigos QR para la sincronización de dispositivos.",
-  "@What'sNewDetails16": {
+  "What'sNewDetails17": "۞ Se corrigieron los menús de selección en la sección de Midad.\n۞ Se agregaron nuevos recitadores al Mushaf de audio: Neama Al-Hassan, Muftah Al-Saltani, Dawud Hamza y Raad Al-Kurdi.",
+  "@What'sNewDetails17": {
     "type": "text",
     "placeholders": {}
   },
@@ -2041,5 +2061,6 @@
   "tasmeeToleranceTashkeelDesc": "Intercambio de fatha, kasra y damma",
   "tasmeeToleranceMadd": "Alargamientos (madd)",
   "tasmeeToleranceMaddDesc": "Medición de la duración del madd frente a la vocal breve",
-  "audioManager": "Gestión de audio"
+  "audioManager": "Gestión de audio",
+  "autoTimingsNotice": "Los tiempos de las palabras se generan automáticamente y pueden ser imprecisos"
 }

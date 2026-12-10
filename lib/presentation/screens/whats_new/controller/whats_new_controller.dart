@@ -37,9 +37,9 @@ class WhatsNewController extends GetxController {
 
   List<Map<String, dynamic>> whatsNewList = [
     {
-      'index': 16,
+      'index': 17,
       'title': '',
-      'details': "What'sNewDetails16",
+      'details': "What'sNewDetails17",
       'imagePath': '',
     },
   ];

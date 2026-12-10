@@ -618,6 +618,26 @@
     "type": "text",
     "placeholders": {}
   },
+  "reader23": "Nicma Al-Xassaan",
+  "@reader23": {
+    "type": "text",
+    "placeholders": {}
+  },
+  "reader24": "Muftaax As-Saltaani",
+  "@reader24": {
+    "type": "text",
+    "placeholders": {}
+  },
+  "reader25": "Daa'uud Xamsa",
+  "@reader25": {
+    "type": "text",
+    "placeholders": {}
+  },
+  "reader26": "Racad Al-Kurdi",
+  "@reader26": {
+    "type": "text",
+    "placeholders": {}
+  },
   "alheekmahlib": "Maktabadda Al Heekmah",
   "@alheekmahlib": {
     "type": "text",
@@ -1438,8 +1458,8 @@
     "type": "text",
     "placeholders": {}
   },
-  "What'sNewDetails16": "۞ Safarro cusub oo wax is-marayn (interactive) oo la daray dhammaan qaybaha abka: Mushafka, tasmi', Mushafka codka, Midad, Maktabadda Islaamka, athkarka iyo Shaashadda Hore — wakhti kasta waad ku celin kartaa Dejinta.\n۞ Waxaa la hagaajiyay kalsoonida Midad, amniga xiriirka gateway-ka, iyo dhaq-dhaqaaqa buugaagtiisa gudaha ah.\n۞ Waxaa la hagaajiyay isku-dhubka qalabka ee QR-ka.",
-  "@What'sNewDetails16": {
+  "What'sNewDetails17": "۞ Waxaa la hagaajiyay menuyada doorashada ee qaybta Midad.\n۞ Waxaa la daray akhristayaal cusub oo Mushafka codka ah: Nicma Al-Xassaan, Muftaax As-Saltaani, Daa'uud Xamsa, iyo Racad Al-Kurdi.",
+  "@What'sNewDetails17": {
     "type": "text",
     "placeholders": {}
   },
@@ -2013,5 +2033,6 @@
   "tasmeeToleranceTashkeelDesc": "Isbeddelka fatha, kasra iyo damma",
   "tasmeeToleranceMadd": "Maddada",
   "tasmeeToleranceMaddDesc": "Cabbirka dhererka maddka la mid ah haraag gaaban",
-  "audioManager": "Maareynta Codka"
+  "audioManager": "Maareynta Codka",
+  "autoTimingsNotice": "Waqtiyada erayada si toos ah ayaa loo sameeyay, waxaana laga yaabaa inaysan sax ahayn"
 }

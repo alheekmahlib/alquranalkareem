@@ -1,0 +1,179 @@
+// Aligns libonnxruntime4j_jni.so (flutter_onnxruntime, Maven AAR) with the
+// libonnxruntime.so that is actually packaged (sherpa_onnx prebuilt, kept by
+// the pickFirst rule in build.gradle).
+//
+// Why: both libraries are named libonnxruntime.so, so only one copy ships.
+// The JNI library imports OrtGetApiBase@VERS_<its version>; the shipped copy
+// only defines VERS_<sherpa's version>. Bionic then refuses to load the JNI,
+// OrtEnvironment is left in a broken state, and the first createSession call
+// (Midad offline search) throws NoClassDefFoundError — an Error the plugin
+// does not catch — which kills the app.
+//
+// sherpa_onnx ships onnxruntime builds that have no Android artifact on Maven
+// (e.g. 1.28.2), so we take the Maven AAR of the same minor line (same C API
+// version) and rewrite the JNI's version requirement to the shipped one.
+// The build fails loudly if the two are not on the same major.minor line.
+
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.nio.charset.StandardCharsets
+
+class OrtElf {
+    static final int SHT_GNU_VERDEF = 0x6ffffffd
+    static final int SHT_GNU_VERNEED = 0x6ffffffe
+
+    static long elfHash(String name) {
+        long h = 0
+        for (byte b : name.getBytes(StandardCharsets.US_ASCII)) {
+            h = ((h << 4) + (b & 0xff)) & 0xffffffffL
+            long g = h & 0xf0000000L
+            if (g != 0) h ^= (g >>> 24)
+            h &= ~g & 0xffffffffL
+        }
+        return h
+    }
+
+    static ByteBuffer open(byte[] bytes, String path) {
+        def buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+        if (bytes.length < 0x40 || buf.getInt(0) != 0x464c457f || bytes[5] != 1) {
+            throw new GradleException("Not a little-endian ELF file: $path")
+        }
+        return buf
+    }
+
+    static boolean is64(byte[] bytes) { bytes[4] == 2 }
+
+    /** Returns [type, offset, size, link, info] for every section. */
+    static List<long[]> sections(byte[] bytes, String path) {
+        def buf = open(bytes, path)
+        boolean w = is64(bytes)
+        long shoff = w ? buf.getLong(0x28) : (buf.getInt(0x20) & 0xffffffffL)
+        int shentsize = buf.getShort(w ? 0x3A : 0x2E) & 0xffff
+        int shnum = buf.getShort(w ? 0x3C : 0x30) & 0xffff
+        if (shoff == 0 || shnum == 0) {
+            throw new GradleException("ELF has no section headers: $path")
+        }
+        def result = []
+        for (int i = 0; i < shnum; i++) {
+            int b = (int) (shoff + (long) i * shentsize)
+            long type = buf.getInt(b + 4) & 0xffffffffL
+            long off = w ? buf.getLong(b + 0x18) : (buf.getInt(b + 0x10) & 0xffffffffL)
+            long size = w ? buf.getLong(b + 0x20) : (buf.getInt(b + 0x14) & 0xffffffffL)
+            long link = buf.getInt(b + (w ? 0x28 : 0x18)) & 0xffffffffL
+            long info = buf.getInt(b + (w ? 0x2C : 0x1C)) & 0xffffffffL
+            result << ([type, off, size, link, info] as long[])
+        }
+        return result
+    }
+
+    static String cstr(byte[] bytes, int at) {
+        int end = at
+        while (bytes[end] != 0) end++
+        return new String(bytes, at, end - at, StandardCharsets.US_ASCII)
+    }
+
+    /** Version names a library defines (excluding the base/soname entry). */
+    static List<String> definedVersions(byte[] bytes, String path) {
+        def buf = open(bytes, path)
+        def secs = sections(bytes, path)
+        def verdef = secs.find { it[0] == SHT_GNU_VERDEF }
+        if (verdef == null) return []
+        long strOff = secs[(int) verdef[3]][1]
+        def names = []
+        int at = (int) verdef[1]
+        for (int i = 0; i < verdef[4]; i++) {
+            int flags = buf.getShort(at + 2) & 0xffff
+            int aux = buf.getInt(at + 12)
+            int next = buf.getInt(at + 16)
+            if ((flags & 1) == 0) {
+                names << cstr(bytes, (int) (strOff + buf.getInt(at + aux)))
+            }
+            if (next == 0) break
+            at += next
+        }
+        return names
+    }
+
+    /**
+     * Rewrites every version the JNI library needs from [file] to [target].
+     * Returns the list of rewritten names (empty if already aligned).
+     */
+    static List<String> retargetNeeded(byte[] bytes, String path, String file, String target) {
+        def buf = open(bytes, path)
+        def secs = sections(bytes, path)
+        def verneed = secs.find { it[0] == SHT_GNU_VERNEED }
+        if (verneed == null) return []
+        long strOff = secs[(int) verneed[3]][1]
+        byte[] targetBytes = target.getBytes(StandardCharsets.US_ASCII)
+        def changed = []
+        int at = (int) verneed[1]
+        for (int i = 0; i < verneed[4]; i++) {
+            int cnt = buf.getShort(at + 2) & 0xffff
+            String vnFile = cstr(bytes, (int) (strOff + buf.getInt(at + 4)))
+            int aux = at + buf.getInt(at + 8)
+            int next = buf.getInt(at + 12)
+            if (vnFile == file) {
+                for (int j = 0; j < cnt; j++) {
+                    int nameAt = (int) (strOff + buf.getInt(aux + 8))
+                    String name = cstr(bytes, nameAt)
+                    if (name != target) {
+                        if (name.length() != target.length()) {
+                            throw new GradleException(
+                                "Cannot retarget $name -> $target in $path (length differs)")
+                        }
+                        System.arraycopy(targetBytes, 0, bytes, nameAt, targetBytes.length)
+                        buf.putInt(aux, (int) elfHash(target))
+                        changed << name
+                    }
+                    int auxNext = buf.getInt(aux + 12)
+                    if (auxNext == 0) break
+                    aux += auxNext
+                }
+            }
+            if (next == 0) break
+            at += next
+        }
+        return changed
+    }
+
+    static String minorLine(String version) {
+        def m = version =~ /^VERS_(\d+)\.(\d+)\.\d+$/
+        return m.matches() ? "${m.group(1)}.${m.group(2)}" : null
+    }
+}
+
+tasks.matching { it.name ==~ /merge\w*NativeLibs/ }.configureEach { task ->
+    task.doLast {
+        task.outputs.files.each { outDir ->
+            if (!outDir.isDirectory()) return
+            outDir.eachFileRecurse { jni ->
+                if (jni.name != 'libonnxruntime4j_jni.so') return
+                def ort = new File(jni.parentFile, 'libonnxruntime.so')
+                if (!ort.exists()) return
+
+                def defined = OrtElf.definedVersions(ort.bytes, ort.path)
+                        .findAll { it.startsWith('VERS_') }
+                if (defined.size() != 1) {
+                    throw new GradleException("Unexpected ORT versions $defined in ${ort.path}")
+                }
+                String target = defined[0]
+
+                byte[] bytes = jni.bytes
+                def changed = OrtElf.retargetNeeded(bytes, jni.path, 'libonnxruntime.so', target)
+                if (changed.isEmpty()) return
+
+                changed.unique().each { from ->
+                    if (OrtElf.minorLine(from) == null ||
+                            OrtElf.minorLine(from) != OrtElf.minorLine(target)) {
+                        throw new GradleException(
+                            "onnxruntime JNI ($from) and packaged libonnxruntime.so ($target) " +
+                            "are on different minor versions. Update the force() version in " +
+                            "android/app/build.gradle to the Maven release of the same line.")
+                    }
+                }
+                jni.bytes = bytes
+                logger.lifecycle("[ort-jni] ${jni.parentFile.name}: ${changed.unique()} -> $target")
+            }
+        }
+    }
+}

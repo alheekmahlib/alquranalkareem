@@ -40,35 +40,46 @@ extension SurahAudioSegmentHelper on AudioCtrl {
     // تخزين مؤقت لبيانات السورة لتفادي إعادة البناء كل مرة
     SurahSegmentsData? cachedSurahData;
     int? lastSurah;
+    // رقم السورة الجاري جلبها: يمنع إطلاق جلبات متوازية من أحداث الموضع
+    int? fetchingSurah;
+
+    Future<void> loadSurah(int surah) async {
+      fetchingSurah = surah;
+      final data = await repo.getSegmentsForSurah(readerIndex, surah);
+      // تجاهل النتيجة إن تغيّرت السورة أثناء الجلب
+      if (fetchingSurah != surah) return;
+      fetchingSurah = null;
+      cachedSurahData = data;
+      lastSurah = surah;
+      _segState.currentSegmentSurahNumber.value = surah;
+    }
 
     _segState.segmentPositionSubscription = state.audioPlayer.positionStream
-        .listen((position) async {
+        .listen((position) {
           final currentSurah = state.currentAudioListSurahNum.value;
-          final positionMs = position.inMilliseconds;
 
-          // أعد بناء الكاش إذا تغيرت السورة
-          if (cachedSurahData == null || lastSurah != currentSurah) {
-            cachedSurahData = await repo.getSegmentsForSurah(
-              readerIndex,
-              currentSurah,
-            );
-            lastSurah = currentSurah;
-            _segState.currentSegmentSurahNumber.value = currentSurah;
+          // أعد الجلب إذا تغيرت السورة (مرة واحدة، حتى لو فشل الجلب)
+          if (lastSurah != currentSurah) {
+            if (fetchingSurah != currentSurah) {
+              cachedSurahData = null;
+              loadSurah(currentSurah);
+            }
+            return;
           }
 
-          if (cachedSurahData == null) return;
+          final data = cachedSurahData;
+          if (data == null) return;
 
-          final ayahNum = cachedSurahData!.getAyahNumberAtPosition(positionMs);
-          if (ayahNum != null) {
-            if (ayahNum != _segState.currentSegmentAyahNumber.value) {
-              _segState.currentSegmentAyahNumber.value = ayahNum;
-            }
-            final wordIdx = cachedSurahData!.ayahs[ayahNum]
-                ?.getWordIndexAtPosition(positionMs);
-            if (wordIdx != null &&
-                wordIdx != _segState.currentSegmentWordIndex.value) {
-              _segState.currentSegmentWordIndex.value = wordIdx;
-            }
+          // في الفجوات (null) تبقى الآية والكلمة الأخيرتان مضاءتين
+          final entry = data.entryAt(position.inMilliseconds);
+          if (entry == null) return;
+
+          if (entry.ayah != _segState.currentSegmentAyahNumber.value) {
+            _segState.currentSegmentAyahNumber.value = entry.ayah;
+          }
+          if (entry.word > 0 &&
+              entry.word != _segState.currentSegmentWordIndex.value) {
+            _segState.currentSegmentWordIndex.value = entry.word;
           }
         });
   }

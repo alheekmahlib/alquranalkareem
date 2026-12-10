@@ -345,24 +345,47 @@ class AudioSurahWithAyahs extends GetView<AudioSurahWithAyahsController> {
             color: context.theme.colorScheme.primaryContainer,
             borderRadius: const BorderRadius.all(Radius.circular(8)),
           ),
-          child: SingleChildScrollView(
-            child: IgnorePointer(
-              child: GetSingleAyah(
-                surahNumber: surahNum,
-                ayahNumber: ayahNum,
-                textHeight: 2,
-                enableWordSelection: true,
-                isDark: ThemeController.instance.isDarkMode,
-                externalSelectedWordRef: selectedWordRef,
-                textAlign: TextAlign.center,
-                textColor: context.theme.canvasColor,
-                selectedWordColor: context.theme.colorScheme.surface.withValues(
-                  alpha: .5,
+          child: Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  child: IgnorePointer(
+                    child: GetSingleAyah(
+                      surahNumber: surahNum,
+                      ayahNumber: ayahNum,
+                      textHeight: 2,
+                      enableWordSelection: true,
+                      isDark: ThemeController.instance.isDarkMode,
+                      externalSelectedWordRef: selectedWordRef,
+                      textAlign: TextAlign.center,
+                      textColor: context.theme.canvasColor,
+                      selectedWordColor: context.theme.colorScheme.surface
+                          .withValues(alpha: .5),
+                      onWordTap: (_) {},
+                      enabledTajweed:
+                          QuranCtrl.instance.state.isTajweedEnabled.value,
+                    ),
+                  ),
                 ),
-                onWordTap: (_) {},
-                enabledTajweed: QuranCtrl.instance.state.isTajweedEnabled.value,
               ),
-            ),
+              // توقيتات mp3quran مولَّدة آلياً: يُشترط إظهار تنبيه بجانبها
+              if (SegmentConstants.isMp3Quran(
+                surahCtrl.state.surahReaderIndex.value,
+              ))
+                Padding(
+                  padding: const EdgeInsets.only(top: 4.0),
+                  child: Text(
+                    'autoTimingsNotice'.tr,
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.titleSmall().copyWith(
+                      fontSize: 11,
+                      color: context.theme.colorScheme.primary.withValues(
+                        alpha: .7,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       ),

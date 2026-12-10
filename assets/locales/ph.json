@@ -617,6 +617,26 @@
     "type": "text",
     "placeholders": {}
   },
+  "reader23": "Neama Al-Hassan",
+  "@reader23": {
+    "type": "text",
+    "placeholders": {}
+  },
+  "reader24": "Muftah Al-Saltani",
+  "@reader24": {
+    "type": "text",
+    "placeholders": {}
+  },
+  "reader25": "Dawood Hamza",
+  "@reader25": {
+    "type": "text",
+    "placeholders": {}
+  },
+  "reader26": "Raad Al-Kurdi",
+  "@reader26": {
+    "type": "text",
+    "placeholders": {}
+  },
   "alheekmahlib": "Aklatan ng Karunungan",
   "@alheekmahlib": {
     "type": "text",
@@ -1432,8 +1452,8 @@
     "type": "text",
     "placeholders": {}
   },
-  "What'sNewDetails16": "۞ Mga bagong interaktibong tour sa lahat ng seksyon ng app: Mushaf, tasmi, Audio Mushaf, Midad, Islamic Library, mga Dhikr, at Home Screen — maaaring i-ulit anumang oras mula sa Mga Setting.\n۞ Pinabuti ang reliability ng Midad at seguridad ng gateway connection, at inayos ang navigation sa mga lokal nitong libro.\n۞ Pinabuti ang QR code scanner para sa pag-sync ng mga device.",
-  "@What'sNewDetails16": {
+  "What'sNewDetails17": "۞ Inayos ang mga selection menu sa seksyon ng Midad.\n۞ Nagdagdag ng mga bagong reciter sa Audio Mushaf: Neama Al-Hassan, Muftah Al-Saltani, Dawood Hamza, at Raad Al-Kurdi.",
+  "@What'sNewDetails17": {
     "type": "text",
     "placeholders": {}
   },
@@ -2035,5 +2055,6 @@
   "tasmeeToleranceTashkeelDesc": "Pagpapalit ng fatha, kasra at damma",
   "tasmeeToleranceMadd": "Mga paghaba (madd)",
   "tasmeeToleranceMaddDesc": "Pagsukat ng haba ng madd kumpara sa maikling patinig",
-  "audioManager": "Pamamahala ng Audio"
+  "audioManager": "Pamamahala ng Audio",
+  "autoTimingsNotice": "Awtomatikong ginawa ang oras ng mga salita at maaaring hindi tumpak"
 }

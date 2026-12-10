@@ -3,7 +3,7 @@ description: Al-Quran Al-Kareem - Al-Heekmah Library.
 
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
-version: 5.6.1+134
+version: 5.6.1+136
 
 environment:
   sdk: '>=3.12.2 <4.0.0'
@@ -218,7 +218,7 @@ flutter:
     - assets/json/
     - assets/lottie/
     - assets/locales/
-    - assets/json/azkar_v2.json
+    - assets/json/azkar_v3.json
     - assets/quran_logo.png
     - assets/quran_logo_mac.png
     - assets/quran_logo512.png

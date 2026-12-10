@@ -20,16 +20,30 @@ class SegmentRepository implements ISegmentRepository {
   /// منع التحميل المزدوج
   final Map<int, Future<void>> _inflightLoads = {};
 
+  /// كاش ذاكرة لتوقيتات mp3quran: "reader:surah" → بيانات السورة
+  final Map<String, SurahSegmentsData> _mp3qCache = {};
+
+  /// منع الطلب المزدوج لنفس السورة من mp3quran
+  final Map<String, Future<SurahSegmentsData?>> _mp3qInflight = {};
+
+  late final Dio _dio = Dio()
+    ..options.connectTimeout = const Duration(seconds: 30)
+    ..options.receiveTimeout = const Duration(minutes: 3);
+
   @override
   bool hasSegments(int readerIndex) =>
       SegmentConstants.hasSegments(readerIndex);
 
+  /// قرّاء mp3quran يُحمَّلون كسولاً لكل سورة، فهم "جاهزون" دائماً
   @override
-  bool isLoaded(int readerIndex) => _memoryCache.containsKey(readerIndex);
+  bool isLoaded(int readerIndex) =>
+      SegmentConstants.isMp3Quran(readerIndex) ||
+      _memoryCache.containsKey(readerIndex);
 
   @override
   Future<void> preloadSegments(int readerIndex) async {
     if (!hasSegments(readerIndex)) return;
+    if (SegmentConstants.isMp3Quran(readerIndex)) return;
     if (_memoryCache.containsKey(readerIndex)) return;
 
     // منع التحميل المزدوج لنفس القارئ
@@ -53,6 +67,10 @@ class SegmentRepository implements ISegmentRepository {
     int surahNumber,
   ) async {
     if (!hasSegments(readerIndex)) return null;
+
+    if (SegmentConstants.isMp3Quran(readerIndex)) {
+      return _getMp3QuranSurah(readerIndex, surahNumber);
+    }
 
     // تأكد من التحميل أولاً
     if (!_memoryCache.containsKey(readerIndex)) {
@@ -86,11 +104,7 @@ class SegmentRepository implements ISegmentRepository {
 
       log('Downloading segments from: $url', name: 'SegmentRepository');
 
-      final dio = Dio()
-        ..options.connectTimeout = const Duration(seconds: 30)
-        ..options.receiveTimeout = const Duration(minutes: 3);
-
-      final response = await dio.get<List<int>>(
+      final response = await _dio.get<List<int>>(
         url,
         options: Options(
           responseType: ResponseType.bytes,
@@ -135,18 +149,100 @@ class SegmentRepository implements ISegmentRepository {
     int surahNumber,
   ) {
     final prefix = '$surahNumber:';
-    final ayahs = <int, AyahSegmentModel>{};
+    final ayahs = <AyahSegmentModel>[];
 
     for (final entry in allData.entries) {
       if (!entry.key.startsWith(prefix)) continue;
-      final model = AyahSegmentModel.fromJson(
-        entry.key,
-        entry.value as Map<String, dynamic>,
+      ayahs.add(
+        AyahSegmentModel.fromJson(
+          entry.key,
+          entry.value as Map<String, dynamic>,
+        ),
       );
-      ayahs[model.ayahNumber] = model;
     }
 
-    return SurahSegmentsData(surahNumber: surahNumber, ayahs: ayahs);
+    return SurahSegmentsData.fromAyahSegments(surahNumber, ayahs);
+  }
+
+  /// --- mp3quran v4 ---
+
+  Future<SurahSegmentsData?> _getMp3QuranSurah(
+    int readerIndex,
+    int surahNumber,
+  ) {
+    final key = '$readerIndex:$surahNumber';
+    final cached = _mp3qCache[key];
+    if (cached != null) return Future.value(cached);
+
+    // ملاحظة: لا تُرجع قيمة من whenComplete؛ فـ Map.remove يُرجع هذا المستقبل
+    // نفسه، فينتظر المستقبلُ نفسَه إلى الأبد (deadlock).
+    return _mp3qInflight[key] ??= _loadMp3QuranSurah(readerIndex, surahNumber)
+        .whenComplete(() {
+          _mp3qInflight.remove(key);
+        });
+  }
+
+  Future<SurahSegmentsData?> _loadMp3QuranSurah(
+    int readerIndex,
+    int surahNumber,
+  ) async {
+    final key = '$readerIndex:$surahNumber';
+    final relPath = SegmentConstants.mp3quranLocalPath(
+      readerIndex,
+      surahNumber,
+    );
+    final url = SegmentConstants.mp3quranWordTimingsUrl(
+      readerIndex,
+      surahNumber,
+    );
+    if (relPath == null || url == null) return null;
+
+    try {
+      final file = File('${await _cacheBasePath}/$relPath');
+
+      // 1. الكاش المحلي
+      if (await file.exists()) {
+        final content = await file.readAsString();
+        if (content.isNotEmpty) {
+          final data = SurahSegmentsData.fromMp3Quran(
+            jsonDecode(content) as Map<String, dynamic>,
+          );
+          _mp3qCache[key] = data;
+          return data;
+        }
+      }
+
+      // 2. الشبكة
+      log('Downloading mp3quran timings: $url', name: 'SegmentRepository');
+      final response = await _dio.get<Map<String, dynamic>>(
+        url,
+        options: Options(
+          responseType: ResponseType.json,
+          headers: {'Accept': 'application/json'},
+        ),
+      );
+      final body = response.data?['data'];
+      if (body is! Map<String, dynamic>) return null;
+
+      final data = SurahSegmentsData.fromMp3Quran(body);
+      if (data.entries.isEmpty) return null;
+
+      // 3. حفظ data فقط (surah + words) على القرص
+      await file.parent.create(recursive: true);
+      await file.writeAsString(
+        jsonEncode({'surah': body['surah'], 'words': body['words']}),
+        flush: true,
+      );
+      _mp3qCache[key] = data;
+      return data;
+    } catch (e) {
+      // 404 (سورة بلا توقيت) أو 429 أو انقطاع: لا متتبّع، والصوت يعمل
+      log(
+        'Failed to load mp3quran timings $readerIndex/$surahNumber: $e',
+        name: 'SegmentRepository',
+      );
+      return null;
+    }
   }
 
   Future<String> get _cacheBasePath async {
