@@ -129,7 +129,7 @@ part 'widgets/khatmah/widgets/khatmah_name_widget.dart';
 part 'widgets/mushaf_settings.dart';
 part 'widgets/pages/left_page.dart';
 part 'widgets/pages/nav_bar_widget.dart';
-part 'widgets/pages/quran_or_ten_recitations_tab_bar.dart';
+part 'widgets/pages/quran_recitations_button.dart';
 part 'widgets/pages/quran_top_bar.dart';
 part 'widgets/pages/right_page.dart';
 part 'widgets/pages/text_build.dart';

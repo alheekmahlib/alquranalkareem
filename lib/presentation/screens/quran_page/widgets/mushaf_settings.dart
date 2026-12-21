@@ -123,10 +123,19 @@ class MushafSettings extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            'fontSize'.tr,
-            style: AppTextStyles.titleMedium().copyWith(height: 2),
+          Expanded(
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  'fontSize'.tr,
+                  style: AppTextStyles.titleMedium().copyWith(height: 2),
+                ),
+              ),
+            ),
           ),
+          const Gap(8),
           GetBuilder<QuranCtrl>(
             id: '_pageViewBuild',
             builder: (ctr) => AnimatedCounterButton(

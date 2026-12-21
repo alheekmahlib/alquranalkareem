@@ -49,16 +49,30 @@ class AudioWidget extends StatelessWidget {
           secondChild: GetBuilder<AudioCtrl>(
             id: 'audio_seekBar_id',
             builder: (c) {
-              return SizedBox(
+              return Container(
                 height: 170,
                 width: Get.width,
+                margin: context.ui.isSimplified
+                    ? const EdgeInsets.symmetric(vertical: 5.0)
+                    : EdgeInsets.zero,
+                decoration: context.ui.isSimplified
+                    ? BoxDecoration(
+                        color: context.theme.primaryColorLight.withValues(
+                          alpha: .12,
+                        ),
+                        borderRadius: BorderRadius.circular(24),
+                      )
+                    : null,
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    const Gap(6),
-                    context.customArrowDown(
-                      close: () => quranCtrl.state.isPlayExpanded.value = false,
-                    ),
+                    if (!context.ui.isSimplified) ...[
+                      const Gap(6),
+                      context.customArrowDown(
+                        close: () =>
+                            quranCtrl.state.isPlayExpanded.value = false,
+                      ),
+                    ],
                     const Gap(6),
                     AyahChangeReader(
                       downloadManagerStyle: audioCtrl.ayahDownloadManagerStyle,
