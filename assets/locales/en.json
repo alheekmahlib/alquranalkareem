@@ -2085,5 +2085,7 @@
   "tasmeeToleranceMadd": "Elongations (madd)",
   "tasmeeToleranceMaddDesc": "Measuring elongation length against the short vowel",
   "audioManager": "Audio Manager",
-  "autoTimingsNotice": "Word timings are generated automatically and may be inaccurate"
+  "autoTimingsNotice": "Word timings are generated automatically and may be inaccurate",
+  "downloadCompleted": "Download complete",
+  "downloadPaused": "Download paused"
 }

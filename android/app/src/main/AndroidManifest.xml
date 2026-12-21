@@ -74,6 +74,8 @@
     <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <!-- إشعارات التحميل في الخلفية (network_kit) على Android 13+ -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <!-- إزالة إذن FOREGROUND_SERVICE -->
     <!-- <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/> -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>

@@ -2056,5 +2056,7 @@
   "tasmeeToleranceMadd": "Mga paghaba (madd)",
   "tasmeeToleranceMaddDesc": "Pagsukat ng haba ng madd kumpara sa maikling patinig",
   "audioManager": "Pamamahala ng Audio",
-  "autoTimingsNotice": "Awtomatikong ginawa ang oras ng mga salita at maaaring hindi tumpak"
+  "autoTimingsNotice": "Awtomatikong ginawa ang oras ng mga salita at maaaring hindi tumpak",
+  "downloadCompleted": "Tapos na ang pag-download",
+  "downloadPaused": "Naka-pause ang pag-download"
 }

@@ -3,8 +3,11 @@ import 'dart:developer';
 import 'dart:io';
 
 import 'package:get/get.dart';
+import 'package:network_kit/network_kit.dart'
+    show DownloadLocation, DownloadRequest;
 import 'package:path_provider/path_provider.dart';
 
+import '../../../../../core/services/app_downloads.dart';
 import '../models/narrator_model.dart';
 
 /// خدمة فهرس الرواة — تحميل أونلاين وبحث سريع
@@ -54,42 +57,36 @@ class NarratorsService extends GetxService {
     }
   }
 
-  /// تحميل الملف من GitHub
+  /// نفس مسار [_localFile]، فيقرؤه [_tryLoadFromDisk] عند الإقلاع حتى لو
+  /// اكتمل التحميل والتطبيق مغلق.
+  static const DownloadRequest _downloadRequest = DownloadRequest(
+    id: 'shamela_narrators',
+    url: _downloadUrl,
+    fileName: 'shamela_narrators.json',
+    location: DownloadLocation.applicationDocuments,
+    group: DownloadGroups.narrators,
+  );
+
+  /// تحميل الملف من GitHub عبر خدمة التحميل في الخلفية: يستمر إن خرج
+  /// المستخدم من التطبيق، ويكمل من حيث توقف، ولا يُكتب الملف إلا كاملًا.
   Future<void> downloadNarratorsFile() async {
     if (isDownloading.value) return;
     isDownloading.value = true;
     downloadProgress.value = 0.0;
 
     try {
-      final client = HttpClient();
-      final request = await client.getUrl(Uri.parse(_downloadUrl));
-      final response = await request.close();
-
-      if (response.statusCode != 200) {
-        throw Exception('Failed to download: ${response.statusCode}');
+      await AppDownloads.prepare();
+      final result = await AppDownloads.service.download(
+        _downloadRequest,
+        onUpdate: (state) => downloadProgress.value = state.progress,
+      );
+      if (!result.isCompleted) {
+        throw Exception(
+          'Failed to download: ${result.status.name} ${result.error ?? ''}',
+        );
       }
-
-      final totalBytes = response.contentLength;
-      int receivedBytes = 0;
 
       final file = await _localFile;
-      final sink = file.openWrite();
-
-      await for (final chunk in response) {
-        sink.add(chunk);
-        receivedBytes += chunk.length;
-        if (totalBytes > 0) {
-          downloadProgress.value = receivedBytes / totalBytes;
-        }
-      }
-
-      await sink.close();
-      client.close();
-
-      log('Downloaded narrators file: $receivedBytes bytes',
-          name: 'NarratorsService');
-
-      // Parse and index
       final contents = await file.readAsString();
       await _parseAndIndex(contents);
       isLoaded.value = true;

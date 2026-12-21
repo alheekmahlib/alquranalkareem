@@ -13,7 +13,10 @@ class ModelDownloadService {
   static const String _sharedVersion = '1';
 
   final _box = GetStorage();
-  final Dio _dio = Dio();
+
+  /// مجلد الملفات المضغوطة أثناء التحميل. ليس المجلد المؤقت حتى لا يحذفه
+  /// النظام في منتصف تحميل يُستأنف لاحقًا.
+  static const String _stagingDir = 'ai_search_downloads';
 
   /// Check if shared model files are downloaded
   Future<bool> isSharedDownloaded() async {
@@ -64,24 +67,25 @@ class ModelDownloadService {
     CancelToken? cancelToken,
   }) async {
     final dir = await _getSharedDir();
-    final tempDir = await getTemporaryDirectory();
+    const tag = SearchSection.sharedReleaseTag;
+    final displayName = 'midadDownloadTourSharedCardTitle'.tr;
 
     // Download ONNX model
     onStatus?.call('جاري تحميل نموذج البحث...');
-    final modelGz = File('${tempDir.path}/e5_small_int8.onnx.gz');
-    await _downloadFile(
-      '$_githubBase/${SearchSection.sharedReleaseTag}/e5_small_int8.onnx.gz',
-      modelGz,
+    final modelGz = await _downloadFile(
+      '$_githubBase/$tag/e5_small_int8.onnx.gz',
+      '${tag}_e5_small_int8.onnx.gz',
+      displayName: displayName,
       onProgress: (p) => onProgress?.call(p * 0.7),
       cancelToken: cancelToken,
     );
 
     // Download tokenizer
     onStatus?.call('جاري تحميل المحلل اللغوي...');
-    final tokenizerGz = File('${tempDir.path}/tokenizer.json.gz');
-    await _downloadFile(
-      '$_githubBase/${SearchSection.sharedReleaseTag}/tokenizer.json.gz',
-      tokenizerGz,
+    final tokenizerGz = await _downloadFile(
+      '$_githubBase/$tag/tokenizer.json.gz',
+      '${tag}_tokenizer.json.gz',
+      displayName: displayName,
       onProgress: (p) => onProgress?.call(0.7 + p * 0.3),
       cancelToken: cancelToken,
     );
@@ -134,8 +138,9 @@ class ModelDownloadService {
     CancelToken? cancelToken,
   }) async {
     final dir = await _getSectionDir(section.id);
-    final tempDir = await getTemporaryDirectory();
     final baseUrl = '$_githubBase/${section.releaseTag}';
+    // الوسم في اسم الملف: تحديث إصدار القسم لا يعيد استخدام ملف قديم.
+    String gzName(String name) => '${section.releaseTag}_${section.id}_$name';
     final _cancel = () => cancelToken?.isCancelled ?? false;
     final _throwIfCancelled = () {
       if (_cancel())
@@ -151,22 +156,15 @@ class ModelDownloadService {
     }
     await dir.create(recursive: true);
 
-    // Clean up old temp files too
-    for (final name in [
-      '${section.id}_vectors_int8.npz.gz',
-      '${section.id}_metadata.json.gz',
-      '${section.id}_bm25_index.json.gz',
-    ]) {
-      final f = File('${tempDir.path}/$name');
-      if (await f.exists()) await f.delete();
-    }
+    // الملفات المضغوطة المحمّلة سابقًا لا تُحذف هنا: إن كانت مكتملة تُستخدم
+    // مباشرة، وإن كانت ناقصة يكمل التحميل من حيث توقف.
 
     // 1. Vectors
     onStatus?.call('جاري تحميل المتجهات...');
-    final vectorsGz = File('${tempDir.path}/${section.id}_vectors_int8.npz.gz');
-    await _downloadFile(
+    final vectorsGz = await _downloadFile(
       '$baseUrl/vectors_int8.npz.gz',
-      vectorsGz,
+      gzName('vectors_int8.npz.gz'),
+      displayName: section.titleAr,
       onProgress: (p) => onProgress?.call(p * 0.5),
       cancelToken: cancelToken,
     );
@@ -174,10 +172,10 @@ class ModelDownloadService {
 
     // 2. Metadata
     onStatus?.call('جاري تحميل الفهرس...');
-    final metaGz = File('${tempDir.path}/${section.id}_metadata.json.gz');
-    await _downloadFile(
+    final metaGz = await _downloadFile(
       '$baseUrl/metadata.json.gz',
-      metaGz,
+      gzName('metadata.json.gz'),
+      displayName: section.titleAr,
       onProgress: (p) => onProgress?.call(0.5 + p * 0.2),
       cancelToken: cancelToken,
     );
@@ -187,10 +185,10 @@ class ModelDownloadService {
     File? bm25Gz;
     try {
       onStatus?.call('جاري تحميل فهرس الكلمات...');
-      bm25Gz = File('${tempDir.path}/${section.id}_bm25_index.json.gz');
-      await _downloadFile(
+      bm25Gz = await _downloadFile(
         '$baseUrl/bm25_index.json.gz',
-        bm25Gz,
+        gzName('bm25_index.json.gz'),
+        displayName: section.titleAr,
         onProgress: (p) => onProgress?.call(0.7 + p * 0.15),
         cancelToken: cancelToken,
       );
@@ -226,6 +224,10 @@ class ModelDownloadService {
       try {
         await deleteSection(section);
       } catch (_) {}
+      // ملف مضغوط تالف لا يُعاد استخدامه في المحاولة التالية.
+      if (e is! DioException || e.type != DioExceptionType.cancel) {
+        await _deleteFiles([vectorsGz, metaGz, if (bm25Gz != null) bm25Gz]);
+      }
       rethrow;
     }
 
@@ -300,41 +302,33 @@ class ModelDownloadService {
     return total;
   }
 
-  Future<void> _downloadFile(
+  /// يحمّل ملفًا عبر خدمة التحميل في الخلفية ويُرجعه بعد اكتماله؛ يستمر
+  /// إن خرج المستخدم من التطبيق ويكمل من حيث توقف (انظر
+  /// [AppDownloads.downloadFile]).
+  Future<File> _downloadFile(
     String url,
-    File outputFile, {
+    String fileName, {
+    required String displayName,
     void Function(double progress)? onProgress,
     CancelToken? cancelToken,
-    int maxRetries = 3,
-  }) async {
-    for (int attempt = 0; attempt < maxRetries; attempt++) {
+  }) => AppDownloads.downloadFile(
+    DownloadRequest(
+      id: 'ai_search_$fileName',
+      url: url,
+      fileName: fileName,
+      directory: _stagingDir,
+      group: DownloadGroups.aiSearch,
+      displayName: displayName,
+    ),
+    onProgress: onProgress,
+    cancelToken: cancelToken,
+  );
+
+  static Future<void> _deleteFiles(List<File> files) async {
+    for (final file in files) {
       try {
-        await _dio.download(
-          url,
-          outputFile.path,
-          cancelToken: cancelToken,
-          onReceiveProgress: (received, total) {
-            if (total > 0) onProgress?.call(received / total);
-          },
-        );
-        return; // success
-      } on DioException catch (e) {
-        if (cancelToken?.isCancelled ?? false) rethrow;
-        if (attempt < maxRetries - 1 &&
-            (e.response?.statusCode == 502 ||
-                e.response?.statusCode == 503 ||
-                e.response?.statusCode == 429 ||
-                e.type == DioExceptionType.connectionError)) {
-          // Wait before retry with exponential backoff
-          final delay = Duration(seconds: 2 * (attempt + 1));
-          print(
-            '[ModelDownload] Retry ${attempt + 1}/$maxRetries after ${delay.inSeconds}s (${e.response?.statusCode ?? e.type})',
-          );
-          await Future.delayed(delay);
-          continue;
-        }
-        rethrow;
-      }
+        if (await file.exists()) await file.delete();
+      } catch (_) {}
     }
   }
 

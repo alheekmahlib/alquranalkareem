@@ -1,4 +1,4 @@
-import 'dart:async' show Completer;
+import 'dart:async' show Completer, StreamSubscription;
 import 'dart:convert' show json;
 import 'dart:developer' show log;
 import 'dart:io' show File, Directory;
@@ -30,13 +30,15 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html_parser;
+import 'package:network_kit/network_kit.dart'
+    show DownloadLocation, DownloadRequest, DownloadState, DownloadStatus;
 import 'package:path_provider/path_provider.dart';
 
 import '/core/utils/constants/extensions/convert_number_extension.dart';
 import '/core/utils/constants/extensions/extensions.dart';
 import '/core/utils/constants/extensions/svg_extensions.dart';
 import '/core/utils/constants/extensions/text_span_extension.dart';
-import '../../../core/services/api_client.dart';
+import '../../../core/services/app_downloads.dart';
 import '../../../core/tour/app_tour.dart';
 import '../../../core/tour/books_tour_script.dart';
 import '../../../core/tour/tour_auto_start.dart';

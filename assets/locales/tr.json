@@ -2054,5 +2054,7 @@
   "tasmeeToleranceMadd": "Medler",
   "tasmeeToleranceMaddDesc": "Med uzunluğunun kısa harekeyle karşılaştırılması",
   "audioManager": "Ses Yönetimi",
-  "autoTimingsNotice": "Kelime zamanlamaları otomatik olarak oluşturulmuştur ve hatalı olabilir"
+  "autoTimingsNotice": "Kelime zamanlamaları otomatik olarak oluşturulmuştur ve hatalı olabilir",
+  "downloadCompleted": "İndirme tamamlandı",
+  "downloadPaused": "İndirme duraklatıldı"
 }

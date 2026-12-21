@@ -2062,5 +2062,7 @@
   "tasmeeToleranceMadd": "মাদ (দীর্ঘকরণ)",
   "tasmeeToleranceMaddDesc": "ছোট হরকতের তুলনায় মাদের দৈর্ঘ্য পরিমাপ",
   "audioManager": "অডিও ব্যবস্থাপনা",
-  "autoTimingsNotice": "শব্দের সময় স্বয়ংক্রিয়ভাবে তৈরি এবং অসম্পূর্ণ হতে পারে"
+  "autoTimingsNotice": "শব্দের সময় স্বয়ংক্রিয়ভাবে তৈরি এবং অসম্পূর্ণ হতে পারে",
+  "downloadCompleted": "ডাউনলোড সম্পন্ন",
+  "downloadPaused": "ডাউনলোড বিরতিতে আছে"
 }

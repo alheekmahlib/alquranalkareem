@@ -1,5 +1,6 @@
 import UIKit
 import Flutter
+import background_downloader
 // awesome_notifications
 import awesome_notifications
 
@@ -21,5 +22,26 @@ import awesome_notifications
     }
     GeneratedPluginRegistrant.register(with: self)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  // التطبيق يعمل بنظام UIScene؛ تمرير أحداث جلسة التحميل في الخلفية يسمح
+  // لـ URLSession بالاتصال مجددًا حين يوقظ iOS التطبيق لإكمال تحميل
+  // (network_kit / background_downloader).
+  override func application(
+    _ application: UIApplication,
+    handleEventsForBackgroundURLSession identifier: String,
+    completionHandler: @escaping () -> Void
+  ) {
+    if BDPlugin.handleEventsForBackgroundURLSession(
+      identifier: identifier,
+      completionHandler: completionHandler
+    ) {
+      return
+    }
+    super.application(
+      application,
+      handleEventsForBackgroundURLSession: identifier,
+      completionHandler: completionHandler
+    )
   }
 }

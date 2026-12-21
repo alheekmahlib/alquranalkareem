@@ -13,6 +13,7 @@ import 'package:intl/intl.dart';
 
 import '../widgets/local_notification/controller/local_notifications_controller.dart';
 import '../../presentation/screens/feedback/controller/feedback_controller.dart';
+import 'api_client.dart';
 import 'notifications_manager.dart';
 
 const String _appGroupId = 'group.com.alheekmah.quran_widget';
@@ -29,6 +30,7 @@ void backgroundFetchHeadlessTask(HeadlessEvent task) async {
     return;
   }
   log('Headless event received: $taskId', name: 'Background service');
+  configureAppApiClient();
   await _executeBackgroundTask(taskId);
   BackgroundFetch.finish(taskId);
 }

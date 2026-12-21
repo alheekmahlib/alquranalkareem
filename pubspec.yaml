@@ -3,7 +3,7 @@ description: Al-Quran Al-Kareem - Al-Heekmah Library.
 
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
-version: 5.6.1+136
+version: 5.6.2+138
 
 environment:
   sdk: '>=3.12.2 <4.0.0'
@@ -24,11 +24,16 @@ dependencies:
   connectivity_kit:
     git:
       url: https://github.com/alheekmahlib/connectivity_kit.git
-      ref: v0.4.1
+      ref: v0.5.0
   # connectivity_plus: ^7.3.2
   cupertino_icons: ^2.0.0
   delightful_toast: ^1.1.0
   dio: ^5.11.1
+  # طبقة الشبكة المشتركة (ApiClient + التحميل في الخلفية).
+  network_kit:
+    git:
+      url: https://github.com/alheekmahlib/network_kit.git
+      ref: v0.1.0
   drawing_animation:
     git:
       ref: master

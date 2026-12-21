@@ -23,6 +23,7 @@ class BooksController extends GetxController {
 
   void _initializeController() {
     fetchBooks().then((_) => loadLastRead());
+    _listenToBookDownloads();
     loadFromGetStorage();
     getApplicationDocumentsDirectory().then((dir) {
       state.dir = dir;
@@ -58,6 +59,7 @@ class BooksController extends GetxController {
   }
 
   void _disposeResources() {
+    _bookDownloadsSub?.cancel();
     state.bookPageController.dispose();
     state.booksListController.dispose();
     state.bookRLFocusNode.dispose();
@@ -103,6 +105,9 @@ class BooksController extends GetxController {
 
   // ============ Download Management ============
 
+  /// يحمّل الكتاب عبر خدمة التحميل في الخلفية: يستمر إن خرج المستخدم من
+  /// التطبيق، ويكمل من حيث توقف عند الانقطاع، ويجرّب GitLab إن فشل GitHub.
+  /// التقدم والاكتمال يُحدَّثان عبر [_listenToBookDownloads].
   Future<void> downloadBook(
     int bookNumber,
     String bookType,
@@ -115,54 +120,99 @@ class BooksController extends GetxController {
         isDone: false,
       );
     }
+    if (state.downloading[bookNumber] == true) return;
 
+    _setDownloadState(bookNumber, downloading: true, progress: 0.0);
     try {
-      _setDownloadState(bookNumber, downloading: true, progress: 0.0);
-
-      final result = await ApiClient().downloadFile(
-        url: _getBookDownloadUrl(bookNumber, bookType, bookUrlType),
-        fallbackUrl: _getBookDownloadUrl(
-          bookNumber,
-          bookType,
-          bookUrlType,
-          useGitLab: true,
-        ),
-        onProgress: (received, total) {
-          state.downloadProgress[bookNumber] = (received / total * 100).clamp(
-            0.0,
-            100.0,
-          );
-        },
+      await AppDownloads.prepare();
+      final result = await AppDownloads.service.download(
+        _bookRequest(bookNumber, bookType, bookUrlType),
       );
-
-      result.fold(
-        (failure) {
-          log(
-            'Error downloading book: ${failure.message}',
-            name: 'BooksController',
-          );
-          Get.context!.showCustomErrorSnackBar(
-            'downloadError'.tr,
-            isDone: false,
-          );
-        },
-        (data) async {
-          await _saveBookToFile(bookNumber, data);
-          state.downloaded[bookNumber] = true;
-          saveDownloadedBooks();
-          update(['downloadedBooks']);
-          log(
-            'Book $bookNumber downloaded successfully',
-            name: 'BooksController',
-          );
-        },
-      );
+      if (result.status == DownloadStatus.canceled) return;
+      if (!result.isCompleted) {
+        log('Error downloading book: ${result.error}', name: 'BooksController');
+        Get.context!.showCustomErrorSnackBar('downloadError'.tr, isDone: false);
+      }
     } catch (e) {
       log('Error downloading book: $e', name: 'BooksController');
       Get.context!.showCustomErrorSnackBar('downloadError'.tr, isDone: false);
     } finally {
       state.downloading[bookNumber] = false;
     }
+  }
+
+  static const String _bookDownloadPrefix = 'book_';
+
+  DownloadRequest _bookRequest(
+    int bookNumber,
+    String bookType,
+    String bookUrlType,
+  ) => DownloadRequest(
+    id: '$_bookDownloadPrefix$bookNumber',
+    url: _getBookDownloadUrl(bookNumber, bookType, bookUrlType),
+    fallbackUrl: _getBookDownloadUrl(
+      bookNumber,
+      bookType,
+      bookUrlType,
+      useGitLab: true,
+    ),
+    // نفس المسار الذي يقرأ منه [_readBookJson].
+    fileName: '$bookNumber.json',
+    location: DownloadLocation.applicationDocuments,
+    group: DownloadGroups.books,
+    displayName: state.booksList
+        .firstWhereOrNull((b) => b.bookNumber == bookNumber)
+        ?.bookName,
+  );
+
+  StreamSubscription<DownloadState>? _bookDownloadsSub;
+
+  /// يربط حالة الكتب بخدمة التحميل، فيُعرض التقدم الصحيح بعد العودة للتطبيق
+  /// أو للشاشة، ويُسجَّل الكتاب الذي اكتمل تحميله والتطبيق في الخلفية أو مغلق.
+  void _listenToBookDownloads() {
+    final service = AppDownloads.service;
+    for (final download in service.statesInGroup(DownloadGroups.books)) {
+      _applyBookDownload(download);
+    }
+    _bookDownloadsSub = service.updates
+        .where((download) => download.group == DownloadGroups.books)
+        .listen(_applyBookDownload);
+  }
+
+  Future<void> _applyBookDownload(DownloadState download) async {
+    final bookNumber = int.tryParse(
+      download.id.replaceFirst(_bookDownloadPrefix, ''),
+    );
+    if (bookNumber == null) return;
+
+    final inProgress =
+        download.isActive || download.status == DownloadStatus.paused;
+    if (inProgress) state.downloading[bookNumber] = true;
+    state.downloadProgress[bookNumber] = (download.progress * 100).clamp(
+      0.0,
+      100.0,
+    );
+
+    if (!download.isCompleted || state.downloaded[bookNumber] == true) return;
+    // قد يكون الكتاب حُذف بعد اكتماله؛ الملف هو المرجع.
+    await state.dirInitialized.future;
+    if (!await File('${state.dir.path}/$bookNumber.json').exists()) return;
+
+    state.downloading[bookNumber] = false;
+    state.downloaded[bookNumber] = true;
+    _persistDownloadedBook(bookNumber);
+    update(['downloadedBooks']);
+    log('Book $bookNumber downloaded successfully', name: 'BooksController');
+  }
+
+  /// يضيف الكتاب للقائمة المحفوظة دون الاعتماد على اكتمال تحميلها في الذاكرة.
+  void _persistDownloadedBook(int bookNumber) {
+    final stored =
+        (state.box.read<List>(DOWNLOADED_BOOKS) ?? const [])
+            .map((e) => e.toString())
+            .toSet()
+          ..add('$bookNumber');
+    state.box.write(DOWNLOADED_BOOKS, stored.toList());
   }
 
   void _setDownloadState(
@@ -214,12 +264,6 @@ class BooksController extends GetxController {
     //       : ApiConstants.tafsirUrl;
     // }
     return '$baseUrl/${bookNumber.toString()}.json';
-  }
-
-  Future<void> _saveBookToFile(int bookNumber, dynamic data) async {
-    final file = File('${state.dir.path}/$bookNumber.json');
-    final content = data is String ? data : json.encode(data);
-    await file.writeAsString(content);
   }
 
   bool isBookDownloaded(int bookNumber) =>

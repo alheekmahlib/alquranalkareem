@@ -2056,5 +2056,7 @@
   "tasmeeToleranceMadd": "Mad",
   "tasmeeToleranceMaddDesc": "Mengukur panjang mad dibandingkan dengan harakat pendek",
   "audioManager": "Kelola Audio",
-  "autoTimingsNotice": "Waktu kata dibuat secara otomatis dan mungkin tidak akurat"
+  "autoTimingsNotice": "Waktu kata dibuat secara otomatis dan mungkin tidak akurat",
+  "downloadCompleted": "Unduhan selesai",
+  "downloadPaused": "Unduhan dijeda"
 }

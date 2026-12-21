@@ -2062,5 +2062,7 @@
   "tasmeeToleranceMadd": "مدود",
   "tasmeeToleranceMaddDesc": "مختصر حرکت کے مقابلے میں مد کی لمبائی کی پیمائش",
   "audioManager": "آڈیو مینجمنٹ",
-  "autoTimingsNotice": "الفاظ کے اوقات خودکار طور پر تیار کیے گئے ہیں اور غلط ہو سکتے ہیں"
+  "autoTimingsNotice": "الفاظ کے اوقات خودکار طور پر تیار کیے گئے ہیں اور غلط ہو سکتے ہیں",
+  "downloadCompleted": "ڈاؤن لوڈ مکمل ہو گیا",
+  "downloadPaused": "ڈاؤن لوڈ روک دیا گیا"
 }

@@ -2062,5 +2062,7 @@
   "tasmeeToleranceMadd": "Alargamientos (madd)",
   "tasmeeToleranceMaddDesc": "Medición de la duración del madd frente a la vocal breve",
   "audioManager": "Gestión de audio",
-  "autoTimingsNotice": "Los tiempos de las palabras se generan automáticamente y pueden ser imprecisos"
+  "autoTimingsNotice": "Los tiempos de las palabras se generan automáticamente y pueden ser imprecisos",
+  "downloadCompleted": "Descarga completada",
+  "downloadPaused": "Descarga en pausa"
 }

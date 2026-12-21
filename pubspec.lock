@@ -161,6 +161,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.12.1"
+  background_downloader:
+    dependency: transitive
+    description:
+      name: background_downloader
+      sha256: "96490938e763e352570eed2c5c615c8c93bafb3defeb39937499633ea2755106"
+      url: "https://pub.dev"
+    source: hosted
+    version: "9.8.0"
   background_fetch:
     dependency: "direct main"
     description:
@@ -341,11 +349,11 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "v0.4.1"
-      resolved-ref: d03f014237688e209c3223b96aa671ee392d2c46
+      ref: "v0.5.0"
+      resolved-ref: "04dfe0c6c93e123e6d2b60e200d25b0a27ee832b"
       url: "https://github.com/alheekmahlib/connectivity_kit.git"
     source: git
-    version: "0.4.1"
+    version: "0.5.0"
   connectivity_plus:
     dependency: transitive
     description:
@@ -1330,6 +1338,15 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.0.0"
+  network_kit:
+    dependency: "direct main"
+    description:
+      path: "."
+      ref: "v0.1.0"
+      resolved-ref: fd39e76f3c02ce35ff65a3139b19cac311c8e2a3
+      url: "https://github.com/alheekmahlib/network_kit.git"
+    source: git
+    version: "0.1.0"
   nm:
     dependency: transitive
     description:
@@ -1560,7 +1577,7 @@ packages:
       path: "../quran_library"
       relative: true
     source: path
-    version: "5.2.0"
+    version: "5.3.1+1"
   read_more_less:
     dependency: "direct main"
     description:

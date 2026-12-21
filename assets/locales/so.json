@@ -2034,5 +2034,7 @@
   "tasmeeToleranceMadd": "Maddada",
   "tasmeeToleranceMaddDesc": "Cabbirka dhererka maddka la mid ah haraag gaaban",
   "audioManager": "Maareynta Codka",
-  "autoTimingsNotice": "Waqtiyada erayada si toos ah ayaa loo sameeyay, waxaana laga yaabaa inaysan sax ahayn"
+  "autoTimingsNotice": "Waqtiyada erayada si toos ah ayaa loo sameeyay, waxaana laga yaabaa inaysan sax ahayn",
+  "downloadCompleted": "Soo dejintii way dhammaatay",
+  "downloadPaused": "Soo dejinta waa la hakiyay"
 }

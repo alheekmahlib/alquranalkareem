@@ -30,10 +30,12 @@ import 'package:gap/gap.dart';
 import 'package:get/get.dart' hide Response;
 import 'package:get_storage/get_storage.dart';
 import 'package:material_ui/material_ui.dart' as mui;
+import 'package:network_kit/network_kit.dart' show DownloadRequest;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/utils/helpers/app_text_styles.dart';
+import '../../../core/services/app_downloads.dart';
 import '../../../core/utils/constants/api_constants.dart';
 import '../../../core/utils/constants/extensions/bottom_sheet_extension.dart';
 import '../../../core/utils/constants/extensions/convert_number_extension.dart';

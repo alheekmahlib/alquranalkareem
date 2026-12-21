@@ -2054,5 +2054,7 @@
   "tasmeeToleranceMadd": "Med",
   "tasmeeToleranceMaddDesc": "Pîvana dirêjahiya medê li gorî hareka kurt",
   "audioManager": "بەڕێوەبردنی دەنگ",
-  "autoTimingsNotice": "کاتی وشەکان بە شێوەی خۆکار دروستکراون و لەوانەیە ورد نەبن"
+  "autoTimingsNotice": "کاتی وشەکان بە شێوەی خۆکار دروستکراون و لەوانەیە ورد نەبن",
+  "downloadCompleted": "دابەزاندن تەواو بوو",
+  "downloadPaused": "دابەزاندن ڕاگیرا"
 }

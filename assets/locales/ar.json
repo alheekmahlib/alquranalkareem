@@ -2079,5 +2079,7 @@
     "type": "text",
     "placeholders": {}
   },
-  "autoTimingsNotice": "توقيتات الكلمات مولَّدة آلياً وقد لا تكون دقيقة"
+  "autoTimingsNotice": "توقيتات الكلمات مولَّدة آلياً وقد لا تكون دقيقة",
+  "downloadCompleted": "اكتمل التحميل",
+  "downloadPaused": "التحميل متوقف مؤقتًا"
 }

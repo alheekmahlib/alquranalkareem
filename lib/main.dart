@@ -12,6 +12,8 @@ import 'package:timezone/data/latest.dart' as tz;
 import 'package:video_player_media_kit/video_player_media_kit.dart';
 
 import '/core/services/languages/dependency_inj.dart' as dep;
+import 'core/services/api_client.dart';
+import 'core/services/app_downloads.dart';
 import 'core/services/background_services.dart';
 import 'core/services/home_widget_service.dart';
 import 'core/services/notifications_helper.dart';
@@ -53,6 +55,8 @@ Future<void> main() async {
 
 Future<void> initializeApp() async {
   Future.delayed(const Duration(seconds: 0));
+  // أول سطر: كل استخدام لـ ApiClient() بعده يحمل إعدادات التطبيق.
+  configureAppApiClient();
   final service = ConnectionService(
     options: const ConnectionOptions(enableReachability: true),
   );
@@ -63,6 +67,8 @@ Future<void> initializeApp() async {
   // طابور الـ feedback: إرسال مؤجَّل يستأنف تلقائيًا عند عودة الاتصال.
   await FeedbackQueue.init(service);
   await GetStorage.init();
+  // قبل QuranLibrary حتى تكون خدمة التحميل جاهزة لنموذج التسميع.
+  await AppDownloads.init();
   await QuranLibrary.init(
     numberConverter: (text, {languageCode}) =>
         text.convertNumbersToCurrentLang(),
