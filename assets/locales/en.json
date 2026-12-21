@@ -1454,8 +1454,8 @@
     "type": "text",
     "placeholders": {}
   },
-  "What'sNewDetails17": "۞ Fixed the selection menus in the Midad section.\n۞ Added new reciters to the Audio Mushaf: Neama Al-Hassan, Muftah Al-Saltani, Dawood Hamza, and Raad Al-Kurdi.",
-  "@What'sNewDetails17": {
+  "What'sNewDetails18": "۞ Added the «Simplified» interface style: a calmer design without the side lines and ornaments. Choose it from Settings → Interface style; the Classic style is still available.\n۞ Improved the Hijri calendar in landscape mode.",
+  "@What'sNewDetails18": {
     "type": "text",
     "placeholders": {}
   },

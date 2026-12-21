@@ -61,7 +61,7 @@ class CalendarBuild extends StatelessWidget {
                     myMonths,
                     dayOffset,
                   ),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(context.ui.radius),
                 ),
                 child: Center(
                   child: Text(

@@ -1455,8 +1455,8 @@
     "type": "text",
     "placeholders": {}
   },
-  "What'sNewDetails17": "۞ Midad bölümündeki seçim menülerindeki sorun giderildi.\n۞ Sesli Mushaf'a yeni okuyucular eklendi: Nime el-Hassan, Miftah es-Saltani, Davud Hamza ve Raad el-Kürdi.",
-  "@What'sNewDetails17": {
+  "What'sNewDetails18": "۞ «Sade» arayüz stili eklendi: yan çizgiler ve süslemeler olmadan daha sakin bir tasarım. Ayarlar → Arayüz stili bölümünden seçebilirsiniz; Klasik stil de kullanılmaya devam ediyor.\n۞ Yatay modda Hicri takvim iyileştirildi.",
+  "@What'sNewDetails18": {
     "type": "text",
     "placeholders": {}
   },

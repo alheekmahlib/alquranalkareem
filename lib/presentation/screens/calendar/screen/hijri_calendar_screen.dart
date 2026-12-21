@@ -138,15 +138,24 @@ class HijriCalendarScreen extends StatelessWidget {
                     eventCtrl.calenderMonth.value.hMonth,
                     eventCtrl.calenderMonth.value.hYear,
                   );
-                  // أثناء الدوران قد يبقى موضع الـ PageView الآخر ملتصقًا
+                  // الشفافية تتبع موضع الصفحة؛ تُحسب داخل ListenableBuilder كي لا يبقى
+                  // الشهر الحالي باهتًا حين يُبنى قبل ارتباط المتحكم.
+                  // وأثناء الدوران قد يبقى موضع الـ PageView الآخر ملتصقًا
                   // بالمتحكم لحظة، وقراءة page تشترط موضعًا واحدًا.
                   final controller = eventCtrl.pageController;
-                  final currentPage =
-                      controller.hasClients && controller.positions.length == 1
-                      ? controller.page?.round()
-                      : null;
-                  return Opacity(
-                    opacity: monthIndex == currentPage ? 1.0 : 0.5,
+                  return ListenableBuilder(
+                    listenable: controller,
+                    builder: (context, child) {
+                      final currentPage =
+                          controller.hasClients &&
+                              controller.positions.length == 1
+                          ? controller.page?.round() ?? controller.initialPage
+                          : controller.initialPage;
+                      return Opacity(
+                        opacity: monthIndex == currentPage ? 1.0 : 0.5,
+                        child: child,
+                      );
+                    },
                     child: Column(
                       children: [
                         Padding(

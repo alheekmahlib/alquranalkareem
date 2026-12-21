@@ -72,7 +72,10 @@ class TopBarWidget extends StatelessWidget {
             Alignment.topCenter,
             AlignmentDirectional.topEnd,
           ),
-          width: context.customOrientation(Get.width, Get.width * 0.5),
+          width: context.customOrientation(
+            constraints.maxWidth,
+            constraints.maxWidth * 0.5,
+          ),
           direction: SheetDirection.topToBottom,
           snapBehavior: SheetSnapBehavior.snapToEdge,
           controller: tabBarController,

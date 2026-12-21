@@ -1461,8 +1461,8 @@
     "type": "text",
     "placeholders": {}
   },
-  "What'sNewDetails17": "۞ Se corrigieron los menús de selección en la sección de Midad.\n۞ Se agregaron nuevos recitadores al Mushaf de audio: Neama Al-Hassan, Muftah Al-Saltani, Dawud Hamza y Raad Al-Kurdi.",
-  "@What'sNewDetails17": {
+  "What'sNewDetails18": "۞ Se agregó el estilo de interfaz «Simplificado»: un diseño más sereno sin líneas laterales ni ornamentos. Elígelo en Ajustes → Estilo de la interfaz; el estilo Clásico sigue disponible.\n۞ Mejoras en el calendario Hiyri en modo horizontal.",
+  "@What'sNewDetails18": {
     "type": "text",
     "placeholders": {}
   },
