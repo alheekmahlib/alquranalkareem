@@ -423,6 +423,9 @@
     "placeholders": {}
   },
   "themeTitle": "Temayı seç",
+  "uiStyleTitle": "Arayüz stili",
+  "uiStyleClassic": "Klasik",
+  "uiStyleSimplified": "Sade",
   "@themeTitle": {
     "type": "text",
     "placeholders": {}

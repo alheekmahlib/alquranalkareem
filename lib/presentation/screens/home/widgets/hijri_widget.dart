@@ -10,6 +10,7 @@ import '/core/utils/helpers/app_text_styles.dart';
 import '../../../../core/tour/home_tour_script.dart';
 import '../../../../core/utils/constants/extensions/extensions.dart';
 import '../../../../core/utils/constants/extensions/svg_extensions.dart';
+import '../../../../core/utils/helpers/ui_style.dart';
 import '../../../controllers/general/general_controller.dart';
 import '../../calendar/events.dart';
 
@@ -39,83 +40,89 @@ class HijriWidget extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              IntrinsicHeight(
-                child: InkWell(
-                  // هدف جولة الصفحة الرئيسية؛ البطاقة تُركَّب أيضًا في شاشة
-                  // التقويم فيقتصر المفتاح على نسختها هنا.
-                  key: isInCalendar ? null : HomeTourKeys.hijri,
-                  onTap: isInCalendar
-                      ? null
-                      : () => Get.to(
-                          () => HijriCalendarScreen(),
-                          transition: Transition.downToUp,
-                        ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 8,
-                        decoration: BoxDecoration(
-                          color: context.theme.primaryColorLight,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                      const Gap(8),
-                      Expanded(
-                        child: Container(
+              if (context.ui.isSimplified)
+                _simplifiedCard(context, isInCalendar)
+              else
+                IntrinsicHeight(
+                  child: InkWell(
+                    // هدف جولة الصفحة الرئيسية؛ البطاقة تُركَّب أيضًا في شاشة
+                    // التقويم فيقتصر المفتاح على نسختها هنا.
+                    key: isInCalendar ? null : HomeTourKeys.hijri,
+                    onTap: isInCalendar
+                        ? null
+                        : () => Get.to(
+                            () => HijriCalendarScreen(),
+                            transition: Transition.downToUp,
+                          ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 8,
                           decoration: BoxDecoration(
-                            color: context.theme.primaryColorLight.withValues(
-                              alpha: .2,
-                            ),
+                            color: context.theme.primaryColorLight,
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: Stack(
-                            alignment: Alignment.topCenter,
-                            children: [
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 16.0,
-                                ),
-                                child: Text(
-                                  eventCtrl.hijriNow.getDayName().tr,
-                                  style: AppTextStyles.titleLarge().copyWith(
-                                    fontSize: 40,
-                                    color: context.theme.primaryColorLight
-                                        .withValues(
-                                          alpha: isInCalendar ? .9 : .3,
-                                        ),
-                                  ),
-                                  textAlign: TextAlign.center,
-                                ),
+                        ),
+                        const Gap(8),
+                        Expanded(
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: context.theme.primaryColorLight.withValues(
+                                alpha: .2,
                               ),
-                              Column(
-                                children: [
-                                  Padding(
-                                    padding: const EdgeInsets.all(8.0),
-                                    child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.center,
-                                      children: [
-                                        _hijriWidget(context, isInCalendar),
-                                        const Spacer(),
-                                        _gregorianWidget(context, isInCalendar),
-                                      ],
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Stack(
+                              alignment: Alignment.topCenter,
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 16.0,
+                                  ),
+                                  child: Text(
+                                    eventCtrl.hijriNow.getDayName().tr,
+                                    style: AppTextStyles.titleLarge().copyWith(
+                                      fontSize: 40,
+                                      color: context.theme.primaryColorLight
+                                          .withValues(
+                                            alpha: isInCalendar ? .9 : .3,
+                                          ),
                                     ),
+                                    textAlign: TextAlign.center,
                                   ),
-                                  _progressBarWidget(context),
-                                  const Gap(8),
-                                ],
-                              ),
-                            ],
+                                ),
+                                Column(
+                                  children: [
+                                    Padding(
+                                      padding: const EdgeInsets.all(8.0),
+                                      child: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.center,
+                                        children: [
+                                          _hijriWidget(context, isInCalendar),
+                                          const Spacer(),
+                                          _gregorianWidget(
+                                            context,
+                                            isInCalendar,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    _progressBarWidget(context),
+                                    const Gap(8),
+                                  ],
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
               if (isInCalendar) ...[
                 const Gap(8),
                 GetBuilder<EventController>(
@@ -163,6 +170,116 @@ class HijriWidget extends StatelessWidget {
                   ),
                 ),
               ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// بطاقة المبسّط: بلا شريط جانبي ولا اسم اليوم الباهت خلف التاريخ،
+  /// والتقدّم شريط رفيع تحته سطر نصي واحد.
+  /// في التقويم تقع البطاقة على خلفية داكنة (primary)، فتُقلب ألوانها.
+  Widget _simplifiedCard(BuildContext context, bool isInCalendar) {
+    final theme = context.theme;
+    final ui = context.ui;
+    final ink = isInCalendar
+        ? theme.canvasColor
+        : theme.colorScheme.inversePrimary;
+    final sub = AppTextStyles.titleSmall(color: ink.withValues(alpha: .62));
+    final remaining = eventCtrl.getLengthOfMonth - eventCtrl.hijriNow.hDay;
+    final monthName = '${eventCtrl.hijriNow.getLongMonthName()}'.tr;
+    return Material(
+      color: isInCalendar
+          ? theme.canvasColor.withValues(alpha: .08)
+          : theme.primaryColorLight.withValues(alpha: .1),
+      borderRadius: BorderRadius.circular(ui.radius),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: isInCalendar ? null : HomeTourKeys.hijri,
+        onTap: isInCalendar
+            ? null
+            : () => Get.to(
+                () => HijriCalendarScreen(),
+                transition: Transition.downToUp,
+              ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    '${eventCtrl.hijriNow.hDay}'.convertNumbersToCurrentLang(),
+                    style: AppTextStyles.titleLarge(color: ink),
+                  ),
+                  const Gap(8),
+                  customSvgWithColor(
+                    'assets/svg/hijri/${eventCtrl.hijriNow.hMonth}.svg',
+                    width: 84,
+                    color: ink,
+                  ),
+                  const Gap(8),
+                  Text(
+                    '${'${eventCtrl.hijriNow.hYear}'.convertNumbersToCurrentLang()} هـ',
+                    style: sub,
+                  ),
+                  const Spacer(),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        eventCtrl.hijriNow.getDayName().tr,
+                        style: AppTextStyles.titleMedium(
+                          color: ink,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        '${eventCtrl.now.day} ${eventCtrl.gregorianMonthFormat} ${eventCtrl.now.year} م'
+                            .convertNumbersToCurrentLang(),
+                        style: sub,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const Gap(12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: LinearProgressIndicator(
+                  minHeight: 6,
+                  value: eventCtrl.hijriNow.hDay / eventCtrl.getLengthOfMonth,
+                  backgroundColor: isInCalendar
+                      ? theme.canvasColor.withValues(alpha: .15)
+                      : theme.colorScheme.primaryContainer,
+                  color: theme.colorScheme.surface,
+                ),
+              ),
+              const Gap(6),
+              eventCtrl.isLastDayOfMonth
+                  ? Text('${'lastDayOf'.tr} $monthName', style: sub)
+                  : Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${'RemainsUntilTheEndOf'.tr} $monthName',
+                            style: sub,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        Text(
+                          eventCtrl
+                              .daysArabicConvert(
+                                remaining,
+                                remaining.toString(),
+                              )
+                              .convertNumbersToCurrentLang(),
+                          style: sub,
+                        ),
+                      ],
+                    ),
             ],
           ),
         ),

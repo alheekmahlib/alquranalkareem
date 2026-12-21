@@ -3,6 +3,7 @@ import 'package:gap/gap.dart';
 import 'package:get/get.dart';
 
 import '/core/utils/helpers/app_text_styles.dart';
+import '/core/utils/helpers/ui_style.dart';
 import '/presentation/controllers/general/app_section.dart';
 import '/presentation/controllers/general/general_controller.dart';
 import '/presentation/screens/adhkar/controller/extensions/adhkar_getters.dart';
@@ -22,20 +23,7 @@ class DailyZeker extends StatelessWidget {
     return Container(
       width: Get.width,
       margin: const EdgeInsets.symmetric(horizontal: 16.0),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            context.theme.primaryColorLight.withValues(alpha: .01),
-            context.theme.primaryColorLight.withValues(alpha: .05),
-            context.theme.primaryColorLight.withValues(alpha: .1),
-            context.theme.primaryColorLight.withValues(alpha: .15),
-          ],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          stops: const [0.0, 0.4, 0.8, 1.0],
-        ),
-        borderRadius: BorderRadius.circular(12),
-      ),
+      decoration: context.ui.card(context.theme),
       child: FutureBuilder<AdhkarData>(
         future: azkarCtrl.getDailyDhekr(),
         builder: (context, snapshot) {

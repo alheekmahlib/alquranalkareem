@@ -70,6 +70,7 @@ class TasmeeModeSheetWidget extends StatelessWidget {
       subtitle: descKey,
       withArrow: true,
       value: selected.obs,
+      isSelectable: true,
       backgroundColor: selected
           ? context.theme.primaryColorLight.withValues(alpha: .5)
           : null,

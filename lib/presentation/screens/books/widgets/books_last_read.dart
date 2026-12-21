@@ -49,16 +49,20 @@ class BooksLastRead extends StatelessWidget {
                 ),
               ),
               const Gap(8.0),
-              Container(
-                height: 80,
-                width: 8,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: context.theme.primaryColorLight.withValues(alpha: .5),
-                  borderRadius: const BorderRadius.all(Radius.circular(8)),
+              if (context.ui.showSideLines) ...[
+                Container(
+                  height: 80,
+                  width: 8,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: context.theme.primaryColorLight.withValues(
+                      alpha: .5,
+                    ),
+                    borderRadius: const BorderRadius.all(Radius.circular(8)),
+                  ),
                 ),
-              ),
-              const Gap(8.0),
+                const Gap(8.0),
+              ],
               Expanded(
                 child: SizedBox(
                   height: 100,

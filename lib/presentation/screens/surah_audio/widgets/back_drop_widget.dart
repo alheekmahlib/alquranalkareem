@@ -73,15 +73,17 @@ class BackDropWidget extends StatelessWidget {
           ),
           LastListen(key: AudioTourKeys.lastListen),
           const Gap(4),
-          Container(
-            height: 8,
-            width: Get.width,
-            margin: const EdgeInsets.symmetric(horizontal: 62.0),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
-              color: Theme.of(context).primaryColorLight,
+          if (context.ui.showSideLines) ...[
+            Container(
+              height: 8,
+              width: Get.width,
+              margin: const EdgeInsets.symmetric(horizontal: 62.0),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(8),
+                color: Theme.of(context).primaryColorLight,
+              ),
             ),
-          ),
+          ],
           Flexible(
             child: QuranSurahList(
               listKey: AudioTourKeys.surahList,

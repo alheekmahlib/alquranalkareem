@@ -1,6 +1,6 @@
 import 'package:flexible_sheet/flexible_sheet.dart';
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:flutter/material.dart';
 import 'package:quran_library/quran_library.dart';
 
 import '/core/tour/mushaf_tour_script.dart';
@@ -12,6 +12,7 @@ import '../../presentation/screens/books/books.dart';
 import '../../presentation/screens/quran_page/quran.dart';
 import '../services/services_locator.dart';
 import '../utils/constants/extensions/extensions.dart';
+import '../utils/helpers/ui_style.dart';
 import 'container_button.dart';
 import 'local_notification/notification_screen.dart';
 import 'local_notification/widgets/notification_icon_widget.dart';
@@ -56,12 +57,13 @@ class TopBarWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ui = context.ui;
     return LayoutBuilder(
       builder: (context, constraints) {
         return FlexibleSheet(
           maxHeight: context.customOrientation(
-            constraints.maxHeight - 150,
-            constraints.maxHeight - 70,
+            constraints.maxHeight - (ui.showSideLines ? 150 : 105),
+            constraints.maxHeight - (ui.showSideLines ? 70 : 55),
           ),
           minHeight: 0,
           initialHeight: 0,
@@ -93,47 +95,61 @@ class TopBarWidget extends StatelessWidget {
               children: [
                 Stack(
                   children: [
-                    Align(
-                      alignment: Alignment.topLeft,
-                      child: Container(
-                        height: 62,
-                        width: 62,
-                        decoration: BoxDecoration(
-                          borderRadius: const BorderRadius.only(
-                            bottomRight: Radius.circular(8),
-                            bottomLeft: Radius.circular(8),
+                    if (ui.showCornerBlocks)
+                      Align(
+                        alignment: Alignment.topLeft,
+                        child: Container(
+                          height: 62,
+                          width: 62,
+                          decoration: BoxDecoration(
+                            borderRadius: const BorderRadius.only(
+                              bottomRight: Radius.circular(8),
+                              bottomLeft: Radius.circular(8),
+                            ),
+                            color:
+                                squareColor ??
+                                Theme.of(context).colorScheme.primary,
                           ),
-                          color:
-                              squareColor ??
-                              Theme.of(context).colorScheme.primary,
                         ),
                       ),
-                    ),
-                    Align(
-                      alignment: Alignment.topRight,
-                      child: Container(
-                        height: 62,
-                        width: 62,
-                        decoration: BoxDecoration(
-                          borderRadius: const BorderRadius.only(
-                            bottomRight: Radius.circular(8),
-                            bottomLeft: Radius.circular(8),
+                    if (ui.showCornerBlocks)
+                      Align(
+                        alignment: Alignment.topRight,
+                        child: Container(
+                          height: 62,
+                          width: 62,
+                          decoration: BoxDecoration(
+                            borderRadius: const BorderRadius.only(
+                              bottomRight: Radius.circular(8),
+                              bottomLeft: Radius.circular(8),
+                            ),
+                            color:
+                                squareColor ??
+                                Theme.of(context).colorScheme.primary,
                           ),
-                          color:
-                              squareColor ??
-                              Theme.of(context).colorScheme.primary,
                         ),
                       ),
-                    ),
                     Container(
                       height: 53,
                       width: Get.width,
                       margin: const EdgeInsets.symmetric(horizontal: 8.0),
                       decoration: BoxDecoration(
-                        borderRadius: const BorderRadius.only(
-                          bottomLeft: Radius.circular(8),
-                          bottomRight: Radius.circular(8),
-                        ),
+                        borderRadius: ui.showCornerBlocks
+                            ? const BorderRadius.only(
+                                bottomLeft: Radius.circular(8),
+                                bottomRight: Radius.circular(8),
+                              )
+                            : null,
+                        // المبسّط: شريط بعرض الشاشة يفصله خط رفيع بدل المربعات.
+                        border: ui.showCornerBlocks
+                            ? null
+                            : Border(
+                                bottom: BorderSide(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.primary.withValues(alpha: .14),
+                                ),
+                              ),
                         color: Theme.of(context).colorScheme.primaryContainer,
                       ),
                       child: Row(
@@ -250,15 +266,17 @@ class TopBarWidget extends StatelessWidget {
                     ),
                   ],
                 ),
-                Container(
-                  height: 8,
-                  width: 350,
-                  margin: const EdgeInsets.symmetric(horizontal: 62.0),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(8),
-                    color: squareColor ?? Theme.of(context).colorScheme.primary,
+                if (ui.showCornerBlocks)
+                  Container(
+                    height: 8,
+                    width: 350,
+                    margin: const EdgeInsets.symmetric(horizontal: 62.0),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(8),
+                      color:
+                          squareColor ?? Theme.of(context).colorScheme.primary,
+                    ),
                   ),
-                ),
               ],
             );
           },

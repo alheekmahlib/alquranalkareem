@@ -20,6 +20,7 @@ class NavBarWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ui = context.ui;
     final isTasmee = tasmee.state.isTasmeeMode.value;
     return GestureDetector(
       onVerticalDragUpdate: (details) {
@@ -44,8 +45,8 @@ class NavBarWidget extends StatelessWidget {
         builder: (context, constraints) {
           return FlexibleSheet(
             maxHeight: context.customOrientation(
-              constraints.maxHeight - 150,
-              constraints.maxHeight - 70,
+              constraints.maxHeight - (ui.showSideLines ? 150 : 105),
+              constraints.maxHeight - (ui.showSideLines ? 70 : 55),
             ),
             minHeight: 0,
             initialHeight: 0,
@@ -73,19 +74,20 @@ class NavBarWidget extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    Container(
-                      height: 8,
-                      width: Get.width,
-                      margin: const EdgeInsets.symmetric(horizontal: 62.0),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(8),
-                        color: Theme.of(context).colorScheme.primary,
+                    if (ui.showCornerBlocks)
+                      Container(
+                        height: 8,
+                        width: Get.width,
+                        margin: const EdgeInsets.symmetric(horizontal: 62.0),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(8),
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
                       ),
-                    ),
                     Stack(
                       alignment: Alignment.bottomCenter,
                       children: [
-                        !isTasmee
+                        !isTasmee && ui.showCornerBlocks
                             ? Align(
                                 alignment: AlignmentDirectional.bottomEnd,
                                 child: Container(
@@ -103,20 +105,21 @@ class NavBarWidget extends StatelessWidget {
                                 ),
                               )
                             : const SizedBox.shrink(),
-                        Align(
-                          alignment: AlignmentDirectional.bottomStart,
-                          child: Container(
-                            height: 62,
-                            width: 62,
-                            decoration: BoxDecoration(
-                              borderRadius: const BorderRadius.only(
-                                topRight: Radius.circular(8),
-                                topLeft: Radius.circular(8),
+                        if (ui.showCornerBlocks)
+                          Align(
+                            alignment: AlignmentDirectional.bottomStart,
+                            child: Container(
+                              height: 62,
+                              width: 62,
+                              decoration: BoxDecoration(
+                                borderRadius: const BorderRadius.only(
+                                  topRight: Radius.circular(8),
+                                  topLeft: Radius.circular(8),
+                                ),
+                                color: Theme.of(context).colorScheme.primary,
                               ),
-                              color: Theme.of(context).colorScheme.primary,
                             ),
                           ),
-                        ),
                         AnimatedSize(
                           alignment: Alignment.bottomCenter,
                           duration: const Duration(milliseconds: 200),
@@ -132,10 +135,23 @@ class NavBarWidget extends StatelessWidget {
                                 horizontal: 8.0,
                               ),
                               decoration: BoxDecoration(
-                                borderRadius: const BorderRadius.only(
-                                  topLeft: Radius.circular(8),
-                                  topRight: Radius.circular(8),
-                                ),
+                                borderRadius: ui.showCornerBlocks
+                                    ? const BorderRadius.only(
+                                        topLeft: Radius.circular(8),
+                                        topRight: Radius.circular(8),
+                                      )
+                                    : null,
+                                border: ui.showCornerBlocks
+                                    ? null
+                                    : Border(
+                                        top: BorderSide(
+                                          color: context
+                                              .theme
+                                              .colorScheme
+                                              .primary
+                                              .withValues(alpha: .14),
+                                        ),
+                                      ),
                                 color: Theme.of(
                                   context,
                                 ).colorScheme.primaryContainer,

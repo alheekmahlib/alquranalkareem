@@ -7,6 +7,7 @@ import '../utils/constants/extensions/alignment_rotated_extension.dart';
 import '../utils/constants/extensions/convert_number_extension.dart';
 import '../utils/constants/extensions/svg_extensions.dart';
 import '../utils/helpers/app_text_styles.dart';
+import '../utils/helpers/ui_style.dart';
 
 class ContainerButton extends StatelessWidget {
   final VoidCallback? onPressed;
@@ -44,6 +45,10 @@ class ContainerButton extends StatelessWidget {
   final double? selectedValueMargin;
   final String? customSvgArrowPath;
   final TextOverflow? titleOverflow;
+
+  /// `value` هنا يعني «العنصر المحدد» لا زخرفة ثابتة. في النمط المبسّط
+  /// يُخفى الشريط الجانبي، فيُرسم التحديد إطارًا كي لا يضيع.
+  final bool isSelectable;
   const ContainerButton({
     super.key,
     this.onPressed,
@@ -81,10 +86,15 @@ class ContainerButton extends StatelessWidget {
     this.arrowQuarterTurns,
     this.customSvgArrowPath,
     this.titleOverflow,
+    this.isSelectable = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final ui = context.ui;
+    final isSelected = value?.value ?? false;
+    final showValueLine = isSelected && ui.showSideLines;
+    final double radius = borderRadius ?? ui.radius;
     return InkWell(
       onTap: onPressed,
       child: IntrinsicHeight(
@@ -98,7 +108,7 @@ class ContainerButton extends StatelessWidget {
               vertical: verticalMargin ?? 0.0,
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(borderRadius ?? 8),
+              borderRadius: BorderRadius.circular(radius),
               child: Stack(
                 alignment: Alignment.bottomCenter,
                 children: [
@@ -118,9 +128,15 @@ class ContainerButton extends StatelessWidget {
                           Theme.of(context).primaryColorLight.withValues(
                             alpha: value?.value ?? false ? 0.5 : 0.2,
                           ),
-                      borderRadius: BorderRadius.all(
-                        Radius.circular(borderRadius ?? 8),
-                      ),
+                      borderRadius: BorderRadius.all(Radius.circular(radius)),
+                      border: isSelectable && isSelected && !ui.showSideLines
+                          ? Border.all(
+                              color:
+                                  selectedColor ??
+                                  Theme.of(context).colorScheme.inverseSurface,
+                              width: 1.5,
+                            )
+                          : null,
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -130,7 +146,7 @@ class ContainerButton extends StatelessWidget {
                               ? MainAxisAlignment.center
                               : MainAxisAlignment.start),
                       children: [
-                        if (value?.value ?? false)
+                        if (showValueLine)
                           Container(
                             // height: 10,
                             width: 8,
@@ -145,11 +161,11 @@ class ContainerButton extends StatelessWidget {
                                         ).colorScheme.inverseSurface
                                   : Colors.transparent,
                               borderRadius: BorderRadius.all(
-                                Radius.circular(borderRadius ?? 8),
+                                Radius.circular(radius),
                               ),
                             ),
                           ),
-                        if (value?.value ?? false) const Gap(8),
+                        if (showValueLine) const Gap(8),
                         if (svgWithColorPath != null)
                           Flexible(
                             child: FittedBox(
@@ -175,8 +191,9 @@ class ContainerButton extends StatelessWidget {
                               ),
                             ),
                           ),
-                        if (isButton ?? false) const Gap(8),
-                        if (isButton ?? false)
+                        if ((isButton ?? false) && ui.showSideLines)
+                          const Gap(8),
+                        if ((isButton ?? false) && ui.showSideLines)
                           Container(
                             // height: 10,
                             width: 8,
@@ -185,7 +202,7 @@ class ContainerButton extends StatelessWidget {
                                 context,
                               ).colorScheme.inverseSurface,
                               borderRadius: BorderRadius.all(
-                                Radius.circular(borderRadius ?? 8),
+                                Radius.circular(radius),
                               ),
                             ),
                           ),

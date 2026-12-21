@@ -424,6 +424,9 @@
     "placeholders": {}
   },
   "themeTitle": "রুপ নির্বাচন করুন",
+  "uiStyleTitle": "ইন্টারফেসের ধরন",
+  "uiStyleClassic": "ক্লাসিক",
+  "uiStyleSimplified": "সরলীকৃত",
   "@themeTitle": {
     "type": "text",
     "placeholders": {}

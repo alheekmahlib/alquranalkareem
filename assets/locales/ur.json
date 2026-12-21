@@ -424,6 +424,9 @@
     "placeholders": {}
   },
   "themeTitle": "ظاہری شکل کا انتخاب کریں",
+  "uiStyleTitle": "انٹرفیس کا انداز",
+  "uiStyleClassic": "کلاسیکی",
+  "uiStyleSimplified": "سادہ",
   "@themeTitle": {
     "type": "text",
     "placeholders": {}

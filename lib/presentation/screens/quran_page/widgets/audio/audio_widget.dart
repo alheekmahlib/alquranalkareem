@@ -16,8 +16,20 @@ class AudioWidget extends StatelessWidget {
           firstChild: SizedBox(
             height: 50,
             width: Get.width,
-            child: Padding(
+            child: Container(
+              // المبسّط: زر التشغيل والقارئ داخل كبسولة واحدة.
               padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              margin: context.ui.isSimplified
+                  ? const EdgeInsets.symmetric(vertical: 5.0)
+                  : EdgeInsets.zero,
+              decoration: context.ui.isSimplified
+                  ? BoxDecoration(
+                      color: context.theme.primaryColorLight.withValues(
+                        alpha: .12,
+                      ),
+                      borderRadius: BorderRadius.circular(24),
+                    )
+                  : null,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.center,

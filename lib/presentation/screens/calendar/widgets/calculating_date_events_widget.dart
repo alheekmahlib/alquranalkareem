@@ -18,6 +18,7 @@ class CalculatingDateEventsWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     int daysRemaining = countdownCtrl.calculate(year, month, day);
+    if (context.ui.isSimplified) return _simplified(context, daysRemaining);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3.0, horizontal: 16.0),
       child: Opacity(
@@ -93,6 +94,54 @@ class CalculatingDateEventsWidget extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  /// المبسّط: سطر واحد (الاسم والأيام) وتحته شريط تقدّم رفيع.
+  Widget _simplified(BuildContext context, int daysRemaining) {
+    final theme = context.theme;
+    final style = AppTextStyles.titleMedium(fontSize: 16.0);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 16.0),
+      child: Opacity(
+        opacity: daysRemaining == 0 ? .5 : 1,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    daysRemaining == 0 ? '$name: ${'hasPassed'.tr}' : name,
+                    style: style,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (daysRemaining != 0)
+                  Text(
+                    countdownCtrl.daysArabicConvert(
+                      daysRemaining,
+                      daysRemaining.toString().convertNumbersToCurrentLang(),
+                    ),
+                    style: style.copyWith(
+                      color: style.color?.withValues(alpha: .62),
+                    ),
+                  ),
+              ],
+            ),
+            const Gap(6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                minHeight: 6,
+                value: (1.0 - (daysRemaining / 355)).clamp(0.0, 1.0),
+                backgroundColor: theme.primaryColorLight.withValues(alpha: .15),
+                color: theme.colorScheme.surface,
+              ),
+            ),
+          ],
         ),
       ),
     );

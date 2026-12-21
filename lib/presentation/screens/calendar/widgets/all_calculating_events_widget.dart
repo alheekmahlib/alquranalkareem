@@ -11,8 +11,11 @@ class AllCalculatingEventsWidget extends StatelessWidget {
       mainAxisSize: MainAxisSize.max,
       children: [
         const Gap(8),
+        // في المبسّط يكفي مقبض الورقة الصغير فوقها.
         context.customOrientation(
-          context.customArrowDown(close: () {}),
+          context.ui.isSimplified
+              ? const SizedBox.shrink()
+              : context.customArrowDown(close: () {}),
           const SizedBox.shrink(),
         ),
         const Gap(8),

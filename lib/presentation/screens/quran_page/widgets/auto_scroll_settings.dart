@@ -60,6 +60,7 @@ class AutoScrollSettings extends StatelessWidget {
                 title: chipLabel,
                 titleColor: context.theme.colorScheme.inversePrimary,
                 value: isSelected.obs,
+                isSelectable: true,
                 horizontalPadding: 8.0,
                 verticalPadding: 8.0,
                 horizontalMargin: 4.0,

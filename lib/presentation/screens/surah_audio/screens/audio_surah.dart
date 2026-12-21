@@ -59,29 +59,31 @@ class AudioScreen extends StatelessWidget {
                         },
                         child: Column(
                           children: [
-                            Container(
-                              height: 8,
-                              width: 350,
-                              margin: const EdgeInsets.symmetric(
-                                horizontal: 62.0,
+                            if (context.ui.showSideLines) ...[
+                              Container(
+                                height: 8,
+                                width: 350,
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: 62.0,
+                                ),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(8),
+                                  color: Theme.of(context).colorScheme.primary,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: .2),
+                                      spreadRadius: 1,
+                                      blurRadius: 5,
+                                      offset: const Offset(
+                                        0,
+                                        -5,
+                                      ), // changes position of shadow
+                                    ),
+                                  ],
+                                ),
                               ),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(8),
-                                color: Theme.of(context).colorScheme.primary,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: .2),
-                                    spreadRadius: 1,
-                                    blurRadius: 5,
-                                    offset: const Offset(
-                                      0,
-                                      -5,
-                                    ), // changes position of shadow
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const Gap(8.0),
+                              const Gap(8.0),
+                            ],
                             Container(
                               width: context.customOrientation(
                                 Get.width,
@@ -94,20 +96,28 @@ class AudioScreen extends StatelessWidget {
                               decoration: BoxDecoration(
                                 color:
                                     context.theme.colorScheme.primaryContainer,
-                                borderRadius: const BorderRadius.all(
-                                  Radius.circular(8),
+                                borderRadius: BorderRadius.all(
+                                  Radius.circular(context.ui.radius),
                                 ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: .2),
-                                    spreadRadius: 1,
-                                    blurRadius: 5,
-                                    offset: const Offset(
-                                      0,
-                                      -5,
-                                    ), // changes position of shadow
-                                  ),
-                                ],
+                                // المبسّط: إطار رفيع بدل الظل.
+                                border: context.ui.showBarShadows
+                                    ? null
+                                    : Border.all(
+                                        color: context.theme.colorScheme.primary
+                                            .withValues(alpha: .1),
+                                      ),
+                                boxShadow: context.ui.showBarShadows
+                                    ? [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(
+                                            alpha: .2,
+                                          ),
+                                          spreadRadius: 1,
+                                          blurRadius: 5,
+                                          offset: const Offset(0, -5),
+                                        ),
+                                      ]
+                                    : null,
                               ),
                               child: Obx(
                                 () => AnimatedSize(

@@ -7,6 +7,7 @@ import 'dart:io' show Directory, File;
 import 'package:alquranalkareem/core/services/home_widget_service.dart';
 import 'package:alquranalkareem/core/services/sync/sync_controller.dart';
 import 'package:alquranalkareem/core/utils/helpers/app_text_styles.dart';
+import 'package:alquranalkareem/core/utils/helpers/ui_style.dart';
 import 'package:alquranalkareem/core/widgets/animated_drawing_widget.dart';
 import 'package:alquranalkareem/core/widgets/container_button.dart';
 import 'package:alquranalkareem/core/widgets/tajweed_download_button.dart';

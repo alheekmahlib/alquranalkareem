@@ -87,15 +87,19 @@ class BooksTabBarWidget extends StatelessWidget {
                   const Gap(8),
                   const IslamicLibraryLogo(),
                   const Gap(2),
-                  Container(
-                    height: 42,
-                    width: 4,
-                    margin: const EdgeInsets.symmetric(horizontal: 8.0),
-                    decoration: BoxDecoration(
-                      color: context.theme.primaryColorLight,
-                      borderRadius: const BorderRadius.all(Radius.circular(8)),
+                  if (context.ui.showSideLines) ...[
+                    Container(
+                      height: 42,
+                      width: 4,
+                      margin: const EdgeInsets.symmetric(horizontal: 8.0),
+                      decoration: BoxDecoration(
+                        color: context.theme.primaryColorLight,
+                        borderRadius: const BorderRadius.all(
+                          Radius.circular(8),
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                   const Gap(2),
                   // ── اسم القسم الحالي (يفتح الـ bottom sheet عند الضغط) ──
                   Expanded(
@@ -193,6 +197,7 @@ class BooksTabBarWidget extends StatelessWidget {
                   withArrow: true,
                   title: tab.title.tr,
                   value: (isSelected ? true : false).obs,
+                  isSelectable: true,
                   arrowQuarterTurns: 3,
                   subtitle: '${'booksCount'.tr}: ${tabCtrl.getBookCount(tab)}'
                       .convertNumbersToCurrentLang(),

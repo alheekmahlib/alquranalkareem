@@ -416,6 +416,9 @@
     "placeholders": {}
   },
   "themeTitle": "أختر المظهر",
+  "uiStyleTitle": "شكل الواجهة",
+  "uiStyleClassic": "الكلاسيكي",
+  "uiStyleSimplified": "المبسّط",
   "@themeTitle": {
     "type": "text",
     "placeholders": {}

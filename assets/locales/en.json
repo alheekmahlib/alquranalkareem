@@ -417,6 +417,9 @@
     "placeholders": {}
   },
   "themeTitle": "Choose Appearance",
+  "uiStyleTitle": "Interface style",
+  "uiStyleClassic": "Classic",
+  "uiStyleSimplified": "Simplified",
   "@themeTitle": {
     "type": "text",
     "placeholders": {}

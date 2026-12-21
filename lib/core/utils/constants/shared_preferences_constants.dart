@@ -7,6 +7,7 @@ const String LANG_NAME = "langName";
 const String LANGUAGE_FONT = "languageFont";
 const String SET_THEME = "SET_THEME";
 const String APP_FONT_FAMILY = 'APP_FONT_FAMILY';
+const String APP_UI_STYLE = 'APP_UI_STYLE';
 const String SCREEN_SELECTED_VALUE = "SCREEN_SELECTED_VALUE";
 const String SETTED_DATE_FOR_ZEKER = 'SETTED_DATE_FOR_ZEKER';
 const String ZEKER_OF_THE_DAY_AND_ID = 'ZEKER_OF_THE_DAY_AND_ID';

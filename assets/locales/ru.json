@@ -423,6 +423,9 @@
     "placeholders": {}
   },
   "themeTitle": "Выбор темы",
+  "uiStyleTitle": "Стиль интерфейса",
+  "uiStyleClassic": "Классический",
+  "uiStyleSimplified": "Упрощённый",
   "@themeTitle": {
     "type": "text",
     "placeholders": {}

@@ -424,6 +424,9 @@
     "placeholders": {}
   },
   "themeTitle": "Dooro Muuqaalka",
+  "uiStyleTitle": "Qaabka muuqaalka",
+  "uiStyleClassic": "Caadi",
+  "uiStyleSimplified": "La fududeeyay",
   "@themeTitle": {
     "type": "text",
     "placeholders": {}

@@ -423,6 +423,9 @@
     "placeholders": {}
   },
   "themeTitle": "ڕووکار هەڵبژێرە",
+  "uiStyleTitle": "شێوازی ڕووکار",
+  "uiStyleClassic": "کلاسیکی",
+  "uiStyleSimplified": "سادەکراو",
   "@themeTitle": {
     "type": "text",
     "placeholders": {}

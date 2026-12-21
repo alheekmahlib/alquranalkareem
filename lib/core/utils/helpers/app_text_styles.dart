@@ -8,6 +8,10 @@ class AppTextStyles {
 
   static String get _defaultFontFamily =>
       ThemeController.instance.currentFontFamily;
+
+  /// في النمط المبسّط يُقرَّب المقاس إلى 14 أو 16 أو 18 (انظر [UiStyle.fontSize]).
+  static double _size(double size) =>
+      ThemeController.instance.uiStyle.fontSize(size);
   // ══════════════════════════════════════════════
   //                 HEADINGS
   // ══════════════════════════════════════════════
@@ -23,7 +27,7 @@ class AppTextStyles {
     String? fontFamily,
   }) {
     return TextStyle(
-      fontSize: fontSize ?? 20,
+      fontSize: _size(fontSize ?? 20),
       fontWeight: fontWeight ?? FontWeight.bold,
       color: color ?? Get.theme.colorScheme.inversePrimary,
       letterSpacing: letterSpacing,
@@ -44,7 +48,7 @@ class AppTextStyles {
     String? fontFamily,
   }) {
     return TextStyle(
-      fontSize: fontSize ?? 18,
+      fontSize: _size(fontSize ?? 18),
       fontWeight: fontWeight ?? FontWeight.w600,
       color: color ?? Get.theme.colorScheme.inversePrimary,
       letterSpacing: letterSpacing,
@@ -65,7 +69,7 @@ class AppTextStyles {
     String? fontFamily,
   }) {
     return TextStyle(
-      fontSize: fontSize ?? 16,
+      fontSize: _size(fontSize ?? 16),
       fontWeight: fontWeight ?? FontWeight.w400,
       color: color ?? Get.theme.colorScheme.inversePrimary,
       letterSpacing: letterSpacing,
@@ -90,7 +94,7 @@ class AppTextStyles {
     String? fontFamily,
   }) {
     return TextStyle(
-      fontSize: fontSize ?? 25,
+      fontSize: _size(fontSize ?? 25),
       fontWeight: fontWeight ?? FontWeight.w700,
       color: color ?? Get.theme.colorScheme.inversePrimary,
       letterSpacing: letterSpacing,
@@ -111,7 +115,7 @@ class AppTextStyles {
     String? fontFamily,
   }) {
     return TextStyle(
-      fontSize: fontSize ?? 20,
+      fontSize: _size(fontSize ?? 20),
       fontWeight: fontWeight ?? FontWeight.w400,
       color: color ?? Get.theme.colorScheme.inversePrimary,
       letterSpacing: letterSpacing,
@@ -132,7 +136,7 @@ class AppTextStyles {
     String? fontFamily,
   }) {
     return TextStyle(
-      fontSize: fontSize ?? 14,
+      fontSize: _size(fontSize ?? 14),
       fontWeight: fontWeight ?? FontWeight.w400,
       color: color ?? Get.theme.colorScheme.inversePrimary,
       letterSpacing: letterSpacing,
@@ -157,7 +161,7 @@ class AppTextStyles {
     String? fontFamily,
   }) {
     return TextStyle(
-      fontSize: fontSize ?? 22,
+      fontSize: _size(fontSize ?? 22),
       fontWeight: fontWeight ?? FontWeight.normal,
       color: color ?? Get.theme.colorScheme.inversePrimary,
       letterSpacing: letterSpacing,
@@ -178,7 +182,7 @@ class AppTextStyles {
     String? fontFamily,
   }) {
     return TextStyle(
-      fontSize: fontSize ?? 20,
+      fontSize: _size(fontSize ?? 20),
       fontWeight: fontWeight ?? FontWeight.normal,
       color: color ?? Get.theme.colorScheme.inversePrimary,
       letterSpacing: letterSpacing,
@@ -199,7 +203,7 @@ class AppTextStyles {
     String? fontFamily,
   }) {
     return TextStyle(
-      fontSize: fontSize ?? 18,
+      fontSize: _size(fontSize ?? 18),
       fontWeight: fontWeight ?? FontWeight.normal,
       color: color ?? Get.theme.colorScheme.inversePrimary,
       letterSpacing: letterSpacing,
@@ -220,7 +224,7 @@ class AppTextStyles {
     String? fontFamily,
   }) {
     return TextStyle(
-      fontSize: fontSize ?? 20,
+      fontSize: _size(fontSize ?? 20),
       fontWeight: fontWeight ?? FontWeight.normal,
       color: color ?? Get.theme.colorScheme.inversePrimary,
       letterSpacing: letterSpacing,

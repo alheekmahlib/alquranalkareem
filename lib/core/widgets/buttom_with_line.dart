@@ -3,6 +3,7 @@ import 'package:gap/gap.dart';
 import 'package:get/get.dart';
 
 import '/core/utils/helpers/app_text_styles.dart';
+import '/core/utils/helpers/ui_style.dart';
 import '../utils/constants/extensions/alignment_rotated_extension.dart';
 import '../utils/constants/extensions/svg_extensions.dart';
 
@@ -29,21 +30,25 @@ class ButtomWithLine extends StatelessWidget {
               ? alignmentLayout(TextDirection.rtl, TextDirection.ltr)
               : alignmentLayout(TextDirection.ltr, TextDirection.rtl),
           children: [
-            Container(
-              width: 8,
-              decoration: BoxDecoration(
-                color: context.theme.primaryColorLight,
-                borderRadius: BorderRadius.circular(8),
+            if (context.ui.showSideLines) ...[
+              Container(
+                width: 8,
+                decoration: BoxDecoration(
+                  color: context.theme.primaryColorLight,
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
-            ),
-            const Gap(8),
+              const Gap(8),
+            ],
             Container(
               height: 70,
               width: 70,
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
                 color: context.theme.primaryColorLight.withValues(alpha: 0.5),
-                borderRadius: const BorderRadius.all(Radius.circular(8.0)),
+                borderRadius: BorderRadius.all(
+                  Radius.circular(context.ui.radius),
+                ),
               ),
               child: Get.locale!.languageCode == 'ar'
                   ? customSvg(svgPath, height: 80, width: 80)

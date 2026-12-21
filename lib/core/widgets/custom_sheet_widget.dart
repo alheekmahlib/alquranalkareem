@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:smooth_sheets/smooth_sheets.dart';
 
 import '/core/utils/constants/extensions/extensions.dart';
+import '/core/utils/helpers/ui_style.dart';
 
 class CustomSheetWidget extends StatelessWidget {
   final Widget child;
@@ -134,9 +135,10 @@ class _DragHandle extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8.0),
+              // المبسّط: مقبض سحب صغير بدل الخط العريض.
               child: Container(
-                height: 8,
-                width: 350,
+                height: context.ui.isSimplified ? 5 : 8,
+                width: context.ui.isSimplified ? 48 : 350,
                 margin: const EdgeInsets.symmetric(horizontal: 62.0),
                 decoration: BoxDecoration(
                   color: color,

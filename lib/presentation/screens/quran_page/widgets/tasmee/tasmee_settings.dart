@@ -48,6 +48,7 @@ class TasmeeSettings extends StatelessWidget {
                   progressBackgroundColor: Get.theme.colorScheme.primary
                       .withValues(alpha: .2),
                   value: ready.obs,
+                  isSelectable: true,
                   isDownloading: downloading,
                   downloadProgress: progressString,
                   horizontalPadding: 8.0,
@@ -128,6 +129,7 @@ class TasmeeSettings extends StatelessWidget {
                       title: _strictnessKey(strictness),
                       titleColor: context.theme.colorScheme.inversePrimary,
                       value: (current == strictness).obs,
+                      isSelectable: true,
                       horizontalPadding: 8.0,
                       verticalPadding: 8.0,
                       horizontalMargin: 4.0,

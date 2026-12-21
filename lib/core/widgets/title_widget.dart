@@ -3,6 +3,7 @@ import 'package:gap/gap.dart';
 import 'package:get/get.dart';
 
 import '../utils/helpers/app_text_styles.dart';
+import '../utils/helpers/ui_style.dart';
 
 class TitleWidget extends StatelessWidget {
   final String title;
@@ -29,15 +30,17 @@ class TitleWidget extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 8,
-              margin: const EdgeInsets.symmetric(vertical: 4.0),
-              decoration: BoxDecoration(
-                color: containerColor ?? Theme.of(context).primaryColorLight,
-                borderRadius: const BorderRadius.all(Radius.circular(8)),
+            if (context.ui.showSideLines) ...[
+              Container(
+                width: 8,
+                margin: const EdgeInsets.symmetric(vertical: 4.0),
+                decoration: BoxDecoration(
+                  color: containerColor ?? Theme.of(context).primaryColorLight,
+                  borderRadius: const BorderRadius.all(Radius.circular(8)),
+                ),
               ),
-            ),
-            const Gap(8.0),
+              const Gap(8.0),
+            ],
             Flexible(
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6.0),

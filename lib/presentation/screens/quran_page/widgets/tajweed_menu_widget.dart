@@ -7,6 +7,7 @@ class TajweedMenuWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ui = context.ui;
     final orientation = MediaQuery.of(context).orientation;
     return (orientation == Orientation.landscape) &&
             !(Responsive.isMobile(context) ||
@@ -21,7 +22,9 @@ class TajweedMenuWidget extends StatelessWidget {
             handleWidth: 80,
             handleHeight: 60,
             expandPanelFromHandle: true,
-            initialPosition: const Offset(12, 130),
+            initialPosition: ui.showSideLines
+                ? const Offset(12, 130)
+                : const Offset(12, 110),
             openMode: FloatingMenuExpendableOpenMode.vertical,
             style: FloatingMenuExpendableStyle(
               // Background barrier
@@ -40,7 +43,20 @@ class TajweedMenuWidget extends StatelessWidget {
             // هدف جولة المصحف هو المقبض وحده، حيث يتحرك ويتمدد.
             handleChild: KeyedSubtree(
               key: MushafTourKeys.alwaqf,
-              child: customSvg(SvgPath.svgAlwaqfMushafOrthographic, height: 40),
+              // المبسّط: المقبض على خلفية بلون الثيم كي لا يضيع فوق الصفحة.
+              child: context.ui.isSimplified
+                  ? Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: context.theme.primaryColorLight,
+                        borderRadius: BorderRadius.circular(context.ui.radius),
+                      ),
+                      child: customSvg(
+                        SvgPath.svgAlwaqfMushafOrthographic,
+                        height: 34,
+                      ),
+                    )
+                  : customSvg(SvgPath.svgAlwaqfMushafOrthographic, height: 40),
             ),
             panelChild: AlwaqfScreen(),
           );

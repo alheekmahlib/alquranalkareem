@@ -6,6 +6,7 @@ import '/core/widgets/container_button.dart';
 import '../../presentation/controllers/theme_controller.dart';
 import '../utils/constants/svg_constants.dart';
 import '../utils/helpers/app_text_styles.dart';
+import '../utils/helpers/ui_style.dart';
 
 class ThemeChange extends StatelessWidget {
   const ThemeChange({super.key});
@@ -46,6 +47,7 @@ class ThemeChange extends StatelessWidget {
                   svgHeight: 50,
                   // height: 75,
                   value: (AppTheme.values[index] == themeCtrl.currentTheme).obs,
+                  isSelectable: true,
                   svgPath: SvgPath.svgHomeQuranLogo,
                   backgroundColor: getBackgroundColorByTheme(
                     AppTheme.values[index],
@@ -54,6 +56,10 @@ class ThemeChange extends StatelessWidget {
               ),
             ),
           ),
+          const Gap(12),
+          Text('uiStyleTitle'.tr, style: AppTextStyles.titleSmall()),
+          const Gap(4),
+          const _UiStyleSwitch(),
         ],
       ),
     );
@@ -70,5 +76,45 @@ class ThemeChange extends StatelessWidget {
       case AppTheme.green:
         return const Color(0xff606C38);
     }
+  }
+}
+
+/// الاختيار بين الشكل الكلاسيكي والمبسّط؛ الألوان تبقى من الثيم المختار.
+class _UiStyleSwitch extends StatelessWidget {
+  const _UiStyleSwitch();
+
+  static const _titles = {
+    UiStyleMode.classic: 'uiStyleClassic',
+    UiStyleMode.simplified: 'uiStyleSimplified',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return GetBuilder<ThemeController>(
+      id: 'ui_style',
+      builder: (themeCtrl) => Row(
+        children: UiStyleMode.values.map((mode) {
+          final isSelected = themeCtrl.uiStyleMode == mode;
+          return Expanded(
+            child: ContainerButton(
+              onPressed: () => themeCtrl.setUiStyle(mode),
+              horizontalMargin: 4.0,
+              verticalMargin: 4.0,
+              horizontalPadding: 8.0,
+              verticalPadding: 10.0,
+              isTitleCentered: true,
+              title: _titles[mode]!,
+              titleColor: isSelected
+                  ? Theme.of(context).colorScheme.inverseSurface
+                  : Theme.of(
+                      context,
+                    ).colorScheme.inversePrimary.withValues(alpha: .6),
+              value: isSelected.obs,
+              isSelectable: true,
+            ),
+          );
+        }).toList(),
+      ),
+    );
   }
 }

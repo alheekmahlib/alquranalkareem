@@ -68,6 +68,7 @@ class FontFamilyPicker extends StatelessWidget {
                               : () => _changeFont(font, themeCtrl),
                           width: Get.width,
                           value: isSelected.obs,
+                          isSelectable: true,
                           titleStyle: AppTextStyles.titleMedium(
                             fontFamily: font,
                             fontSize: font == 'naskh'

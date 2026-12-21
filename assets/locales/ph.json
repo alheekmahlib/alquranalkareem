@@ -423,6 +423,9 @@
     "placeholders": {}
   },
   "themeTitle": "Piliin ang Tema",
+  "uiStyleTitle": "Estilo ng interface",
+  "uiStyleClassic": "Klasiko",
+  "uiStyleSimplified": "Pinasimple",
   "@themeTitle": {
     "type": "text",
     "placeholders": {}

@@ -424,6 +424,9 @@
     "placeholders": {}
   },
   "themeTitle": "Elija Apariencia",
+  "uiStyleTitle": "Estilo de la interfaz",
+  "uiStyleClassic": "Clásico",
+  "uiStyleSimplified": "Simplificado",
   "@themeTitle": {
     "type": "text",
     "placeholders": {}

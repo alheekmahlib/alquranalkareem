@@ -6,6 +6,7 @@ import 'package:quran_library/quran_library.dart';
 import '/core/utils/constants/extensions/extensions.dart';
 import '/core/utils/constants/extensions/text_span_extension.dart';
 import '/core/utils/helpers/app_text_styles.dart';
+import '/core/utils/helpers/ui_style.dart';
 import '../../../../core/tour/home_tour_script.dart';
 import '../../../../core/utils/constants/extensions/svg_extensions.dart';
 import '../../../../core/utils/constants/lists.dart';
@@ -50,19 +51,8 @@ class _AyahTafsirWidgetState extends State<AyahTafsirWidget> {
                 horizontal: 8.0,
                 vertical: 8.0,
               ),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    context.theme.primaryColorLight.withValues(alpha: .01),
-                    context.theme.primaryColorLight.withValues(alpha: .05),
-                    context.theme.primaryColorLight.withValues(alpha: .1),
-                    context.theme.primaryColorLight.withValues(alpha: .15),
-                  ],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  stops: const [0.0, 0.4, 0.8, 1.0],
-                ),
-                // color: context.theme.primaryColorLight.withValues(alpha: .1),
+              decoration: context.ui.card(
+                context.theme,
                 borderRadius: const BorderRadius.only(
                   bottomLeft: Radius.circular(12),
                   bottomRight: Radius.circular(12),

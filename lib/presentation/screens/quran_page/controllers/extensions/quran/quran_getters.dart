@@ -211,6 +211,11 @@ extension QuranGetters on QuranController {
         backgroundColor: Get.theme.colorScheme.primaryContainer,
         selectedIconColor: Get.theme.canvasColor,
         unselectedIconColor: Get.theme.primaryColorLight,
+        // المبسّط يلوّن الزر المحدد بلون الثيم بدل الفيروزي الافتراضي للمكتبة.
+        selectedBackgroundColor:
+            Get.theme.extension<UiStyle>()?.isSimplified ?? false
+            ? Get.theme.primaryColorLight
+            : null,
         borderRadius: 16.0,
         position: Alignment.centerRight,
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),

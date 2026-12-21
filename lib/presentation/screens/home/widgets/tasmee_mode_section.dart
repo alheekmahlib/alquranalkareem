@@ -6,6 +6,7 @@ import 'package:quran_library/quran_library.dart';
 import '../../../../core/utils/constants/extensions/svg_extensions.dart';
 import '../../../../core/utils/constants/svg_constants.dart';
 import '../../../../core/utils/helpers/app_text_styles.dart';
+import '../../../../core/utils/helpers/ui_style.dart';
 import '../../quran_page/quran.dart';
 
 class TasmeeModeSection extends StatelessWidget {
@@ -32,13 +33,14 @@ class TasmeeModeSection extends StatelessWidget {
         },
         child: Row(
           children: [
-            Container(
-              width: 8,
-              decoration: BoxDecoration(
-                color: context.theme.primaryColorLight,
-                borderRadius: BorderRadius.circular(8),
+            if (context.ui.showSideLines)
+              Container(
+                width: 8,
+                decoration: BoxDecoration(
+                  color: context.theme.primaryColorLight,
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
-            ),
             Expanded(
               child: Container(
                 height: 55,
@@ -107,13 +109,14 @@ class TasmeeModeSection extends StatelessWidget {
                 ),
               ),
             ),
-            Container(
-              width: 8,
-              decoration: BoxDecoration(
-                color: context.theme.primaryColorLight,
-                borderRadius: BorderRadius.circular(8),
+            if (context.ui.showSideLines)
+              Container(
+                width: 8,
+                decoration: BoxDecoration(
+                  color: context.theme.primaryColorLight,
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
-            ),
           ],
         ),
       ),

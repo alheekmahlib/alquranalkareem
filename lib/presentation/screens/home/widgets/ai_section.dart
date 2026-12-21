@@ -9,6 +9,7 @@ import '/presentation/controllers/general/app_section.dart';
 import '/presentation/controllers/general/general_controller.dart';
 import '../../../../core/tour/home_tour_script.dart';
 import '../../../../core/utils/constants/extensions/alignment_rotated_extension.dart';
+import '../../../../core/utils/helpers/ui_style.dart';
 
 class AiSection extends StatelessWidget {
   AiSection({super.key});
@@ -17,26 +18,30 @@ class AiSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        _AiCard(
-          isRTL: true,
-          title: 'midad'.tr,
-          description: 'midadDescription'.tr,
-          svgPath: SvgPath.svgHomeMidadIcon,
-          iconSize: 26,
-          tourKey: HomeTourKeys.midad,
-          onTap: () => generalCtrl.open(AppSection.midad),
-        ),
-        _AiCard(
-          isRTL: false,
-          title: 'tasmeeModeTeacher'.tr,
-          description: 'tasmeeDescription'.tr,
-          svgPath: SvgPath.svgQuranMicrophone,
-          tourKey: HomeTourKeys.tasmeeMode,
-          onTap: () => generalCtrl.open(AppSection.tasmee),
-        ),
-      ],
+    // ارتفاع واحد للبطاقتين وإن التفّ وصف إحداهما على سطرين.
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _AiCard(
+            isRTL: true,
+            title: 'midad'.tr,
+            description: 'midadDescription'.tr,
+            svgPath: SvgPath.svgHomeMidadIcon,
+            iconSize: 26,
+            tourKey: HomeTourKeys.midad,
+            onTap: () => generalCtrl.open(AppSection.midad),
+          ),
+          _AiCard(
+            isRTL: false,
+            title: 'tasmeeModeTeacher'.tr,
+            description: 'tasmeeDescription'.tr,
+            svgPath: SvgPath.svgQuranMicrophone,
+            tourKey: HomeTourKeys.tasmeeMode,
+            onTap: () => generalCtrl.open(AppSection.tasmee),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -66,6 +71,7 @@ class _AiCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ui = context.ui;
     return Expanded(
       child: IntrinsicHeight(
         child: _PressableCard(
@@ -76,38 +82,26 @@ class _AiCard extends StatelessWidget {
                 ? alignmentLayout(TextDirection.rtl, TextDirection.ltr)
                 : alignmentLayout(TextDirection.ltr, TextDirection.rtl),
             children: [
-              const Gap(16),
-              Container(
-                width: 8,
-                decoration: BoxDecoration(
-                  color: context.theme.primaryColorLight,
-                  borderRadius: BorderRadius.circular(8),
+              Gap(ui.showSideLines ? 16 : 10),
+              if (ui.showSideLines)
+                Container(
+                  width: 8,
+                  decoration: BoxDecoration(
+                    color: context.theme.primaryColorLight,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                 ),
-              ),
               Expanded(
                 child: Container(
                   // height: 105,
                   width: Get.width,
                   alignment: Alignment.center,
                   margin: const EdgeInsets.symmetric(horizontal: 6.0),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4.0,
-                    vertical: 6.0,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: ui.isSimplified ? 8.0 : 4.0,
+                    vertical: ui.isSimplified ? 12.0 : 6.0,
                   ),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        context.theme.primaryColorLight.withValues(alpha: .01),
-                        context.theme.primaryColorLight.withValues(alpha: .05),
-                        context.theme.primaryColorLight.withValues(alpha: .1),
-                        context.theme.primaryColorLight.withValues(alpha: .15),
-                      ],
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      stops: const [0.0, 0.4, 0.8, 1.0],
-                    ),
-                    borderRadius: BorderRadius.circular(12.0),
-                  ),
+                  decoration: ui.card(context.theme),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -134,7 +128,8 @@ class _AiCard extends StatelessWidget {
                       Text(
                         description,
                         style: AppTextStyles.titleSmall(
-                          fontSize: 11,
+                          // المبسّط يرفعه إلى أصغر المقاسات الثلاثة.
+                          fontSize: ui.isSimplified ? 14 : 11,
                           height: 1.2,
                           color: context.theme.colorScheme.inversePrimary
                               .withValues(alpha: .6),

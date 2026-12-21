@@ -8,6 +8,7 @@ import 'package:alquranalkareem/core/services/expansion_tile_manager.dart';
 import 'package:alquranalkareem/core/services/sync/sync_controller.dart';
 import 'package:alquranalkareem/core/services/notifications_manager.dart';
 import 'package:alquranalkareem/core/utils/helpers/app_text_styles.dart';
+import 'package:alquranalkareem/core/utils/helpers/ui_style.dart';
 import 'package:alquranalkareem/core/widgets/expansion_tile_widget.dart';
 import 'package:alquranalkareem/core/widgets/title_widget.dart';
 import 'package:animated_custom_dropdown/custom_dropdown.dart';

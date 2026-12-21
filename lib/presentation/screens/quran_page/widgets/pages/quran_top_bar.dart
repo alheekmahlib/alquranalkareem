@@ -5,12 +5,18 @@ class QuranTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ui = context.ui;
     return Align(
       alignment: AlignmentDirectional.topEnd,
       child: Transform.translate(
-        offset: const Offset(0, 75),
+        offset: ui.showSideLines ? const Offset(0, 75) : const Offset(0, 55),
         child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(8.0, 0, 0.0, 0),
+          padding: EdgeInsetsDirectional.fromSTEB(
+            8.0,
+            0,
+            ui.showSideLines ? 0.0 : 8.0,
+            0,
+          ),
           child: SizedBox(
             width: context.customOrientation(Get.width, Get.width * .5),
             child: Row(
@@ -24,15 +30,24 @@ class QuranTopBar extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     decoration: BoxDecoration(
                       color: Theme.of(context).colorScheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(8),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: .1),
-                          spreadRadius: 1,
-                          blurRadius: 5,
-                          offset: const Offset(0, 5),
-                        ),
-                      ],
+                      borderRadius: BorderRadius.circular(ui.radius),
+                      boxShadow: ui.showBarShadows
+                          ? [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: .1),
+                                spreadRadius: 1,
+                                blurRadius: 5,
+                                offset: const Offset(0, 5),
+                              ),
+                            ]
+                          : null,
+                      border: ui.showBarShadows
+                          ? null
+                          : Border.all(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.primary.withValues(alpha: .1),
+                            ),
                     ),
                     child: Row(
                       children: [
@@ -133,23 +148,24 @@ class QuranTopBar extends StatelessWidget {
                     ),
                   ),
                 ),
-                const Gap(8),
-                Container(
-                  height: 50,
-                  width: 8,
-                  decoration: BoxDecoration(
-                    color: Get.theme.primaryColorLight,
-                    borderRadius: BorderRadius.circular(8),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: .1),
-                        spreadRadius: 1,
-                        blurRadius: 5,
-                        offset: const Offset(0, 5),
-                      ),
-                    ],
+                if (ui.showSideLines) const Gap(8),
+                if (ui.showSideLines)
+                  Container(
+                    height: 50,
+                    width: 8,
+                    decoration: BoxDecoration(
+                      color: Get.theme.primaryColorLight,
+                      borderRadius: BorderRadius.circular(8),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: .1),
+                          spreadRadius: 1,
+                          blurRadius: 5,
+                          offset: const Offset(0, 5),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
               ],
             ),
           ),

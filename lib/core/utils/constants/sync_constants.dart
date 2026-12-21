@@ -62,6 +62,7 @@ class SyncConstants {
     // الإعدادات العامة
     'SET_THEME',
     'APP_FONT_FAMILY',
+    'APP_UI_STYLE',
     'SCREEN_SELECTED_VALUE',
 
     // اللغة

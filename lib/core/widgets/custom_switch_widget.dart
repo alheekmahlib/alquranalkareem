@@ -3,6 +3,7 @@ import 'package:gap/gap.dart';
 import 'package:get/get.dart';
 
 import '/core/utils/helpers/app_text_styles.dart';
+import '/core/utils/helpers/ui_style.dart';
 
 class CustomSwitch extends StatelessWidget {
   final bool value;
@@ -146,15 +147,17 @@ class CustomSwitchListTile extends StatelessWidget {
         child: IntrinsicHeight(
           child: Row(
             children: [
-              Container(
-                width: 8,
-                margin: const EdgeInsets.symmetric(vertical: 4.0),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.inverseSurface,
-                  borderRadius: const BorderRadius.all(Radius.circular(8)),
+              if (context.ui.showSideLines) ...[
+                Container(
+                  width: 8,
+                  margin: const EdgeInsets.symmetric(vertical: 4.0),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.inverseSurface,
+                    borderRadius: const BorderRadius.all(Radius.circular(8)),
+                  ),
                 ),
-              ),
-              const Gap(8),
+                const Gap(8),
+              ],
               if (leading != null) ...[leading!, const SizedBox(width: 16)],
               Expanded(
                 child: Column(

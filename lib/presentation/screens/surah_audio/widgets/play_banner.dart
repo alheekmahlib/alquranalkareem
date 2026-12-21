@@ -15,15 +15,17 @@ class PlayBanner extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                height: 50,
-                width: 8,
-                decoration: BoxDecoration(
-                  color: context.theme.primaryColorLight,
-                  borderRadius: BorderRadius.circular(8),
+              if (context.ui.showSideLines) ...[
+                Container(
+                  height: 50,
+                  width: 8,
+                  decoration: BoxDecoration(
+                    color: context.theme.primaryColorLight,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                 ),
-              ),
-              const Gap(8),
+                const Gap(8),
+              ],
               Container(
                 width: 150,
                 height: 50,

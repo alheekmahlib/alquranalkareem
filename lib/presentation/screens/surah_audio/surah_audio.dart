@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:developer';
 
 import 'package:alquranalkareem/core/utils/helpers/app_text_styles.dart';
+import 'package:alquranalkareem/core/utils/helpers/ui_style.dart';
 import 'package:alquranalkareem/core/widgets/custom_button.dart';
 import 'package:alquranalkareem/core/widgets/custom_download_button.dart';
 import 'package:arabic_numbers/arabic_numbers.dart';

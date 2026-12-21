@@ -7,6 +7,7 @@ import 'package:hijri_date/convert_number_extension.dart';
 import '/core/utils/constants/extensions/custom_error_snackBar.dart';
 import '/core/utils/constants/extensions/svg_extensions.dart';
 import '/core/utils/helpers/app_text_styles.dart';
+import '/core/utils/helpers/ui_style.dart';
 import '/core/widgets/custom_button.dart';
 import '../../../../core/utils/constants/svg_constants.dart';
 import '../../../../database/bookmark_db/bookmark_database.dart';
@@ -28,16 +29,18 @@ class OptionsRow extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Container(
-                height: 35,
-                width: 8,
-                margin: const EdgeInsets.symmetric(vertical: 4.0),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).primaryColorLight,
-                  borderRadius: const BorderRadius.all(Radius.circular(8)),
+              if (context.ui.showSideLines) ...[
+                Container(
+                  height: 35,
+                  width: 8,
+                  margin: const EdgeInsets.symmetric(vertical: 4.0),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).primaryColorLight,
+                    borderRadius: const BorderRadius.all(Radius.circular(8)),
+                  ),
                 ),
-              ),
-              const Gap(8.0),
+                const Gap(8.0),
+              ],
               customSvgWithCustomColor(
                 SvgPath.svgSliderIc2,
                 height: 25,

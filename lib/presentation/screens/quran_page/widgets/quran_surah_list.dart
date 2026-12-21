@@ -52,15 +52,17 @@ class QuranSurahList extends StatelessWidget {
               final surah = quranCtrl.state.surahs[index];
               return Row(
                 children: [
-                  Container(
-                    height: 73,
-                    width: 8,
-                    margin: const EdgeInsets.symmetric(horizontal: 8.0),
-                    decoration: BoxDecoration(
-                      color: context.theme.primaryColorLight,
-                      borderRadius: BorderRadius.circular(8),
+                  if (context.ui.showSideLines) ...[
+                    Container(
+                      height: 73,
+                      width: 8,
+                      margin: const EdgeInsets.symmetric(horizontal: 8.0),
+                      decoration: BoxDecoration(
+                        color: context.theme.primaryColorLight,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                     ),
-                  ),
+                  ],
                   Expanded(
                     child: Obx(() {
                       final selected =

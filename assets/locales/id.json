@@ -423,6 +423,9 @@
     "placeholders": {}
   },
   "themeTitle": "Pilih Tampilan",
+  "uiStyleTitle": "Gaya antarmuka",
+  "uiStyleClassic": "Klasik",
+  "uiStyleSimplified": "Sederhana",
   "@themeTitle": {
     "type": "text",
     "placeholders": {}

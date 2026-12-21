@@ -7,6 +7,7 @@ import '/presentation/controllers/general/general_controller.dart';
 import '../../../../core/tour/home_tour_script.dart';
 import '../../../../core/utils/constants/svg_constants.dart';
 import '../../../../core/utils/helpers/app_text_styles.dart';
+import '/core/utils/helpers/ui_style.dart';
 import '../../../../core/widgets/buttom_with_line.dart';
 import '../../books/books.dart';
 
@@ -17,20 +18,7 @@ class BooksSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16.0),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            context.theme.primaryColorLight.withValues(alpha: .01),
-            context.theme.primaryColorLight.withValues(alpha: .05),
-            context.theme.primaryColorLight.withValues(alpha: .1),
-            context.theme.primaryColorLight.withValues(alpha: .15),
-          ],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          stops: const [0.0, 0.4, 0.8, 1.0],
-        ),
-        borderRadius: BorderRadius.circular(12),
-      ),
+      decoration: context.ui.card(context.theme),
       child: Column(
         children: [
           Padding(

@@ -5,6 +5,7 @@ import 'package:get_storage/get_storage.dart';
 import '../../core/services/home_widget_service.dart';
 import '../../core/utils/constants/shared_preferences_constants.dart';
 import '../../core/utils/helpers/app_themes.dart';
+import '../../core/utils/helpers/ui_style.dart';
 
 enum AppTheme { blue, brown, green, dark }
 
@@ -16,6 +17,14 @@ class ThemeController extends GetxController {
   Rx<AppTheme> _currentTheme = AppTheme.green.obs;
   RxString _fontFamily = 'playpen'.obs;
   final box = GetStorage();
+
+  /// يُقرأ متزامنًا عند الإنشاء كي يبني myApp الثيم الأول بالنمط المحفوظ.
+  late final Rx<UiStyleMode> _uiStyleMode = UiStyleMode.values
+      .firstWhere(
+        (m) => m.name == box.read<String>(APP_UI_STYLE),
+        orElse: () => UiStyleMode.classic,
+      )
+      .obs;
 
   @override
   void onInit() async {
@@ -44,6 +53,7 @@ class ThemeController extends GetxController {
       default:
         initialThemeData = greenTheme;
     }
+    initialThemeData = _withUiStyle(initialThemeData!);
   }
 
   Future<AppTheme> loadThemePreference() async {
@@ -72,7 +82,7 @@ class ThemeController extends GetxController {
         break;
     }
 
-    Get.changeTheme(newThemeData);
+    Get.changeTheme(_withUiStyle(newThemeData));
     Get.forceAppUpdate();
 
     // Save theme preference
@@ -81,17 +91,22 @@ class ThemeController extends GetxController {
   }
 
   ThemeData get currentThemeData {
+    final ThemeData base;
     switch (_currentTheme.value) {
       case AppTheme.blue:
-        return blueTheme;
+        base = blueTheme;
       case AppTheme.brown:
-        return brownTheme;
+        base = brownTheme;
       case AppTheme.green:
-        return greenTheme;
+        base = greenTheme;
       case AppTheme.dark:
-        return darkTheme;
+        base = darkTheme;
     }
+    return _withUiStyle(base);
   }
+
+  ThemeData _withUiStyle(ThemeData theme) =>
+      theme.copyWith(extensions: <ThemeExtension<dynamic>>[uiStyle]);
 
   AppTheme get currentTheme => _currentTheme.value;
 
@@ -127,6 +142,25 @@ class ThemeController extends GetxController {
     _fontFamily.value = fontFamily;
     box.write(APP_FONT_FAMILY, fontFamily);
     update(['font_family']);
+    Get.forceAppUpdate();
+  }
+
+  // ══════════════════════════════════════════════
+  //                  UI STYLE
+  // ══════════════════════════════════════════════
+
+  UiStyleMode get uiStyleMode => _uiStyleMode.value;
+
+  UiStyle get uiStyle => UiStyle.fromMode(_uiStyleMode.value);
+
+  bool get isSimplified => _uiStyleMode.value == UiStyleMode.simplified;
+
+  void setUiStyle(UiStyleMode mode) {
+    if (mode == _uiStyleMode.value) return;
+    _uiStyleMode.value = mode;
+    box.write(APP_UI_STYLE, mode.name);
+    Get.changeTheme(currentThemeData);
+    update(['ui_style']);
     Get.forceAppUpdate();
   }
 }

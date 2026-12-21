@@ -62,33 +62,26 @@ class BookCoverWidget extends StatelessWidget {
     return Stack(
       alignment: Alignment.center,
       children: [
-        Align(
-          alignment: Alignment.bottomLeft,
-          child: Padding(
-            padding: const EdgeInsets.all(8.0),
-            child: customSvg(
-              SvgPath.svgHomeQuranLogo,
-              height: isInDetails ? 25 : context.customOrientation(20.h, 35.h),
+        if (context.ui.showCoverOrnaments) ...[
+          Align(
+            alignment: Alignment.bottomLeft,
+            child: Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: customSvg(
+                SvgPath.svgHomeQuranLogo,
+                height: isInDetails
+                    ? 25
+                    : context.customOrientation(20.h, 35.h),
+              ),
             ),
           ),
-        ),
-        Align(
-          alignment: Alignment.bottomRight,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2.0, vertical: 2.0),
-            child: customSvgWithColor(
-              SvgPath.svgDecorations,
-              height: isInDetails ? 45 : context.customOrientation(25.h, 70.h),
-              color: context.theme.canvasColor,
-            ),
-          ),
-        ),
-        Align(
-          alignment: Alignment.topLeft,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2.0, vertical: 2.0),
-            child: RotatedBox(
-              quarterTurns: 2,
+          Align(
+            alignment: Alignment.bottomRight,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 2.0,
+                vertical: 2.0,
+              ),
               child: customSvgWithColor(
                 SvgPath.svgDecorations,
                 height: isInDetails
@@ -98,7 +91,26 @@ class BookCoverWidget extends StatelessWidget {
               ),
             ),
           ),
-        ),
+          Align(
+            alignment: Alignment.topLeft,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 2.0,
+                vertical: 2.0,
+              ),
+              child: RotatedBox(
+                quarterTurns: 2,
+                child: customSvgWithColor(
+                  SvgPath.svgDecorations,
+                  height: isInDetails
+                      ? 45
+                      : context.customOrientation(25.h, 70.h),
+                  color: context.theme.canvasColor,
+                ),
+              ),
+            ),
+          ),
+        ],
         // customSvg(SvgPath.svgRightBook),
         Container(
           height: isInDetails

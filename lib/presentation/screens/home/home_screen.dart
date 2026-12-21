@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gap/gap.dart';
 import 'package:get/get.dart';
 
+import '../../../core/utils/helpers/ui_style.dart';
 import '/core/utils/constants/extensions/extensions.dart';
 import '/presentation/controllers/general/general_controller.dart';
 import '../../../core/tour/home_tour_script.dart';
@@ -24,6 +25,7 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ui = context.ui;
     return GetBuilder<ThemeController>(
       builder: (_) {
         return ScreenUtilInit(
@@ -40,7 +42,9 @@ class HomeScreen extends StatelessWidget {
                             .instance
                             .state
                             .homeScrollController,
-                        padding: const EdgeInsets.only(top: 80),
+                        padding: EdgeInsets.only(
+                          top: ui.showSideLines ? 80 : 60,
+                        ),
                         children: [
                           HijriWidget(),
                           const Gap(16),
@@ -58,7 +62,9 @@ class HomeScreen extends StatelessWidget {
                             .instance
                             .state
                             .homeScrollController,
-                        padding: const EdgeInsets.only(top: 80),
+                        padding: EdgeInsets.only(
+                          top: ui.showSideLines ? 80 : 60,
+                        ),
                         child: Column(
                           children: [
                             Row(

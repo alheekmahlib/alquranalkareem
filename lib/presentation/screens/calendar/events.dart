@@ -22,6 +22,7 @@ import '/core/utils/constants/extensions/extensions.dart';
 import '/core/utils/constants/extensions/svg_extensions.dart';
 import '/core/utils/constants/extensions/text_span_extension.dart';
 import '/core/utils/helpers/app_text_styles.dart';
+import '/core/utils/helpers/ui_style.dart';
 import '/core/widgets/title_widget.dart';
 import '../../../core/utils/constants/lists.dart';
 import '../../../core/utils/constants/lottie.dart';

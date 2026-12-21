@@ -23,15 +23,17 @@ class LastListen extends StatelessWidget {
             ),
           ),
           const Gap(8.0),
-          Container(
-            width: 8,
-            height: 95,
-            decoration: BoxDecoration(
-              color: context.theme.primaryColorLight,
-              borderRadius: BorderRadius.circular(8),
+          if (context.ui.showSideLines) ...[
+            Container(
+              width: 8,
+              height: 95,
+              decoration: BoxDecoration(
+                color: context.theme.primaryColorLight,
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
-          ),
-          const Gap(8),
+            const Gap(8),
+          ],
           Expanded(
             child: Semantics(
               button: true,
