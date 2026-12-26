@@ -51,13 +51,15 @@ class ShowTafsirWidget extends StatelessWidget {
     //         .read<List<dynamic>>(quran._StorageConstants().loadedFontPages)
     //         ?.cast<int>() ??
     //     const <int>[];
+    // أحكام التجويد مكتوبة لرواية حفص وحدها.
+    final showTajweed = quranCtrl.isHafs;
     return GetBuilder<TafsirCtrl>(
       id: 'actualTafsirContent',
       builder: (tafsirCtrl) {
         return Directionality(
           textDirection: TextDirection.rtl,
           child: DefaultTabController(
-            length: 2,
+            length: showTajweed ? 2 : 1,
             child: Container(
               height: sheetHeight,
               width: sheetWidth,
@@ -116,7 +118,7 @@ class ShowTafsirWidget extends StatelessWidget {
                         ),
                     tabs: [
                       Tab(text: 'tafsir'.tr),
-                      Tab(text: 'tajweedRules'.tr),
+                      if (showTajweed) Tab(text: 'tajweedRules'.tr),
                     ],
                   ),
                   const Divider(height: 1),
@@ -204,14 +206,15 @@ class ShowTafsirWidget extends StatelessWidget {
                             ),
                           ],
                         ),
-                        _TajweedAyaTab(
-                          ayahUQNumber: ayahUQNumber,
-                          ayahNumber: ayahNumber,
-                          quranCtrl: quranCtrl,
-                          tajweedCtrl: tajweedCtrl,
-                          isDark: isDark,
-                          tafsirStyle: s,
-                        ),
+                        if (showTajweed)
+                          _TajweedAyaTab(
+                            ayahUQNumber: ayahUQNumber,
+                            ayahNumber: ayahNumber,
+                            quranCtrl: quranCtrl,
+                            tajweedCtrl: tajweedCtrl,
+                            isDark: isDark,
+                            tafsirStyle: s,
+                          ),
                       ],
                     ),
                   ),

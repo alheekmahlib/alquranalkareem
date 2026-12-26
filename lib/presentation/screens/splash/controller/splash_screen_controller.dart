@@ -20,7 +20,6 @@ class SplashScreenController extends GetxController {
     Future.delayed(
       const Duration(milliseconds: 4100),
     ).then((_) => EventController.instance.ramadhanOrEidGreeting());
-    QuranLibrary().setFontsSelected = 0;
   }
 
   @override

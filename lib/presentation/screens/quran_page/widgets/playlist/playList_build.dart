@@ -21,6 +21,12 @@ class PlayListBuild extends StatelessWidget {
               int index,
             ) {
               final play = playList.playLists[index];
+              final range = playList.rangeOf(play);
+              final fromAyah = range?.first.ayahNumber ?? play.fromAyah;
+              final toAyah = range?.last.ayahNumber ?? play.toAyah;
+              final totalAyahs = range == null
+                  ? play.totalAyahs
+                  : range.last.ayahUQNumber - range.first.ayahUQNumber + 1;
               return Stack(
                 alignment: AlignmentDirectional.centerEnd,
                 children: [
@@ -72,12 +78,12 @@ class PlayListBuild extends StatelessWidget {
                                 children: [
                                   // تفاصيل النطاق
                                   Text(
-                                    '${play.fromSurahName.replaceAll('سُورَةُ ', '')} (${generalCtrl.state.arabicNumber.convert(play.fromAyah)}) \u2190 ${play.toSurahName.replaceAll('سُورَةُ ', '')} (${generalCtrl.state.arabicNumber.convert(play.toAyah)})',
+                                    '${play.fromSurahName.replaceAll('سُورَةُ ', '')} (${generalCtrl.state.arabicNumber.convert(fromAyah)}) \u2190 ${play.toSurahName.replaceAll('سُورَةُ ', '')} (${generalCtrl.state.arabicNumber.convert(toAyah)})',
                                     style: AppTextStyles.titleSmall(),
                                   ),
                                   const Gap(8),
                                   Text(
-                                    '${generalCtrl.state.arabicNumber.convert(play.totalAyahs)} ${'ayah'.tr}',
+                                    '${generalCtrl.state.arabicNumber.convert(totalAyahs)} ${'ayah'.tr}',
                                     style: AppTextStyles.titleSmall(),
                                   ),
                                 ],

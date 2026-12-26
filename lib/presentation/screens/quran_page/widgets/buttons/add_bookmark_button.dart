@@ -25,25 +25,19 @@ class AddBookmarkButton extends StatelessWidget {
           iconSize: 40,
           isCustomSvgColor: true,
           svgPath: SvgPath.svgQuranBookmark,
-          svgColor:
-              bookmarksCtrl
-                  .hasBookmark(surah.surahNumber, ayah.ayahUQNumber)
-                  .value
+          svgColor: bookmarksCtrl.hasBookmark(ayah)
               ? context.theme.colorScheme.surface
               : iconColor ?? context.theme.canvasColor,
           onPressed: () async {
-            if (bookmarksCtrl
-                .hasBookmark(surah.surahNumber, ayah.ayahUQNumber)
-                .value) {
-              bookmarksCtrl.deleteBookmarksText(ayah.ayahUQNumber);
+            if (bookmarksCtrl.hasBookmark(ayah)) {
+              bookmarksCtrl.deleteAyahBookmarks(ayah);
             } else {
               bookmarksCtrl
                   .addBookmarkText(
                     surah.arabicName,
                     surah.surahNumber,
                     pageIndex + 1,
-                    ayah.ayahNumber,
-                    ayah.ayahUQNumber,
+                    ayah,
                     sl<GeneralController>().state.timeNow.dateNow,
                   )
                   .then(

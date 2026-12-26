@@ -4,12 +4,17 @@ part of '../surah_audio.dart';
 extension SurahAudioSegmentHelper on AudioCtrl {
   SurahAudioState get _segState => SurahAudioState();
 
+  /// التوقيتات مسجّلة لقرّاء حفص بفهارسهم، ولا تصلح لقرّاء رواية أخرى.
+  bool _hasSegments(int readerIndex) =>
+      QuranCtrl.instance.isHafs &&
+      SegmentRepository.instance.hasSegments(readerIndex);
+
   /// تهيئة segments للقارئ الحالي — يُستدعى عند بدء التشغيل أو تغيير القارئ
   Future<void> initSegmentsForCurrentReader() async {
     final readerIndex = state.surahReaderIndex.value;
     final repo = SegmentRepository.instance;
 
-    if (!repo.hasSegments(readerIndex)) {
+    if (!_hasSegments(readerIndex)) {
       _segState.isSegmentsAvailable.value = false;
       _segState.currentSegmentAyahNumber.value = null;
       _segState.currentSegmentSurahNumber.value = null;
@@ -33,7 +38,7 @@ extension SurahAudioSegmentHelper on AudioCtrl {
     final readerIndex = state.surahReaderIndex.value;
     final repo = SegmentRepository.instance;
 
-    if (!repo.hasSegments(readerIndex) || !repo.isLoaded(readerIndex)) return;
+    if (!_hasSegments(readerIndex) || !repo.isLoaded(readerIndex)) return;
 
     _segState.currentSegmentSurahNumber.value = surahNumber;
 

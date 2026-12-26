@@ -9,7 +9,6 @@ class QuranController extends GetxController {
   @override
   void onInit() async {
     super.onInit();
-    loadQuran();
     state.backgroundPickerColor.value =
         state.box.read(BACKGROUND_PICKER_COLOR) ?? 0xfffaf7f3;
 
@@ -41,11 +40,5 @@ class QuranController extends GetxController {
       await QuranLibrary().fetchTafsir(pageNumber: pageIndex);
       TafsirCtrl.instance.update(['change_tafsir']);
     }
-  }
-
-  void loadQuran() {
-    state.surahs = QuranLibrary.quranCtrl.surahs;
-    state.allAyahs = QuranLibrary.quranCtrl.state.allAyahs;
-    state.pages = QuranLibrary.quranCtrl.state.pages;
   }
 }

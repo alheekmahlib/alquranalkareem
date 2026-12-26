@@ -124,6 +124,32 @@ void main() {
     );
   });
 
+  test('outside Hafs the word stops are skipped and the rest stay aligned', () {
+    final other = MushafTourScript(
+      tour: tour,
+      hooks: hooks,
+      style: const TourStepStyle(),
+      swipeDemo: demo,
+      pageKey: pageKey,
+      controlsBarKey: controlsBarKey,
+      isHafs: false,
+    );
+    const hafsOnly = [
+      MushafTourStop.playWord,
+      MushafTourStop.playAyahWords,
+      MushafTourStop.searchWord,
+      MushafTourStop.wordInfo,
+      MushafTourStop.mutashabihat,
+    ];
+    expect(other.steps.length, script.steps.length - hafsOnly.length);
+    for (final stop in hafsOnly) {
+      expect(other.stops, isNot(contains(stop)));
+    }
+    for (var i = 0; i < other.stops.length; i++) {
+      expect(other.steps[i].title, mushafTourTitleKey(other.stops[i]));
+    }
+  });
+
   test('each stop points at the widget tagged for it', () {
     // Globals owned by the tour service: the whole page and the top bar.
     expect(

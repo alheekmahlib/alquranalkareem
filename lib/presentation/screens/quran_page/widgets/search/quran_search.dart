@@ -117,28 +117,40 @@ class QuranSearch extends StatelessWidget {
                                   context,
                                 ).colorScheme.surface.withValues(alpha: .1)),
                           child: ListTile(
-                          onTap: () {
-                            quranCtrl.changeSurahListOnTap(search.page);
-                            QuranLibrary.quranCtrl.toggleAyahSelection(
-                              search.ayahUQNumber,
-                            );
-                          },
+                            onTap: () {
+                              quranCtrl.changeSurahListOnTap(search.page);
+                              QuranLibrary.quranCtrl.toggleAyahSelection(
+                                search.ayahUQNumber,
+                              );
+                            },
                             title: Padding(
                               padding: const EdgeInsets.all(8.0),
-                              child: RichText(
-                                text: TextSpan(
-                                  children: search.ayaTextEmlaey.highlightLine(
-                                    searchCtrl.state.searchTextEditing.text,
-                                  ),
-                                  style: TextStyle(
-                                    fontFamily: "uthmanic2",
-                                    fontWeight: FontWeight.normal,
-                                    fontSize: 22,
-                                    color: Theme.of(context).hintColor,
-                                  ),
-                                ),
-                                textAlign: TextAlign.justify,
-                              ),
+                              child: !QuranCtrl.instance.isHafs
+                                  ? AyahText(
+                                      ayahs: [search],
+                                      style: TextStyle(
+                                        fontSize: 22,
+                                        color: Theme.of(context).hintColor,
+                                      ),
+                                    )
+                                  : RichText(
+                                      text: TextSpan(
+                                        children: search.ayaTextEmlaey
+                                            .highlightLine(
+                                              searchCtrl
+                                                  .state
+                                                  .searchTextEditing
+                                                  .text,
+                                            ),
+                                        style: TextStyle(
+                                          fontFamily: "uthmanic2",
+                                          fontWeight: FontWeight.normal,
+                                          fontSize: 22,
+                                          color: Theme.of(context).hintColor,
+                                        ),
+                                      ),
+                                      textAlign: TextAlign.justify,
+                                    ),
                             ),
                             subtitle: Container(
                               height: 20,

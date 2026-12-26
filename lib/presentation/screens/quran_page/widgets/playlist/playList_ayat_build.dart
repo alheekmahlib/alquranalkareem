@@ -39,14 +39,13 @@ class PlayListAyatBuild extends StatelessWidget {
                         '${'ayah'.tr} | ${ayah.ayahNumber.toString().convertNumbersToCurrentLang()}',
                         style: AppTextStyles.titleSmall(),
                       ),
-                      Text(
-                        ayah.text.toString(),
+                      AyahText(
+                        ayahs: [ayah],
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.surface,
                           fontSize: 18,
-                          fontFamily: 'uthmanic2',
-                          overflow: TextOverflow.fade,
                         ),
+                        overflow: TextOverflow.fade,
                         maxLines: 1,
                       ),
                       const Divider(endIndent: 16, indent: 16),

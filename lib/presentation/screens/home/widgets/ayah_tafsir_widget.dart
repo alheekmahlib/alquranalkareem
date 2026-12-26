@@ -42,7 +42,12 @@ class _AyahTafsirWidgetState extends State<AyahTafsirWidget> {
           if (snapshot.hasError) {
             return const SizedBox.shrink();
           }
-          if (snapshot.data != null) {
+          final dailyAyah = snapshot.data;
+          if (dailyAyah != null) {
+            // جُلبت مرة واحدة، وقد تتغير الرواية بعدها فيتغير رقمها.
+            final ayah =
+                QuranCtrl.instance.getAyahByHafsUq(dailyAyah.hafsFirstUQ) ??
+                dailyAyah;
             return Container(
               // هدف جولة الصفحة الرئيسية: بطاقة آية اليوم.
               key: HomeTourKeys.dailyAyah,
@@ -62,8 +67,8 @@ class _AyahTafsirWidgetState extends State<AyahTafsirWidget> {
                 children: [
                   IgnorePointer(
                     child: GetSingleAyah(
-                      surahNumber: snapshot.data!.surahNumber!,
-                      ayahNumber: snapshot.data!.ayahNumber,
+                      surahNumber: ayah.surahNumber!,
+                      ayahNumber: ayah.ayahNumber,
                       enableWordSelection: false,
                       fontSize: 22,
                       textAlign: TextAlign.center,
@@ -81,7 +86,7 @@ class _AyahTafsirWidgetState extends State<AyahTafsirWidget> {
                         child: widget.surahNameWidget(
                           height: 40,
                           QuranController.instance
-                              .getSurahDataByAyahUQ(snapshot.data!.ayahUQNumber)
+                              .getSurahDataByAyahUQ(ayah.ayahUQNumber)
                               .surahNumber
                               .toString(),
                           Get.theme.hintColor,

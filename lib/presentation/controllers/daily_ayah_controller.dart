@@ -62,25 +62,18 @@ class DailyAyahController extends GetxController {
     // --- المسار المُخزّن: استرجاع آية اليوم من الكاش ---
     if (ayahOfTheDayIdAndAyahId != null) {
       log("before trying to get ayah", name: 'BEFORE');
-      final index = int.parse(ayahOfTheDayIdAndAyahId) - 1;
-      if (index < 0 || index >= allAyahs.length) {
+      // محفوظة بعدّ حفص مهما كانت الرواية المعروضة.
+      final cachedAyah = QuranCtrl.instance.getAyahByHafsUq(
+        int.tryParse(ayahOfTheDayIdAndAyahId) ?? 0,
+      );
+      if (cachedAyah == null) {
         // بيانات كاش غير صالحة — سيتم توليد آية جديدة
         return _generateNewAyah(allAyahs);
       }
-      final cachedAyah = allAyahs[index];
 
       await TafsirCtrl.instance.fetchData(cachedAyah.page);
 
-      selectedTafsir = QuranLibrary().tafsirList.firstWhere(
-        (a) => a.id == cachedAyah.ayahUQNumber,
-        orElse: () => const TafsirTableData(
-          id: 0,
-          tafsirText: '',
-          ayahNum: 0,
-          pageNum: 0,
-          surahNum: 0,
-        ),
-      );
+      selectedTafsir = _tafsirOf(cachedAyah);
       log(
         "date: ${EventController.instance.hijriNow.fullDate()}",
         name: 'CACHED AYAH',
@@ -91,6 +84,12 @@ class DailyAyahController extends GetxController {
     // --- المسار الجديد: توليد آية عشوائية ---
     return _generateNewAyah(allAyahs);
   }
+
+  TafsirTableData _tafsirOf(AyahModel ayah) => TafsirCtrl.instance.tafsirOf(
+    ayah,
+    (hafsUq) =>
+        TafsirCtrl.instance.tafseerList.firstWhereOrNull((a) => a.id == hafsUq),
+  );
 
   Future<AyahModel> _generateNewAyah(List<AyahModel> allAyahs) async {
     // اختيار فهرس عشوائي مباشرة من القائمة (لا حاجة للبحث بـ ayahUQNumber)
@@ -111,19 +110,10 @@ class DailyAyahController extends GetxController {
 
     await TafsirCtrl.instance.fetchData(ayah.page);
 
-    selectedTafsir = TafsirCtrl.instance.tafseerList.firstWhere(
-      (a) => a.id == ayah.ayahUQNumber,
-      orElse: () => const TafsirTableData(
-        id: 0,
-        tafsirText: '',
-        ayahNum: 0,
-        pageNum: 0,
-        surahNum: 0,
-      ),
-    );
+    selectedTafsir = _tafsirOf(ayah);
 
     box
-      ..write(AYAH_OF_THE_DAY_AND_AYAH_NUMBER, '${ayah.ayahUQNumber}')
+      ..write(AYAH_OF_THE_DAY_AND_AYAH_NUMBER, '${ayah.hafsFirstUQ}')
       ..write(TAFSIR_OF_THE_DAY_AND_TAFSIR_NUMBER, '${selectedTafsir!.id}')
       ..write(TAFSIR_OF_THE_DAY_RADIO_VALUE, '${radioValue.value}')
       ..write(

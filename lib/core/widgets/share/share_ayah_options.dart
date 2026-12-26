@@ -213,16 +213,13 @@ class ShareAyahOptions extends StatelessWidget {
             backgroundColor: bg,
             child: Expanded(
               flex: 10,
-              child: Text(
-                "﴿ $text ﴾",
-                style: TextStyle(
-                  color: hint,
-                  fontSize: isSingle ? 18 : 16,
-                  fontFamily: 'uthmanic2',
-                ),
+              child: AyahText(
+                ayahs: ayahs,
+                hafsText: "﴿ $text ﴾",
+                showAyahNumbers: !isSingle,
+                style: TextStyle(color: hint, fontSize: isSingle ? 18 : 16),
                 overflow: TextOverflow.fade,
                 maxLines: 3,
-                textDirection: TextDirection.rtl,
               ),
             ),
             onPressed: () => shareToImage.shareText(
@@ -230,7 +227,7 @@ class ShareAyahOptions extends StatelessWidget {
               surah.arabicName,
               _selectedAyahNumber.convertNumbersToCurrentLang(),
               pageNumber + 1,
-              ayahs.last.ayahUQNumber,
+              ayahs.last.hafsFirstUQ,
             ),
           );
         }),
@@ -248,6 +245,8 @@ class ShareAyahOptions extends StatelessWidget {
         const TitleWidget(title: 'shareImage'),
         GetBuilder<QuranCtrl>(
           builder: (quran) {
+            // التجويد الملوّن لرواية حفص وحدها.
+            if (!quran.isHafs) return const SizedBox.shrink();
             return CustomSwitchListTile(
               contentMargin: const EdgeInsets.symmetric(horizontal: 16.0),
               title: 'tajweed'.tr,
@@ -270,7 +269,8 @@ class ShareAyahOptions extends StatelessWidget {
             // خيار «أحكام التجويد»: يظهر عند تفعيل «مع التجويد» ومع آية مفردة
             // فقط. وإن لم تكن البيانات منزّلة يُعرض المفتاح معطّلًا مع نص
             // وزر تحميل، ويتفعّل تلقائيًا فور اكتمال التحميل.
-            if (!QuranCtrl.instance.state.isTajweedEnabled.value ||
+            if (!QuranCtrl.instance.isHafs ||
+                !QuranCtrl.instance.state.isTajweedEnabled.value ||
                 _selectedAyahs.length != 1) {
               return const SizedBox.shrink();
             }
@@ -354,6 +354,7 @@ class ShareAyahOptions extends StatelessWidget {
                 controller: previewController,
                 showTajweedRules:
                     isSingle &&
+                    QuranCtrl.instance.isHafs &&
                     QuranCtrl.instance.state.isTajweedEnabled.value &&
                     QuranController
                         .instance
@@ -378,7 +379,7 @@ class ShareAyahOptions extends StatelessWidget {
                 surah.arabicName,
                 ayahs.last.ayahNumber,
                 pageNumber + 1,
-                ayahs.last.ayahUQNumber,
+                ayahs.last.hafsFirstUQ,
               );
             },
           );
@@ -425,7 +426,7 @@ class ShareAyahOptions extends StatelessWidget {
                         surahNumber: surah.surahNumber,
                         ayahNumber: ayahs.first.ayahNumber,
                         pageNumber: pageNumber + 1,
-                        ayahUQNumber: ayahs.first.ayahUQNumber,
+                        ayahUQNumber: ayahs.first.hafsFirstUQ,
                       );
                     } else {
                       await shareToImage.shareAudioRange(

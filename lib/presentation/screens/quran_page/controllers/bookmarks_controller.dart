@@ -102,25 +102,31 @@ class BookmarksController extends GetxController {
     quranCtrl.update(['clearSelection']);
   }
 
-  Future<bool> deleteBookmarksText(int ayahUQNum) async {
-    BookmarksAyah? bookmarkToDelete = bookmarkTextList.firstWhereOrNull(
-      (bookmark) => bookmark.ayahUQNumber == ayahUQNum,
-    );
+  /// يحذف إشارة آية برقمها المحفوظ (بعدّ حفص).
+  Future<bool> deleteBookmarksText(int hafsUq) =>
+      _deleteBookmarksTextWhere((bookmark) => bookmark.ayahUQNumber == hafsUq);
 
-    if (bookmarkToDelete != null) {
-      int result = await DbBookmarkHelper.deleteBookmarkText(bookmarkToDelete);
-      if (result > 0) {
-        // تأكد من إزالة العلامة المرجعية من القائمة المحلية
-        bookmarkTextList.remove(bookmarkToDelete);
-        Get.context!.showCustomErrorSnackBar(
-          'deletedBookmark'.tr,
-          isDone: false,
-        );
-        getBookmarksText();
-        return true;
-      }
+  /// يحذف كل إشارات [ayah]: قد تجمع آية من غير حفص آيتين منه.
+  Future<bool> deleteAyahBookmarks(AyahModel ayah) => _deleteBookmarksTextWhere(
+    (bookmark) => ayah.matchesHafsUq(bookmark.ayahUQNumber),
+  );
+
+  Future<bool> _deleteBookmarksTextWhere(
+    bool Function(BookmarksAyah bookmark) test,
+  ) async {
+    var deleted = false;
+    for (final bookmark in bookmarkTextList.where(test).toList()) {
+      final result = await DbBookmarkHelper.deleteBookmarkText(bookmark);
+      if (result <= 0) continue;
+      // تأكد من إزالة العلامة المرجعية من القائمة المحلية
+      bookmarkTextList.remove(bookmark);
+      deleted = true;
     }
-    return false;
+    if (deleted) {
+      Get.context!.showCustomErrorSnackBar('deletedBookmark'.tr, isDone: false);
+      getBookmarksText();
+    }
+    return deleted;
   }
 
   void updateBookmarksText(BookmarksAyah? bookmarksText) async {
@@ -128,29 +134,16 @@ class BookmarksController extends GetxController {
     await getBookmarksText();
   }
 
-  RxBool hasBookmark(int surahNum, int ayahUQNum) {
-    return (bookmarkTextList.firstWhereOrNull(
-              ((element) =>
-                  element.surahNumber == surahNum &&
-                  element.ayahUQNumber == ayahUQNum),
-            ) !=
-            null)
-        ? true.obs
-        : false.obs;
-  }
-
-  // RxBool hasBookmark2(int ayahUQNumber) {
-  //   return bookmarkTextList
-  //       .firstWhere((a) => a.ayahUQNumber == ayahUQNumber)
-  //       .obs;
-  // }
+  /// هل لـ[ayah] إشارة محفوظة؟ الإشارات محفوظة بعدّ حفص، فتبقى على آيتها
+  /// مهما كانت الرواية المعروضة.
+  bool hasBookmark(AyahModel ayah) =>
+      bookmarkTextList.any((b) => ayah.matchesHafsUq(b.ayahUQNumber));
 
   Future<void> addBookmarkText(
     String surahName,
     int surahNum,
     int pageNum,
-    int ayahNum,
-    int ayahUQNum,
+    AyahModel ayah,
     String lastRead,
   ) async {
     try {
@@ -159,8 +152,8 @@ class BookmarksController extends GetxController {
           surahName: drift.Value(surahName),
           surahNumber: drift.Value(surahNum),
           pageNumber: drift.Value(pageNum),
-          ayahNumber: drift.Value(ayahNum),
-          ayahUQNumber: drift.Value(ayahUQNum),
+          ayahNumber: drift.Value(HafsNumbering.of(ayah.hafsFirstUQ).ayah),
+          ayahUQNumber: drift.Value(ayah.hafsFirstUQ),
           lastRead: drift.Value(lastRead),
         ),
       );

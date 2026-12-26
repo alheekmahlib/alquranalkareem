@@ -28,7 +28,7 @@ class CopyButton extends StatelessWidget {
                 '[${surah.arabicName}-'
                 '${ayah.ayahNumber}]\n\n'
                 '${'appName'.tr}\n'
-                '${ApiConstants.quranShareUrl}${QuranCtrl.instance.state.currentPageNumber.value}&ayah=${ayah.ayahUQNumber}',
+                '${ApiConstants.quranShareUrl}${QuranCtrl.instance.state.currentPageNumber.value}&ayah=${ayah.hafsFirstUQ}',
           ),
         ).then(
           (value) =>

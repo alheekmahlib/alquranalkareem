@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:quran_library/quran_library.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../../../core/utils/constants/extensions/custom_error_snackBar.dart';
 import '../../../core/utils/constants/shared_preferences_constants.dart';
 import '../../screens/quran_page/quran.dart';
 import 'app_section.dart';
@@ -77,7 +78,11 @@ class GeneralController extends GetxController {
   /// يفتح شاشة البداية المختارة جذرًا للتطبيق (من شاشة الافتتاح)، باسم
   /// مسار القسم نفسه الذي يُفتح به من الرئيسية.
   void openStartScreen() {
-    final section = AppSection.forStartIndex(state.screenSelectedValue.value);
+    var section = AppSection.forStartIndex(state.screenSelectedValue.value);
+    // التسميع لحفص وحده: في غيره يُفتح المصحف نفسه للقراءة.
+    if (section == AppSection.tasmee && !QuranCtrl.instance.isHafs) {
+      section = AppSection.mushaf;
+    }
     Get.offAll(
       section.builder,
       routeName: section.route,
@@ -119,6 +124,14 @@ class GeneralController extends GetxController {
         section.push();
         _jumpToLastReadPage();
       case AppSection.tasmee:
+        // نموذج التسميع ومرجعه على رواية حفص وحدها.
+        if (!QuranCtrl.instance.isHafs) {
+          Get.context?.showCustomErrorSnackBar(
+            'tasmeeHafsOnly'.tr,
+            durationInSeconds: 4,
+          );
+          return;
+        }
         final tasmee = TasmeeCtrl.instance;
         tasmee.state.showAllWords.value = false;
         await tasmee.enterTasmeeMode();

@@ -35,7 +35,10 @@ class QuranRecitationsButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (quranCtrl.state.isTajweedEnabled.value) return const SizedBox.shrink();
+    // بيانات القراءات العشر مبنية على كلمات حفص.
+    if (quranCtrl.state.isTajweedEnabled.value || !quranCtrl.isHafs) {
+      return const SizedBox.shrink();
+    }
 
     final theme = Theme.of(context);
     final accent = theme.colorScheme.inverseSurface;

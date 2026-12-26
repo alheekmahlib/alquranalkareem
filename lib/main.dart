@@ -14,6 +14,7 @@ import 'package:video_player_media_kit/video_player_media_kit.dart';
 import '/core/services/languages/dependency_inj.dart' as dep;
 import 'core/services/api_client.dart';
 import 'core/services/app_downloads.dart';
+import 'core/services/audio_downloads.dart';
 import 'core/services/background_services.dart';
 import 'core/services/home_widget_service.dart';
 import 'core/services/notifications_helper.dart';
@@ -69,6 +70,12 @@ Future<void> initializeApp() async {
   await GetStorage.init();
   // قبل QuranLibrary حتى تكون خدمة التحميل جاهزة لنموذج التسميع.
   await AppDownloads.init();
+  QuranLibrary.audioDownloader = AudioDownloads().download;
+  // قبل init: المكتبة تستعيد القارئ المحفوظ أثناءها، وتعيده إلى الأول إن
+  // تجاوز فهرسه قائمتها.
+  ReadersConstants.customAyahReaders = ayahReaderInfo;
+  ReadersConstants.customSurahReaders = surahReaderInfo;
+  localizeRiwayahReaders();
   await QuranLibrary.init(
     numberConverter: (text, {languageCode}) =>
         text.convertNumbersToCurrentLang(),
@@ -86,9 +93,6 @@ Future<void> initializeApp() async {
   }
   FlutterNativeSplash.remove();
   GetStorage().write(AUDIO_SERVICE_INITIALIZED, false);
-  ReadersConstants.customAyahReaders = ayahReaderInfo;
-
-  ReadersConstants.customSurahReaders = surahReaderInfo;
   Get.put(
     AppTour(
       isControlsVisible: () =>

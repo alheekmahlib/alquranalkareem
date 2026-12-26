@@ -545,6 +545,7 @@ class AppTour extends GetxController
       swipeDemo: demo,
       pageKey: mushafPageKey,
       controlsBarKey: topBarKey,
+      isHafs: QuranCtrl.instance.isHafs,
     );
     tour
       ..onStepChanged = script.onStepChanged

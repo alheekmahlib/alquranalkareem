@@ -213,6 +213,15 @@ class VerseImageCreator extends StatelessWidget {
       );
     }
 
+    if (!QuranCtrl.instance.isHafs) {
+      return AyahText(
+        ayahs: ayahs,
+        showAyahNumbers: true,
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 16.sp, height: 2.0, color: textColor),
+      );
+    }
+
     // عدة آيات: اجمع segments لكل الآيات في نص متصل واحد
     final quranModel = QuranCtrl.instance;
     final List<QpcV4WordSegment> allSegments = [];

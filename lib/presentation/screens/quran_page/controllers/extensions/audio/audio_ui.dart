@@ -32,6 +32,16 @@ extension AudioUi on AudioCtrl {
         ),
         progressColor: Get.theme.colorScheme.surface,
         surahNumberDecorationColor: Get.theme.primaryColorLight,
+        playbackModeTitleText: 'ayahPlaybackMode'.tr,
+        downloadFirstModeText: 'downloadFirstMode'.tr,
+        streamAndSaveModeText: 'streamAndSaveMode'.tr,
+        streamOnlyModeText: 'streamOnlyMode'.tr,
+        downloadFirstModeDescription: 'downloadFirstModeDescription'.tr,
+        streamAndSaveModeDescription: 'streamAndSaveModeDescription'.tr,
+        streamOnlyModeDescription: 'streamOnlyModeDescription'.tr,
+        saveOnMobileDataText: 'saveAyahsOnMobileData'.tr,
+        surahNotDownloadedText: 'surahAyahsNotDownloaded'.tr,
+        playNowText: 'playNowWithoutDownload'.tr,
         headerIcon: Column(
           children: [
             Container(

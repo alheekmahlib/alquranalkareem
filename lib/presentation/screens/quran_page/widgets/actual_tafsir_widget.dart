@@ -142,7 +142,7 @@ class ActualTafsir extends StatelessWidget {
       ayahIndex,
     );
 
-    if (translation!.cleanText.isEmpty) {
+    if (translation == null || translation.cleanText.isEmpty) {
       if (kDebugMode) {
         print(
           'No translation found for Surah: ${ayahs.surahNumber}, Ayah: ${ayahs.ayahNumber}, Index: $ayahIndex, Total translations: ${translationList.length}',

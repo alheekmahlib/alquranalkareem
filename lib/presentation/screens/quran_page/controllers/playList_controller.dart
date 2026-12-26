@@ -56,6 +56,7 @@ class PlayListController extends GetxController {
   RxInt currentPlayingAyahUQ = 0.obs;
   RxInt currentPlayingIndex = 0.obs;
   StreamSubscription<int?>? _indexSubscription;
+  Worker? _riwayahWorker;
 
   // ━━━━━━━━━━━━━━ مؤشر التقدم الكلي ━━━━━━━━━━━━━━
   RxInt totalPlaylistAyahs = 0.obs;
@@ -143,26 +144,21 @@ class PlayListController extends GetxController {
   }
 
   String generateUrl(int ayahUQNumber) {
-    final readerUrl = ayahReaderInfo[audioCtrl.state.ayahReaderIndex.value].url;
-    final readerName = audioCtrl.ayahReaderValue;
-
-    if (readerUrl == ApiConstants.ayahs1stSource) {
-      return '$readerUrl$readerName/$ayahUQNumber.mp3';
-    } else {
-      final ayah = quranCtrl.state.allAyahs[ayahUQNumber - 1];
-      final surahNum = quranCtrl
-          .getSurahDataByAyah(ayah)
-          .surahNumber
-          .toString()
-          .padLeft(3, '0');
-      final ayahNum = ayah.ayahNumber.toString().padLeft(3, '0');
-      return '$readerUrl$readerName/$surahNum$ayahNum.mp3';
+    final reader = _currentReader;
+    if (reader.url == ApiConstants.ayahs1stSource) {
+      return '${reader.url}${reader.readerNamePath}/$ayahUQNumber.mp3';
     }
+    return reader.ayahUrl(
+      '${reader.readerNamePath}/${_getFileName(ayahUQNumber)}',
+    );
   }
 
+  /// القارئ المختار للرواية المعروضة.
+  ReaderInfo get _currentReader =>
+      ReadersConstants.activeAyahReaders[audioCtrl.state.ayahReaderIndex.value];
+
   String _getFileName(int ayahUQNumber) {
-    final readerUrl = ayahReaderInfo[audioCtrl.state.ayahReaderIndex.value].url;
-    if (readerUrl == ApiConstants.ayahs1stSource) {
+    if (_currentReader.url == ApiConstants.ayahs1stSource) {
       return '${ayahUQNumber.toString().padLeft(3, "0")}.mp3';
     } else {
       final ayah = quranCtrl.state.allAyahs[ayahUQNumber - 1];
@@ -186,12 +182,12 @@ class PlayListController extends GetxController {
 
     cancelToken = CancelToken();
     try {
-      await Directory(dirname(localFilePath)).create(recursive: true);
       downloading.value = true;
       onDownloading.value = true;
       progressString.value = "0";
       progress.value = 0;
-      await Dio().download(
+      await downloadAyahAudio(
+        Dio(),
         url,
         localFilePath,
         onReceiveProgress: (rec, total) {
@@ -256,10 +252,39 @@ class PlayListController extends GetxController {
     return true;
   }
 
+  /// آيتا البداية والنهاية لقائمة محفوظة في الرواية المعروضة.
+  ({AyahModel first, AyahModel last})? rangeOf(PlayListModel playlist) =>
+      ayahRangeOfHafs(
+        quranCtrl.state.allAyahs,
+        playlist.fromAyahUQ,
+        playlist.toAyahUQ,
+      );
+
   /// تشغيل playlist محفوظة
   Future<void> playFromSavedPlayList(PlayListModel playlist) async {
     currentRepeat.value = 0;
-    await buildAndPlayRange(playlist.fromAyahUQ, playlist.toAyahUQ);
+    final range = rangeOf(playlist);
+    if (range == null) return;
+    await buildAndPlayRange(range.first.ayahUQNumber, range.last.ayahUQNumber);
+  }
+
+  /// أرقام الآيات والقرّاء تتغير مع الرواية، فلا يصلح اختيار أو تشغيل سابق.
+  void _followRiwayah() {
+    playlistAudioPlayer.stop();
+    ayahsPlayList.clear();
+    audioIndexToAyahUQ.clear();
+    currentPlayingAyahUQ.value = 0;
+    totalPlaylistAyahs.value = 0;
+    completedAyahs.value = 0;
+    _selectWholeSurahs();
+  }
+
+  void _selectWholeSurahs() {
+    final surahs = quranCtrl.state.surahs;
+    final from = surahs[fromSurahIndex.value].ayahs.first;
+    final to = surahs[toSurahIndex.value].ayahs.last;
+    setStartAyah(from.ayahNumber, from.ayahUQNumber);
+    setEndAyah(to.ayahNumber, to.ayahUQNumber);
   }
 
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -269,6 +294,11 @@ class PlayListController extends GetxController {
     if (!isRangeValid) return;
     final fromName = fromSurahName.replaceAll('سُورَةُ ', '');
     final toName = toSurahName.replaceAll('سُورَةُ ', '');
+    // تُحفظ بعدّ حفص فتصلح لكل الروايات.
+    final fromUq = QuranCtrl.instance
+        .getAyahByUq(startAyahUQ.value)
+        .hafsFirstUQ;
+    final toUq = QuranCtrl.instance.getAyahByUq(endAyahUQ.value).hafsLastUQ;
     final name = fromSurahNumber == toSurahNumber
         ? fromName
         : '$fromName - $toName';
@@ -279,12 +309,12 @@ class PlayListController extends GetxController {
         readerName: audioCtrl.ayahReaderValue,
         fromSurahNumber: fromSurahNumber,
         fromSurahName: fromSurahName,
-        fromAyah: startAyah.value,
-        fromAyahUQ: startAyahUQ.value,
+        fromAyah: HafsNumbering.of(fromUq).ayah,
+        fromAyahUQ: fromUq,
         toSurahNumber: toSurahNumber,
         toSurahName: toSurahName,
-        toAyah: endAyah.value,
-        toAyahUQ: endAyahUQ.value,
+        toAyah: HafsNumbering.of(toUq).ayah,
+        toAyahUQ: toUq,
         createdAt: DateTime.now().toIso8601String(),
       ),
     );
@@ -401,16 +431,20 @@ class PlayListController extends GetxController {
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   /// مشاركة القائمة كملف صوتي واحد MP3
   Future<void> exportPlaylist(PlayListModel playlist) async {
+    final range = rangeOf(playlist);
+    if (range == null) return;
+    final fromUq = range.first.ayahUQNumber;
+    final toUq = range.last.ayahUQNumber;
     final localPath = await getLocalPath();
 
     // تحميل الملفات إن لم تكن موجودة
-    final total = playlist.toAyahUQ - playlist.fromAyahUQ + 1;
+    final total = toUq - fromUq + 1;
     batchTotal.value = total;
     batchCompleted.value = 0;
     isBatchDownloading.value = true;
 
     final List<String> filePaths = [];
-    for (int uq = playlist.fromAyahUQ; uq <= playlist.toAyahUQ; uq++) {
+    for (int uq = fromUq; uq <= toUq; uq++) {
       final fileName = _getFileName(uq);
       final filePath = '$localPath/${audioCtrl.ayahReaderValue}/$fileName';
 
@@ -494,16 +528,17 @@ class PlayListController extends GetxController {
   void onInit() {
     super.onInit();
     // تهيئة القيم الافتراضية من أول سورة
-    final firstSurah = quranCtrl.state.surahs.first.ayahs;
-    final lastSurah = quranCtrl.state.surahs.first.ayahs;
-    startAyahUQ.value = firstSurah.first.ayahUQNumber;
-    endAyahUQ.value = lastSurah.last.ayahUQNumber;
-    startAyah.value = firstSurah.first.ayahNumber;
-    endAyah.value = lastSurah.last.ayahNumber;
+    _selectWholeSurahs();
+    // تتغير fontsSelected قبل قوائم السور في الخطوة نفسها، فيُنتظر اكتمالها.
+    _riwayahWorker = ever<int>(
+      QuranCtrl.instance.state.fontsSelected,
+      (_) => scheduleMicrotask(_followRiwayah),
+    );
   }
 
   @override
   void onClose() {
+    _riwayahWorker?.dispose();
     _indexSubscription?.cancel();
     _autoNextSubscription?.cancel();
     _sleepTimer?.cancel();

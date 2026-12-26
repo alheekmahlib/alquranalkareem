@@ -84,11 +84,6 @@ class AyahDownloadManager extends StatelessWidget {
         final total = surah.ayahs.length;
         final progress = total == 0 ? 0.0 : downloaded / total;
         final fullyDownloaded = total > 0 && downloaded == total;
-        final isBusy = audioCtrl.state.isDownloading.value;
-        final isThisDownloading =
-            isBusy &&
-            audioCtrl.state.currentDownloadingAyahSurahNumber.value ==
-                surah.surahNumber;
 
         return IntrinsicHeight(
           child: Row(
@@ -135,15 +130,25 @@ class AyahDownloadManager extends StatelessWidget {
                                   progress: progress,
                                 ),
                               ),
-                              _buildActionButton(
-                                context,
-                                surah: surah,
-                                fullyDownloaded: fullyDownloaded,
-                                isThisDownloading: isThisDownloading,
-                                downloaded: downloaded,
-                                isBusy: isBusy,
-                                progress: progress,
-                              ),
+                              // Obx ليظهر الإيقاف فور الضغط: المكتبة لا
+                              // تستدعي update إلا بعد أول آية.
+                              Obx(() {
+                                final state = audioCtrl.state;
+                                final isBusy = state.isDownloading.value;
+                                final current = state
+                                    .currentDownloadingAyahSurahNumber
+                                    .value;
+                                return _buildActionButton(
+                                  context,
+                                  surah: surah,
+                                  fullyDownloaded: fullyDownloaded,
+                                  isThisDownloading:
+                                      isBusy && current == surah.surahNumber,
+                                  downloaded: downloaded,
+                                  isBusy: isBusy,
+                                  progress: progress,
+                                );
+                              }),
                             ],
                           ),
                         ),
@@ -283,7 +288,8 @@ class AyahDownloadManager extends StatelessWidget {
               : SvgPath.svgAudioDownload,
           svgColor: context.theme.hintColor,
         ),
-        downloaded > 0
+        // عند الاكتمال الزر الأول نفسه للحذف.
+        downloaded > 0 && !fullyDownloaded
             ? CustomButton(
                 onPressed: () => onRequestDelete(surah.surahNumber),
                 height: 45,

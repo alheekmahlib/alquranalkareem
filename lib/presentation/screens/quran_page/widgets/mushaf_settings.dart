@@ -25,7 +25,10 @@ class MushafSettings extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 4.0),
             child: Column(
               children: [
-                const Gap(8),
+                const Gap(4),
+                // شاشة التسميع لحفص وحده، فلا تُبدّل الرواية منها.
+                if (!TasmeeCtrl.instance.state.isTasmeeMode.value)
+                  RiwayahPicker(),
                 withTajweedWidget(context),
                 const Gap(8),
                 Divider(
@@ -81,6 +84,8 @@ class MushafSettings extends StatelessWidget {
           color: Theme.of(context).primaryColorLight.withValues(alpha: .5),
         ),
         const Gap(10),
+        const AyahPlaybackSettings(),
+        const Gap(8),
         ContainerButton(
           onPressed: () => customBottomSheet(
             AyahDownloadManager(
@@ -157,14 +162,25 @@ class MushafSettings extends StatelessWidget {
 
   Widget withTajweedWidget(BuildContext context) {
     final quran = QuranCtrl.instance.state;
-    return CustomSwitchListTile(
-      title: 'tajweed'.tr,
-      value: quran.isTajweedEnabled.value,
-      onChanged: (_) {
-        quran.isTajweedEnabled.toggle();
-        quranCtrl.state.box.write('isTajweed', quran.isTajweedEnabled.value);
-        Get.forceAppUpdate();
-      },
+    // التجويد الملوّن لرواية حفص وحدها.
+    return Obx(
+      () => quran.fontsSelected.value != 0
+          ? const SizedBox.shrink()
+          : Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: CustomSwitchListTile(
+                title: 'tajweed'.tr,
+                value: quran.isTajweedEnabled.value,
+                onChanged: (_) {
+                  quran.isTajweedEnabled.toggle();
+                  quranCtrl.state.box.write(
+                    'isTajweed',
+                    quran.isTajweedEnabled.value,
+                  );
+                  Get.forceAppUpdate();
+                },
+              ),
+            ),
     );
   }
 

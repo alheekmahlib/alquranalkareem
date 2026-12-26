@@ -126,28 +126,30 @@ class AyahMenuHelper {
                 isDark,
               ),
             ),
-            const Gap(8),
-            Container(
-              key: MushafTourKeys.wordInfo,
-              height: 191.h,
-              width: Get.width,
-              alignment: .centerStart,
-              margin: const EdgeInsets.symmetric(horizontal: 8.0),
-              decoration: BoxDecoration(
-                color: Get.theme.colorScheme.surface.withValues(alpha: .2),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: GetBuilder<WordInfoCtrl>(
-                id: 'word_info_kind',
-                builder: (wordCtrl) => WordInfoWidget(
-                  ref: quranCtrl.state.ref.value,
-                  initialKind: initialKind,
-                  ctrl: wordCtrl,
-                  isDark: isDark,
-                  defaults: quranCtrl.wordInfoStyle,
+            // معلومات الكلمة وصوتها مبنية على كلمات حفص.
+            if (QuranCtrl.instance.isHafs) const Gap(8),
+            if (QuranCtrl.instance.isHafs)
+              Container(
+                key: MushafTourKeys.wordInfo,
+                height: 191.h,
+                width: Get.width,
+                alignment: .centerStart,
+                margin: const EdgeInsets.symmetric(horizontal: 8.0),
+                decoration: BoxDecoration(
+                  color: Get.theme.colorScheme.surface.withValues(alpha: .2),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: GetBuilder<WordInfoCtrl>(
+                  id: 'word_info_kind',
+                  builder: (wordCtrl) => WordInfoWidget(
+                    ref: quranCtrl.state.ref.value,
+                    initialKind: initialKind,
+                    ctrl: wordCtrl,
+                    isDark: isDark,
+                    defaults: quranCtrl.wordInfoStyle,
+                  ),
                 ),
               ),
-            ),
             const Gap(8),
             _buttonsBuild(ayah, pageIndex, surah),
           ],
@@ -254,7 +256,7 @@ class AyahMenuHelper {
                     return GetSingleAyah(
                       surahNumber: surah.surahNumber,
                       ayahNumber: ayah.ayahNumber,
-                      enableWordSelection: true,
+                      enableWordSelection: QuranCtrl.instance.isHafs,
                       isDark: isDark,
                       enabledTajweed:
                           QuranCtrl.instance.state.isTajweedEnabled.value,
@@ -274,141 +276,144 @@ class AyahMenuHelper {
             ],
           ),
         ),
-        const Gap(8),
-        GetBuilder<WordInfoCtrl>(
-          id: 'word_info_kind',
-          builder: (wordCtrl) {
-            final words = ayah.text
-                .trim()
-                .split(RegExp(r'\s+'))
-                .where((w) => RegExp(r'[\u0620-\u064A]').hasMatch(w))
-                .toList();
-            final wordsSearch = ayah.ayaTextEmlaey
-                .trim()
-                .split(RegExp(r'\s+'))
-                .where((w) => RegExp(r'[\u0620-\u064A]').hasMatch(w))
-                .toList();
-            final wordIndex = quranCtrl.state.ref.value.wordNumber - 1;
-            final selectedWord = (wordIndex >= 0 && wordIndex < words.length)
-                ? words[wordIndex]
-                : '';
-            final selectedSearchWord =
-                (wordIndex >= 0 && wordIndex < wordsSearch.length)
-                ? wordsSearch[wordIndex]
-                : '';
-            return Row(
-              children: [
-                Expanded(
-                  child: Obx(() {
-                    final ref = quranCtrl.state.ref.value;
-                    final playing = svc.isPlaying.value;
-                    final loading = svc.isLoading.value;
-                    final currentRef = svc.currentPlayingRef.value;
-                    final isAyahMode = svc.isPlayingAyahWords.value;
+        if (QuranCtrl.instance.isHafs) const Gap(8),
+        if (QuranCtrl.instance.isHafs)
+          GetBuilder<WordInfoCtrl>(
+            id: 'word_info_kind',
+            builder: (wordCtrl) {
+              final words = ayah.text
+                  .trim()
+                  .split(RegExp(r'\s+'))
+                  .where((w) => RegExp(r'[\u0620-\u064A]').hasMatch(w))
+                  .toList();
+              final wordsSearch = ayah.ayaTextEmlaey
+                  .trim()
+                  .split(RegExp(r'\s+'))
+                  .where((w) => RegExp(r'[\u0620-\u064A]').hasMatch(w))
+                  .toList();
+              final wordIndex = quranCtrl.state.ref.value.wordNumber - 1;
+              final selectedWord = (wordIndex >= 0 && wordIndex < words.length)
+                  ? words[wordIndex]
+                  : '';
+              final selectedSearchWord =
+                  (wordIndex >= 0 && wordIndex < wordsSearch.length)
+                  ? wordsSearch[wordIndex]
+                  : '';
+              return Row(
+                children: [
+                  Expanded(
+                    child: Obx(() {
+                      final ref = quranCtrl.state.ref.value;
+                      final playing = svc.isPlaying.value;
+                      final loading = svc.isLoading.value;
+                      final currentRef = svc.currentPlayingRef.value;
+                      final isAyahMode = svc.isPlayingAyahWords.value;
 
-                    final isWordPlaying =
-                        playing && !isAyahMode && currentRef == ref;
-                    final isAyahPlaying =
-                        playing &&
-                        isAyahMode &&
-                        currentRef?.surahNumber == ref.surahNumber &&
-                        currentRef?.ayahNumber == ref.ayahNumber;
+                      final isWordPlaying =
+                          playing && !isAyahMode && currentRef == ref;
+                      final isAyahPlaying =
+                          playing &&
+                          isAyahMode &&
+                          currentRef?.surahNumber == ref.surahNumber &&
+                          currentRef?.ayahNumber == ref.ayahNumber;
 
-                    final isWordLoading =
-                        loading && !isAyahMode && currentRef == ref;
-                    final isAyahLoading =
-                        loading &&
-                        isAyahMode &&
-                        currentRef?.surahNumber == ref.surahNumber &&
-                        currentRef?.ayahNumber == ref.ayahNumber;
-                    return Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        Expanded(
-                          child: ContainerButton(
-                            key: MushafTourKeys.playWord,
-                            height: 40,
-                            // width: 35,
-                            isPreparingDownload: isWordLoading,
-                            svgWithColorPath: isWordPlaying
-                                ? SvgPath.svgAudioPauseArrow
-                                : SvgPath.svgAudioPlayWord,
-                            svgColor: Get.theme.hintColor,
-                            backgroundColor: Colors.transparent,
-                            onPressed: () async {
-                              await wordCtrl.playWordAudio(
-                                quranCtrl.state.ref.value,
-                              );
-                            },
+                      final isWordLoading =
+                          loading && !isAyahMode && currentRef == ref;
+                      final isAyahLoading =
+                          loading &&
+                          isAyahMode &&
+                          currentRef?.surahNumber == ref.surahNumber &&
+                          currentRef?.ayahNumber == ref.ayahNumber;
+                      return Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          Expanded(
+                            child: ContainerButton(
+                              key: MushafTourKeys.playWord,
+                              height: 40,
+                              // width: 35,
+                              isPreparingDownload: isWordLoading,
+                              svgWithColorPath: isWordPlaying
+                                  ? SvgPath.svgAudioPauseArrow
+                                  : SvgPath.svgAudioPlayWord,
+                              svgColor: Get.theme.hintColor,
+                              backgroundColor: Colors.transparent,
+                              onPressed: () async {
+                                await wordCtrl.playWordAudio(
+                                  quranCtrl.state.ref.value,
+                                );
+                              },
+                            ),
                           ),
-                        ),
 
-                        Expanded(
-                          child: ContainerButton(
-                            key: MushafTourKeys.playAyahWords,
-                            height: 40,
-                            // width: 35,
-                            isPreparingDownload: isAyahLoading,
-                            svgWithColorPath: isAyahPlaying
-                                ? SvgPath.svgAudioPauseArrow
-                                : SvgPath.svgAudioPlayAllWord,
-                            svgColor: Get.theme.hintColor,
-                            backgroundColor: Colors.transparent,
-                            onPressed: () async {
-                              await wordCtrl.playAyahWordsAudio(
-                                quranCtrl.state.ref.value,
-                              );
-                            },
+                          Expanded(
+                            child: ContainerButton(
+                              key: MushafTourKeys.playAyahWords,
+                              height: 40,
+                              // width: 35,
+                              isPreparingDownload: isAyahLoading,
+                              svgWithColorPath: isAyahPlaying
+                                  ? SvgPath.svgAudioPauseArrow
+                                  : SvgPath.svgAudioPlayAllWord,
+                              svgColor: Get.theme.hintColor,
+                              backgroundColor: Colors.transparent,
+                              onPressed: () async {
+                                await wordCtrl.playAyahWordsAudio(
+                                  quranCtrl.state.ref.value,
+                                );
+                              },
+                            ),
                           ),
-                        ),
-                        Expanded(
-                          child: ContainerButton(
-                            key: MushafTourKeys.searchWord,
-                            height: 40,
-                            // width: 35,
-                            svgWithColorPath: SvgPath.svgHomeSearch,
-                            svgColor: Get.theme.hintColor,
-                            backgroundColor: Colors.transparent,
-                            onPressed: () {
-                              Get.back();
-                              searchCtrl.state.searchTextEditing.text =
-                                  selectedSearchWord;
-                              searchCtrl.search(selectedSearchWord);
-                              searchCtrl.surahSearchMethod(selectedSearchWord);
-                              quranCtrl.setTopBarType = TopBarType.search;
-                              quranCtrl.state.tabBarController.toggle();
-                            },
+                          Expanded(
+                            child: ContainerButton(
+                              key: MushafTourKeys.searchWord,
+                              height: 40,
+                              // width: 35,
+                              svgWithColorPath: SvgPath.svgHomeSearch,
+                              svgColor: Get.theme.hintColor,
+                              backgroundColor: Colors.transparent,
+                              onPressed: () {
+                                Get.back();
+                                searchCtrl.state.searchTextEditing.text =
+                                    selectedSearchWord;
+                                searchCtrl.search(selectedSearchWord);
+                                searchCtrl.surahSearchMethod(
+                                  selectedSearchWord,
+                                );
+                                quranCtrl.setTopBarType = TopBarType.search;
+                                quranCtrl.state.tabBarController.toggle();
+                              },
+                            ),
                           ),
+                        ],
+                      );
+                    }),
+                  ),
+                  Expanded(
+                    child: Container(
+                      height: 40,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: Get.theme.colorScheme.surface.withValues(
+                          alpha: .2,
                         ),
-                      ],
-                    );
-                  }),
-                ),
-                Expanded(
-                  child: Container(
-                    height: 40,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: Get.theme.colorScheme.surface.withValues(
-                        alpha: .2,
+                        borderRadius: BorderRadius.circular(8),
                       ),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      selectedWord,
-                      style: TextStyle(
-                        fontFamily: 'uthmanic2',
-                        fontSize: 22,
-                        height: 1.2,
-                        color: Get.theme.colorScheme.inversePrimary,
+                      child: Text(
+                        selectedWord,
+                        style: TextStyle(
+                          fontFamily: 'uthmanic2',
+                          fontSize: 22,
+                          height: 1.2,
+                          color: Get.theme.colorScheme.inversePrimary,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
-            );
-          },
-        ),
+                ],
+              );
+            },
+          ),
       ],
     );
   }
@@ -471,61 +476,63 @@ class AyahMenuHelper {
               pageNumber: pageIndex,
               singleAyahMode: false,
             ),
-            const Gap(15),
+            if (QuranCtrl.instance.isHafs) const Gap(15),
             // Mutashabihat button - shows similar verses
-            Builder(
-              builder: (context) {
-                final count = MutashabihatController.instance
-                    .getPhrasesCountForVerse(
-                      surah.surahNumber,
-                      ayah.ayahNumber,
-                    );
-                return Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    CustomButton(
-                      key: MushafTourKeys.mutashabihat,
-                      height: 40,
-                      width: 35,
-                      iconSize: 35,
-                      isCustomSvgColor: true,
-                      svgPath: SvgPath.svgQuranMutashabihat,
-                      svgColor: Get.theme.canvasColor,
-                      onPressed: () {
-                        if (count > 0) {
-                          MutashabihatBottomSheet.show(
-                            context: context,
-                            surahNumber: surah.surahNumber,
-                            ayahNumber: ayah.ayahNumber,
-                          );
-                        } else {
-                          MutashabihatBrowseSheet.show(context);
-                        }
-                      },
-                    ),
-                    if (count > 0)
-                      PositionedDirectional(
-                        top: -4,
-                        end: -4,
-                        child: Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(
-                            color: Get.theme.colorScheme.surface,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Text(
-                            '$count'.convertNumbersToCurrentLang(),
-                            style: AppTextStyles.titleSmall().copyWith(
-                              fontSize: 12,
-                              color: Get.theme.colorScheme.primaryContainer,
+            // مواضعها محسوبة بكلمات حفص وعدّه.
+            if (QuranCtrl.instance.isHafs)
+              Builder(
+                builder: (context) {
+                  final count = MutashabihatController.instance
+                      .getPhrasesCountForVerse(
+                        surah.surahNumber,
+                        ayah.ayahNumber,
+                      );
+                  return Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      CustomButton(
+                        key: MushafTourKeys.mutashabihat,
+                        height: 40,
+                        width: 35,
+                        iconSize: 35,
+                        isCustomSvgColor: true,
+                        svgPath: SvgPath.svgQuranMutashabihat,
+                        svgColor: Get.theme.canvasColor,
+                        onPressed: () {
+                          if (count > 0) {
+                            MutashabihatBottomSheet.show(
+                              context: context,
+                              surahNumber: surah.surahNumber,
+                              ayahNumber: ayah.ayahNumber,
+                            );
+                          } else {
+                            MutashabihatBrowseSheet.show(context);
+                          }
+                        },
+                      ),
+                      if (count > 0)
+                        PositionedDirectional(
+                          top: -4,
+                          end: -4,
+                          child: Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: Get.theme.colorScheme.surface,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Text(
+                              '$count'.convertNumbersToCurrentLang(),
+                              style: AppTextStyles.titleSmall().copyWith(
+                                fontSize: 12,
+                                color: Get.theme.colorScheme.primaryContainer,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
-                );
-              },
-            ),
+                    ],
+                  );
+                },
+              ),
           ],
         ),
       ),

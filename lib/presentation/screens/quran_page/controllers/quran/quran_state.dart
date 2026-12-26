@@ -2,9 +2,10 @@ part of '../../quran.dart';
 
 class QuranState {
   /// -------- [Variables] ----------
-  List<SurahModel> surahs = [];
-  List<List<AyahModel>> pages = [];
-  List<AyahModel> allAyahs = [];
+  // تُقرأ من المكتبة عند كل استعمال: تبديل الرواية يستبدل هذه القوائم.
+  List<SurahModel> get surahs => QuranLibrary.quranCtrl.surahs;
+  List<List<AyahModel>> get pages => QuranLibrary.quranCtrl.state.pages;
+  List<AyahModel> get allAyahs => QuranLibrary.quranCtrl.state.allAyahs;
 
   /// Page Controller
   // PageController quranPageController = PageController();

@@ -13,7 +13,19 @@ abstract final class DownloadGroups {
   static const String narrators = 'narrators';
   static const String tasmee = 'tasmee';
 
-  static const List<String> all = [books, aiSearch, narrators, tasmee];
+  static const String surahAudio = 'surah_audio';
+
+  /// آيات سورة قد تبلغ 286 ملفًا، فلا إشعار لكل منها.
+  static const String ayahAudio = 'ayah_audio';
+
+  /// المجموعات التي لها إشعارات.
+  static const List<String> all = [
+    books,
+    aiSearch,
+    narrators,
+    tasmee,
+    surahAudio,
+  ];
 }
 
 /// نقطة الربط بين التطبيق وخدمة التحميل في الخلفية من `network_kit`.
@@ -55,7 +67,8 @@ abstract final class AppDownloads {
     final service = AppDownloads.service;
     cancelToken?.whenCancel.then((_) => service.cancel(request.id));
 
-    await prepare();
+    // إذن الإشعارات لا يُطلب لتحميل لا إشعار له.
+    if (DownloadGroups.all.contains(request.group)) await prepare();
     final result = await service.download(
       request,
       onUpdate: (state) => onProgress?.call(state.progress),

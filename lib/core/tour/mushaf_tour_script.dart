@@ -64,6 +64,16 @@ const Set<MushafTourStop> _ayahMenuStops = {
   MushafTourStop.mutashabihat,
 };
 
+/// محطات أدوات مبنية على كلمات حفص (صوت الكلمة ومعلوماتها والمتشابهات)،
+/// فلا تظهر أهدافها في الروايات الأخرى.
+const Set<MushafTourStop> _hafsOnlyStops = {
+  MushafTourStop.playWord,
+  MushafTourStop.playAyahWords,
+  MushafTourStop.searchWord,
+  MushafTourStop.wordInfo,
+  MushafTourStop.mutashabihat,
+};
+
 /// ما تحتاجه المحطة من أشرطة التحكم.
 enum MushafTourControls {
   /// كما تركها المستخدم.
@@ -233,7 +243,11 @@ class MushafTourScript {
     required this.swipeDemo,
     required this.pageKey,
     required this.controlsBarKey,
+    this.isHafs = true,
   });
+
+  /// هل المصحف المعروض برواية حفص؟ محطات [_hafsOnlyStops] غائبة في غيرها.
+  final bool isHafs;
 
   final SpotlightTourController tour;
   final MushafTourHooks hooks;
@@ -246,9 +260,12 @@ class MushafTourScript {
   /// مفتاح الشريط العلوي.
   final Key controlsBarKey;
 
-  late final List<TourStep> steps = [
-    for (final stop in MushafTourStop.values) _build(stop),
+  late final List<MushafTourStop> stops = [
+    for (final stop in MushafTourStop.values)
+      if (isHafs || !_hafsOnlyStops.contains(stop)) stop,
   ];
+
+  late final List<TourStep> steps = [for (final stop in stops) _build(stop)];
 
   /// الجولة تنتظر ضغطة مطوّلة من المستخدم (خطوة [MushafTourStop.ayahLongPress]).
   bool _awaitingAyahLongPress = false;
@@ -342,7 +359,7 @@ class MushafTourScript {
       _nextFrame(onAyahMenuClosed);
       return;
     }
-    tour.start(initialIndex: MushafTourStop.ayahLongPress.index);
+    tour.start(initialIndex: stops.indexOf(MushafTourStop.ayahLongPress));
   }
 
   /// انتهت الجولة (إتماماً أو تخطياً أو مغادرة الشاشة): لا يبقى منها شيء.
@@ -355,8 +372,8 @@ class MushafTourScript {
   /// محطة الخطوة [index] إن كانت الجولة الجارية هي هذا السيناريو.
   MushafTourStop? _stopAt(int index) {
     if (!identical(tour.steps, steps)) return null;
-    if (index < 0 || index >= MushafTourStop.values.length) return null;
-    return MushafTourStop.values[index];
+    if (index < 0 || index >= stops.length) return null;
+    return stops[index];
   }
 
   void _syncControls(MushafTourStop stop) {

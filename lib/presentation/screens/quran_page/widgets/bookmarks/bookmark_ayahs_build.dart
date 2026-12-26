@@ -17,9 +17,12 @@ class BookmarkAyahsBuild extends StatelessWidget {
                 itemCount: bookmarkCtrl.bookmarkTextList.length,
                 itemBuilder: (BuildContext context, int index) {
                   final bookmark = bookmarkCtrl.bookmarkTextList[index];
-                  final ayah = sl<QuranController>().state.allAyahs.firstWhere(
-                    (a) => a.ayahUQNumber == bookmark.ayahUQNumber,
+                  // الإشارة بعدّ حفص، والرقم والصفحة للرواية المعروضة.
+                  final ayah = QuranCtrl.instance.getAyahByHafsUq(
+                    bookmark.ayahUQNumber,
                   );
+                  final ayahNumber = ayah?.ayahNumber ?? bookmark.ayahNumber;
+                  final pageNumber = ayah?.page ?? bookmark.pageNumber;
                   return AnimationConfiguration.staggeredList(
                     position: index,
                     duration: const Duration(milliseconds: 450),
@@ -48,9 +51,8 @@ class BookmarkAyahsBuild extends StatelessWidget {
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: InkWell(
-                              onTap: () => quranCtrl.changeSurahListOnTap(
-                                bookmark.pageNumber,
-                              ),
+                              onTap: () =>
+                                  quranCtrl.changeSurahListOnTap(pageNumber),
                               child: Column(
                                 children: [
                                   Row(
@@ -71,7 +73,7 @@ class BookmarkAyahsBuild extends StatelessWidget {
                                               bottom: 4.0,
                                             ),
                                             child: Text(
-                                              '${bookmark.ayahNumber}'
+                                              '$ayahNumber'
                                                   .convertNumbersToCurrentLang(),
                                               style: AppTextStyles.titleMedium(
                                                 color:
@@ -91,14 +93,13 @@ class BookmarkAyahsBuild extends StatelessWidget {
                                           children: [
                                             Directionality(
                                               textDirection: TextDirection.rtl,
-                                              child: Text(
-                                                '${ayah.text}',
+                                              child: AyahText(
+                                                ayahs: [?ayah],
                                                 style: TextStyle(
                                                   color: Theme.of(
                                                     context,
                                                   ).hintColor,
                                                   fontSize: 18,
-                                                  fontFamily: 'uthmanic2',
                                                   fontWeight: FontWeight.w500,
                                                   height: 1.8,
                                                 ),
@@ -167,7 +168,7 @@ class BookmarkAyahsBuild extends StatelessWidget {
                                                       ),
                                                       const Gap(4),
                                                       Text(
-                                                        '${bookmark.pageNumber}'
+                                                        '$pageNumber'
                                                             .convertNumbersToCurrentLang(),
                                                         style:
                                                             AppTextStyles.titleSmall(),

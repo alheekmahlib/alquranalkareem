@@ -11,14 +11,6 @@ class TextBuild extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bookmarkTextList = BookmarksController.instance.bookmarkTextList;
-    bool isAyahBookmarked(AyahModel ayah) =>
-        BookmarksController.instance.hasBookmark(
-              ayah.surahNumber!,
-              ayah.ayahUQNumber,
-            ) ==
-            true
-        ? true
-        : false;
     return Center(
       child: GetBuilder<QuranController>(
         id: 'clearSelection',
@@ -45,7 +37,7 @@ class TextBuild extends StatelessWidget {
             ayahSelectedBackgroundColor: Get.theme.highlightColor,
             bookmarksColor: const Color(0xffCD9974).withValues(alpha: .4),
             appIconPathForPlayAudioInBackground: 'assets/quran_logo.png',
-            isAyahBookmarked: (ayah) => isAyahBookmarked(ayah),
+            isAyahBookmarked: bookmarkCtrl.hasBookmark,
             onSurahBannerPress: (surah) =>
                 surahInfoBottomSheet(context, surah.number - 1),
             topBottomQuranStyle:

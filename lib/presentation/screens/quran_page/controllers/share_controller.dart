@@ -204,7 +204,7 @@ class ShareController extends GetxController {
 
       Get.back();
       final text = ayahs.map((a) => a.text).join(' ');
-      final lastUQ = ayahs.last.ayahUQNumber;
+      final lastUQ = ayahs.last.hafsFirstUQ;
       final params = ShareParams(
         files: [XFile(shareFile.path, mimeType: 'audio/mpeg')],
         text:

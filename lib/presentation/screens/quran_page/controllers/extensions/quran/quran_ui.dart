@@ -7,14 +7,16 @@ String buildTafsirShareText({
   required String surahName,
   required String tafsirName,
   required String tafsirBody,
+  bool isHafs = true,
 }) {
-  return '﴿${ayah.ayaTextEmlaey}﴾ '
+  // النص الإملائي بلفظ حفص، فغيره يُكتب برسم روايته.
+  return '﴿${isHafs ? ayah.ayaTextEmlaey : ayah.text}﴾ '
       '[$surahName-'
       '${ayah.ayahNumber}]\n\n'
       '$tafsirName\n'
       '$tafsirBody\n\n'
       '${'appName'.tr}\n'
-      '${ApiConstants.quranShareUrl}${ayah.page}&ayah=${ayah.ayahUQNumber}';
+      '${ApiConstants.quranShareUrl}${ayah.page}&ayah=${ayah.hafsFirstUQ}';
 }
 
 extension QuranUi on QuranController {
@@ -231,25 +233,20 @@ extension QuranUi on QuranController {
   }
 
   /// نص التفسير أو الترجمة المعروض حاليًا للآية من TafsirCtrl — نص خام
-  String _tafsirBodyFor(int ayahUQNumber) {
+  String _tafsirBodyFor(AyahModel ayah) {
     final tafsirCtrl = TafsirCtrl.instance;
     if (tafsirCtrl.selectedTafsir.isTafsir) {
-      return tafsirCtrl.tafseerList
-          .firstWhere(
-            (element) => element.id == ayahUQNumber,
-            orElse: () => const TafsirTableData(
-              id: 0,
-              tafsirText: '',
-              ayahNum: 0,
-              pageNum: 0,
-              surahNum: 0,
+      return tafsirCtrl
+          .tafsirOf(
+            ayah,
+            (hafsUq) => tafsirCtrl.tafseerList.firstWhereOrNull(
+              (element) => element.id == hafsUq,
             ),
           )
           .tafsirText;
     }
-    final ayah = QuranCtrl.instance.getAyahByUq(ayahUQNumber);
     return tafsirCtrl
-            .getTranslationForAyahModel(ayah, ayahUQNumber)
+            .getTranslationForAyahModel(ayah, ayah.ayahUQNumber)
             ?.cleanText ??
         '';
   }
@@ -264,7 +261,8 @@ extension QuranUi on QuranController {
       ayah: ayah,
       surahName: _surahNameFor(ayah),
       tafsirName: TafsirCtrl.instance.selectedTafsir.name,
-      tafsirBody: _tafsirBodyFor(ayahUQNumber),
+      tafsirBody: _tafsirBodyFor(ayah),
+      isHafs: QuranCtrl.instance.isHafs,
     );
   }
 

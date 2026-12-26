@@ -6,6 +6,68 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:quran_library/quran_library.dart';
 
+/// مسار ملف الآية في رابط القارئ وفي مجلد `quran_library` على الجهاز.
+String ayahAudioFileName(
+  ReaderInfo reader, {
+  required int surahNumber,
+  required int ayahNumber,
+  required int ayahUQNumber,
+}) {
+  final file = reader.url == ReadersConstants.ayahs1stSource
+      ? '$ayahUQNumber'
+      : '${'$surahNumber'.padLeft(3, '0')}${'$ayahNumber'.padLeft(3, '0')}';
+  return '${reader.readerNamePath}/$file.mp3';
+}
+
+/// ينزّل ملف آية إلى [path]. يظهر الملف بعد اكتماله فقط.
+///
+/// قد يكون [url] مقطعًا من ملف سورة، على الصورة `…/002.mp3#bytes=10-20/30`
+/// (أول بايت، والبايت الذي بعد آخره، وحجم الملف كله)، كما في قرّاء الروايات
+/// الذين لهم ملفات سور فقط: يُطلب المقطع وحده.
+///
+/// يرمي [DioException] عند فشل الاتصال أو الإلغاء، و[FormatException] إن تغيّر
+/// الملف على الخادم: مواضع الآيات فيه لا تصلح لغيره.
+Future<void> downloadAyahAudio(
+  Dio dio,
+  String url,
+  String path, {
+  CancelToken? cancelToken,
+  ProgressCallback? onReceiveProgress,
+}) async {
+  final partFile = File('$path.part');
+  await partFile.parent.create(recursive: true);
+  final piece = RegExp(r'^(.+)#bytes=(\d+)-(\d+)/(\d+)$').firstMatch(url);
+  if (piece == null) {
+    await dio.download(
+      url,
+      partFile.path,
+      cancelToken: cancelToken,
+      onReceiveProgress: onReceiveProgress,
+    );
+  } else {
+    final start = int.parse(piece[2]!);
+    final end = int.parse(piece[3]!);
+    final response = await dio.get<List<int>>(
+      piece[1]!,
+      cancelToken: cancelToken,
+      onReceiveProgress: onReceiveProgress,
+      options: Options(
+        responseType: ResponseType.bytes,
+        headers: {'Range': 'bytes=$start-${end - 1}'},
+        validateStatus: (status) => status == 206,
+      ),
+    );
+    final bytes = response.data!;
+    final range = response.headers.value('content-range');
+    if (bytes.length != end - start ||
+        (range != null && !range.endsWith('/${piece[4]}'))) {
+      throw FormatException('unexpected audio file: $url ($range)');
+    }
+    await partFile.writeAsBytes(bytes);
+  }
+  await partFile.rename(path);
+}
+
 /// خدمة تحميل صوت الآية لأغراض المشاركة.
 ///
 /// تستخدم نفس بنية المجلدات التي تستخدمها مكتبة quran_library
@@ -29,26 +91,19 @@ class AyahAudioShareService extends GetxController {
     required int ayahUQNumber,
   }) async {
     final dir = await getApplicationDocumentsDirectory();
-    final readerInfo = _currentReader;
-    final localPath = _buildLocalPath(
-      dir,
-      surahNumber,
-      ayahNumber,
-      ayahUQNumber,
-      readerInfo,
+    final reader = _currentReader;
+    final fileName = ayahAudioFileName(
+      reader,
+      surahNumber: surahNumber,
+      ayahNumber: ayahNumber,
+      ayahUQNumber: ayahUQNumber,
     );
+    final localPath = p.join(dir.path, fileName);
 
     final file = File(localPath);
     if (await file.exists()) return file;
 
-    final url = _buildAyahUrl(
-      surahNumber,
-      ayahNumber,
-      ayahUQNumber,
-      readerInfo,
-    );
-
-    return _downloadAyahAudio(url, localPath);
+    return _downloadAyahAudio(reader.ayahUrl(fileName), localPath);
   }
 
   /// يحمّل ملفات صوت لعدة آيات ويدمجها في ملف MP3 واحد.
@@ -92,8 +147,9 @@ class AyahAudioShareService extends GetxController {
           mergedBytes.addAll(bytes);
         }
 
-        downloadProgress.value =
-            (((i + 1) / ayahs.length) * 100).toInt().toString();
+        downloadProgress.value = (((i + 1) / ayahs.length) * 100)
+            .toInt()
+            .toString();
       }
 
       // كتابة الملف المدمج في مجلد مؤقت
@@ -123,7 +179,8 @@ class AyahAudioShareService extends GetxController {
     // التحقق من بداية وسم ID3
     if (bytes[0] == 0x49 && bytes[1] == 0x44 && bytes[2] == 0x33) {
       // حجم الوسم (synchsafe integer)
-      final size = (bytes[6] << 21) | (bytes[7] << 14) | (bytes[8] << 7) | bytes[9];
+      final size =
+          (bytes[6] << 21) | (bytes[7] << 14) | (bytes[8] << 7) | bytes[9];
       final headerSize = 10 + size;
       if (headerSize < bytes.length) {
         return bytes.sublist(headerSize);
@@ -150,44 +207,14 @@ class AyahAudioShareService extends GetxController {
     return ReadersConstants.activeAyahReaders[index];
   }
 
-  String _buildAyahUrl(
-    int surahNumber,
-    int ayahNumber,
-    int ayahUQNumber,
-    ReaderInfo reader,
-  ) {
-    if (reader.url == ReadersConstants.ayahs1stSource) {
-      return '${reader.url}${reader.readerNamePath}/$ayahUQNumber.mp3';
-    }
-    final surah = surahNumber.toString().padLeft(3, '0');
-    final ayah = ayahNumber.toString().padLeft(3, '0');
-    return '${reader.url}${reader.readerNamePath}/$surah$ayah.mp3';
-  }
-
-  String _buildLocalPath(
-    Directory dir,
-    int surahNumber,
-    int ayahNumber,
-    int ayahUQNumber,
-    ReaderInfo reader,
-  ) {
-    final fileName = reader.url == ReadersConstants.ayahs1stSource
-        ? '$ayahUQNumber.mp3'
-        : '${surahNumber.toString().padLeft(3, '0')}'
-              '${ayahNumber.toString().padLeft(3, '0')}.mp3';
-    return p.join(dir.path, reader.readerNamePath, fileName);
-  }
-
   Future<File?> _downloadAyahAudio(String url, String localPath) async {
     _cancelToken = CancelToken();
     isDownloading.value = true;
     downloadProgress.value = '0';
 
     try {
-      final file = File(localPath);
-      await file.parent.create(recursive: true);
-
-      await _dio.download(
+      await downloadAyahAudio(
+        _dio,
         url,
         localPath,
         cancelToken: _cancelToken,
@@ -202,7 +229,11 @@ class AyahAudioShareService extends GetxController {
 
       isDownloading.value = false;
       downloadProgress.value = '0';
-      return file;
+      return File(localPath);
+    } on FormatException {
+      isDownloading.value = false;
+      downloadProgress.value = '0';
+      return null;
     } on DioException catch (e) {
       isDownloading.value = false;
       downloadProgress.value = '0';
