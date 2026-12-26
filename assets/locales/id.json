@@ -1455,7 +1455,7 @@
     "type": "text",
     "placeholders": {}
   },
-  "What'sNewDetails18": "۞ Menambahkan gaya antarmuka «Sederhana»: desain lebih tenang tanpa garis samping dan ornamen. Pilih di Pengaturan → Gaya antarmuka; gaya Klasik tetap tersedia.\n۞ Peningkatan kalender Hijriah dalam mode lanskap.",
+  "What'sNewDetails18": "۞ Menambahkan gaya antarmuka «Sederhana»: desain lebih tenang tanpa garis samping dan ornamen. Pilih di Pengaturan → Gaya antarmuka; gaya Klasik tetap tersedia.\n۞ Peningkatan kalender Hijriah dalam mode lanskap.\n۞ Menambahkan riwayat Warsy, Qalun, Syu'bah, dan Ad-Duri, masing-masing dengan font, qari, dan warna tersendiri.\n۞ Pilihan pemutaran ayat surah: «Unduh dahulu», «Putar dan simpan», atau «Putar saja».\n۞ Unduhan ayat lebih cepat, dan unduhan surah berlanjut di latar belakang.",
   "@What'sNewDetails18": {
     "type": "text",
     "placeholders": {}
