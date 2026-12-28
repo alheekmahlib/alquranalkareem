@@ -3,7 +3,7 @@ description: Al-Quran Al-Kareem - Al-Heekmah Library.
 
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
-version: 5.7.0+139
+version: 5.7.0+140
 
 environment:
   sdk: '>=3.12.2 <4.0.0'
@@ -94,8 +94,8 @@ dependencies:
   path_provider: ^2.1.6
   pretty_qr_code: ^3.6.0
   qr_flutter: ^4.1.0
-  quran_library: #^5.0.1
-    path: ../quran_library
+  quran_library: ^6.0.0
+    # path: ../quran_library
   spotlight_tour:
     path: ../spotlight_tour
     # git:

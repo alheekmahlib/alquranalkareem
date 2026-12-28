@@ -50,6 +50,7 @@ docs/
 /build/
 post.md
 CLAUDE.md
+AGENTS.md
 
 # Symbolication related
 app.*.symbols

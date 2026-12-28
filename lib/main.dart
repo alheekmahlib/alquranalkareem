@@ -79,6 +79,8 @@ Future<void> initializeApp() async {
   await QuranLibrary.init(
     numberConverter: (text, {languageCode}) =>
         text.convertNumbersToCurrentLang(),
+    // شعار إشعار الصوت من أي شاشة، ومنها شاشة السور قبل فتح المصحف.
+    appIconPathForPlayAudioInBackground: 'assets/quran_logo.png',
   );
   QuranLibrary.initWordAudio();
   NotifyHelper.initAwesomeNotifications();

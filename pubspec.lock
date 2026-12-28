@@ -1574,10 +1574,11 @@ packages:
   quran_library:
     dependency: "direct main"
     description:
-      path: "../quran_library"
-      relative: true
-    source: path
-    version: "5.3.1+1"
+      name: quran_library
+      sha256: "59508a6e53cb2bf9062fb9b835d576d36eba6d19f6cb183214d81b8d1d53dc1d"
+      url: "https://pub.dev"
+    source: hosted
+    version: "6.0.0"
   read_more_less:
     dependency: "direct main"
     description:
@@ -1614,10 +1615,10 @@ packages:
     dependency: transitive
     description:
       name: record_darwin
-      sha256: "6ff6477febaa928ae3a294014f1254c766aaf6bb8f288f02cbe7cda1b9e9be87"
+      sha256: "0ca6a91c80f0f676d8d5155b7870f7d6605b8be3b5ce3337ee8937ab03cf6393"
       url: "https://pub.dev"
     source: hosted
-    version: "2.0.0"
+    version: "2.0.1"
   record_linux:
     dependency: transitive
     description:
@@ -1646,10 +1647,10 @@ packages:
     dependency: transitive
     description:
       name: record_web
-      sha256: "15852c45e3ac621090d919373faa5400ddffaf28403525359041132526a02b1d"
+      sha256: "947a4f190d4e874ba66bbcdf41c55e7fbddc1192b84020e0fb7d8c1519b7c762"
       url: "https://pub.dev"
     source: hosted
-    version: "2.2.0"
+    version: "2.2.1"
   record_windows:
     dependency: transitive
     description:

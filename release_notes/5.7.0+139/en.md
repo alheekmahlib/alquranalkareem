@@ -1,6 +1,6 @@
 This update includes:
 
-۞ Added the «Simplified» interface style: a calmer design without the side lines and ornaments. Choose it from Settings → Interface style; the Classic style is still available.
+۞ Added the «Simplified» interface style: a calmer design without side lines and ornaments, bottom sheets included. Choose it in Settings → Interface style, or keep Classic.
 ۞ Improved the Hijri calendar in landscape mode.
 ۞ Added the riwayat of Warsh, Qalun, Shubah and Al-Duri, each with its own font, reciters and color.
 ۞ Ayah playback options: «Download first», «Play and save» or «Play only».

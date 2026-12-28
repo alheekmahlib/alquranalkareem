@@ -306,6 +306,7 @@ class ContainerButton extends StatelessWidget {
                       height: 8,
                       width: width ?? null,
                       child: LinearProgressIndicator(
+                        year2023: false,
                         minHeight: 8,
                         backgroundColor:
                             progressBackgroundColor ??

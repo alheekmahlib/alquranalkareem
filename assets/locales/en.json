@@ -1454,7 +1454,7 @@
     "type": "text",
     "placeholders": {}
   },
-  "What'sNewDetails18": "۞ Added the «Simplified» interface style: a calmer design without the side lines and ornaments. Choose it from Settings → Interface style; the Classic style is still available.\n۞ Improved the Hijri calendar in landscape mode.\n۞ Added the riwayat of Warsh, Qalun, Shubah and Al-Duri, each with its own font, reciters and color.\n۞ Ayah playback options: «Download first», «Play and save» or «Play only».\n۞ Faster ayah downloads; surah downloads continue in the background.",
+  "What'sNewDetails18": "۞ Added the «Simplified» interface style: a calmer design without side lines and ornaments, bottom sheets included. Choose it in Settings → Interface style, or keep Classic.\n۞ Improved the Hijri calendar in landscape mode.\n۞ Added the riwayat of Warsh, Qalun, Shubah and Al-Duri, each with its own font, reciters and color.\n۞ Ayah playback options: «Download first», «Play and save» or «Play only».\n۞ Faster ayah downloads; surah downloads continue in the background.",
   "@What'sNewDetails18": {
     "type": "text",
     "placeholders": {}
