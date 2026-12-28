@@ -1,12 +1,12 @@
 import 'package:alquranalkareem/core/utils/constants/extensions/bottom_sheet_extension.dart';
+import 'package:family_bottom_sheet/family_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gap/gap.dart';
 import 'package:get/get.dart';
 
-/// family_bottom_sheet ينفّذ الـ builder أثناء initState، فأي قراءة
-/// MediaQuery/Theme مباشرة داخل الـ builder ترمي استثناء dependOnInheritedWidget.
-/// هذه الاختبارات تضمن أن customBottomSheet تؤجّل هذه القراءات (عبر Builder).
+/// تكامل customBottomSheet وcustomPushToPage مع family_bottom_sheet:
+/// الفتح والإغلاق، وحصر المحتوى، وسلوك الكيبورد.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -151,6 +151,60 @@ void main() {
       expect(find.text('item-29'), findsOneWidget);
     },
   );
+
+  testWidgets('customPushToPage ترتفع فوق الكيبورد مرة واحدة وتعود للأولى', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1206.0, 2622.0);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.reset);
+
+    Get.testMode = true;
+    late BuildContext pageContext;
+    await tester.pumpWidget(
+      GetMaterialApp(
+        home: Scaffold(
+          body: ElevatedButton(
+            key: const Key('open-push'),
+            onPressed: () => BottomSheetExtension(null).customBottomSheet(
+              Builder(
+                builder: (context) {
+                  pageContext = context;
+                  return const Text('first-page');
+                },
+              ),
+            ),
+            child: const Text('open5'),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byKey(const Key('open-push')));
+    await tester.pumpAndSettle();
+    BottomSheetExtension(null).customPushToPage(
+      pageContext,
+      const SizedBox(height: 100, child: Text('second-page')),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    final page = find.ancestor(
+      of: find.text('second-page'),
+      matching: find.byType(SizedBox),
+    );
+    final before = tester.getBottomLeft(page.first).dy;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 678.0);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    // 678 بكسل فيزيائي = 226 منطقيًا.
+    expect(before - tester.getBottomLeft(page.first).dy, closeTo(226, 1));
+
+    FamilyModalSheet.of(tester.element(find.text('second-page'))).popPage();
+    await tester.pumpAndSettle();
+    expect(find.text('second-page'), findsNothing);
+    expect(find.text('first-page'), findsOneWidget);
+  });
 
   testWidgets('محتوى قصير بدون كيبورد يظل منكمشًا على حجمه', (tester) async {
     Get.testMode = true;

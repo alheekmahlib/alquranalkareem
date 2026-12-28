@@ -4,6 +4,7 @@
 
 list(APPEND FLUTTER_PLUGIN_LIST
   awesome_notifications
+  awesome_notifications_schedules
   camera_desktop
   connectivity_plus
   file_selector_windows

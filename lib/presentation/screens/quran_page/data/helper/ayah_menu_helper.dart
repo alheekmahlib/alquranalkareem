@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:family_bottom_sheet/family_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gap/gap.dart';
@@ -32,7 +33,7 @@ class AyahMenuHelper {
   static final ScrollController _ayahScrollController = ScrollController();
 
   /// هل صفحة الخيارات ظاهرة الآن؟ تقرأها جولة المصحف (MushafTourScript) لتعرف
-  /// أن تشرح داخلها. يُضبط عند الفتح، ويسقط حين يُفكّ محتوى الورقة (_SheetTracker)
+  /// أن تشرح داخلها. يُضبط عند الفتح، ويسقط حين يُفكّ محتوى الورقة (AyahSheetTracker)
   /// كيفما أُغلقت: سحباً، أو زر رجوع، أو إزالة المسار.
   static bool get isOpen => _isOpen;
   static bool _isOpen = false;
@@ -40,11 +41,11 @@ class AyahMenuHelper {
   /// آخر ما فُتحت له الورقة: يُعاد الفتح به إن طلبت الجولة ذلك راجعة.
   static ({SurahModel surah, AyahModel ayah, int pageIndex})? _lastOpened;
 
-  /// سياق داخل الورقة (نسخة قياسها أو نسختها الظاهرة) لتُغلق من داخله.
+  /// سياق داخل الورقة لتُغلق من داخله.
   static BuildContext? _sheetContext;
 
-  /// family_bottom_sheet تركّب صفحة الورقة مرتين، فيوجد من المتتبع حالتان.
-  static final Set<_SheetTrackerState> _trackers = {};
+  /// متتبعات الصفحات الظاهرة الآن.
+  static final Set<_AyahSheetTrackerState> _trackers = {};
 
   static AppTour? get _tour =>
       Get.isRegistered<AppTour>() ? AppTour.instance : null;
@@ -112,7 +113,7 @@ class AyahMenuHelper {
         ),
         const SizedBox.shrink(),
       ),
-      _SheetTracker(
+      AyahSheetTracker(
         child: Column(
           children: [
             Padding(
@@ -435,8 +436,7 @@ class AyahMenuHelper {
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // مفاتيح الجولة (MushafTourKeys) عادية لا GlobalKey: هذا المحتوى
-            // مركّب مرتين داخل الورقة (نسخة قياس ونسخة ظاهرة).
+            // مفاتيح الجولة (MushafTourKeys) عادية لا GlobalKey.
             TafsirButton(
               key: MushafTourKeys.tafsir,
               ayah: ayah,
@@ -552,10 +552,9 @@ class AyahMenuHelper {
 
   /// يحرّك شريط كلمات الآية إلى الكلمة الجاري تشغيلها.
   ///
-  /// family_bottom_sheet تركّب صفحة الورقة مرتين (نسخة Offstage لقياس
-  /// الارتفاع ونسخة ظاهرة)، فقد يكون الـ [controller] مرتبطًا بعدة مواضع
-  /// في آنٍ واحد؛ لذا نحرّك كل المواضع بدل قراءة .position التي تفترض
-  /// موضعًا واحدًا وترمي AssertionError.
+  /// قد يرتبط الـ [controller] بأكثر من موضع (ورقة تُغلق وأخرى تُفتح)؛ لذا
+  /// نحرّك كل المواضع بدل قراءة .position التي تفترض موضعًا واحدًا وترمي
+  /// AssertionError.
   @visibleForTesting
   static void scrollToWord(
     ScrollController controller, {
@@ -580,31 +579,43 @@ class AyahMenuHelper {
 /// صادقاً كيفما أُغلقت الورقة أو أُزيحت صفحتها: الاعتماد على وعد إغلاق
 /// الطريق لا يكفي، فقد لا يكتمل حين يُزال المسار كله (Get.offAll).
 ///
-/// family_bottom_sheet تركّب المحتوى مرتين (نسخة قياس ونسخة ظاهرة)، فيوجد
-/// من هذا الودجت حالتان؛ تبقى الورقة قائمة ما بقيت إحداهما.
-class _SheetTracker extends StatefulWidget {
-  const _SheetTracker({required this.child});
+/// family_bottom_sheet تُبقي الصفحة مركّبة حين تُدفع فوقها صفحة أخرى (التفسير،
+/// المشاركة) وتوقف TickerMode لها؛ فالصفحة المغطاة تُعدّ غير مفتوحة حتى تعود.
+@visibleForTesting
+class AyahSheetTracker extends StatefulWidget {
+  const AyahSheetTracker({super.key, required this.child});
 
   final Widget child;
 
   @override
-  State<_SheetTracker> createState() => _SheetTrackerState();
+  State<AyahSheetTracker> createState() => _AyahSheetTrackerState();
 }
 
-class _SheetTrackerState extends State<_SheetTracker> {
+class _AyahSheetTrackerState extends State<AyahSheetTracker> {
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // شرط canPopPage يستثني مسارًا معتمًا فوق الورقة كلها: ما زالت مفتوحة تحته.
+    final isCovered =
+        !TickerMode.valuesOf(context).enabled &&
+        (FamilyModalSheet.maybeOf(context)?.canPopPage ?? false);
+    isCovered ? _untrack() : _track();
+  }
+
+  void _track() {
     AyahMenuHelper._trackers.add(this);
-    // قد تعود صفحة الخيارات بعد صفحة داخل الورقة نفسها (التفسير، المشاركة).
     AyahMenuHelper._isOpen = true;
     AyahMenuHelper._sheetContext = context;
   }
 
+  void _untrack() {
+    if (!AyahMenuHelper._trackers.remove(this)) return;
+    if (AyahMenuHelper._trackers.isEmpty) AyahMenuHelper._onSheetGone();
+  }
+
   @override
   void dispose() {
-    AyahMenuHelper._trackers.remove(this);
-    if (AyahMenuHelper._trackers.isEmpty) AyahMenuHelper._onSheetGone();
+    _untrack();
     super.dispose();
   }
 

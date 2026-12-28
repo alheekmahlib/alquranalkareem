@@ -1,13 +1,13 @@
 import 'package:alquranalkareem/core/utils/constants/extensions/bottom_sheet_extension.dart';
 import 'package:alquranalkareem/presentation/screens/quran_page/data/helper/ayah_menu_helper.dart';
+import 'package:family_bottom_sheet/family_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
-/// family_bottom_sheet تركّب صفحة الورقة مرتين (نسخة Offstage لقياس الارتفاع
-/// ونسخة ظاهرة)، فيرتبط أي ScrollController مُمرَّر للصفحة بأكثر من موضع.
-/// هذه الاختبارات تثبت ذلك وتضمن أن التحريك التلقائي لكلمات الآية آمن مع
-/// تعدد المواضع بدل قراءة .position التي تفترض موضعًا واحدًا.
+/// family_bottom_sheet 0.x كانت تركّب صفحة الورقة مرتين فيرتبط الـ controller
+/// بموضعين؛ منذ 1.0 تُركَّب مرة واحدة. هذه الاختبارات تثبت ذلك وتضمن أن
+/// التحريك التلقائي لكلمات الآية يعمل داخل الورقة.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -42,23 +42,23 @@ void main() {
     );
   }
 
-  testWidgets('صفحة الورقة تُركَّب مرتين فيرتبط الـ controller بموضعين', (
-    tester,
-  ) async {
-    final controller = ScrollController();
-    await openSheetWithWordsRow(tester, controller);
+  testWidgets(
+    'صفحة الورقة تُركَّب مرة واحدة فيرتبط الـ controller بموضع واحد',
+    (tester) async {
+      final controller = ScrollController();
+      await openSheetWithWordsRow(tester, controller);
 
-    await tester.tap(find.byKey(const Key('open-sheet')));
-    await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('open-sheet')));
+      await tester.pumpAndSettle();
 
-    // جذر الخلل: نسخة Offstage للقياس + نسخة ظاهرة = موضعان على controller واحد.
-    expect(controller.positions.length, 2);
-    expect(controller.hasClients, isTrue);
+      expect(controller.positions.length, 1);
+      expect(controller.hasClients, isTrue);
 
-    Get.back<void>();
-    await tester.pumpAndSettle();
-    controller.dispose();
-  });
+      Get.back<void>();
+      await tester.pumpAndSettle();
+      controller.dispose();
+    },
+  );
 
   testWidgets('scrollToWord يحرّك كل المواضع دون AssertionError', (
     tester,
@@ -89,5 +89,42 @@ void main() {
     Get.back<void>();
     await tester.pumpAndSettle();
     controller.dispose();
+  });
+
+  testWidgets('isOpen يسقط حين تغطي صفحةٌ ورقةَ الآية ويعود بعودتها', (
+    tester,
+  ) async {
+    Get.testMode = true;
+    late BuildContext pageContext;
+    await tester.pumpWidget(
+      const GetMaterialApp(home: Scaffold(body: SizedBox.shrink())),
+    );
+    BottomSheetExtension(null).customBottomSheet(
+      AyahSheetTracker(
+        child: Builder(
+          builder: (context) {
+            pageContext = context;
+            return const Text('options');
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(AyahMenuHelper.isOpen, isTrue);
+
+    BottomSheetExtension(
+      null,
+    ).customPushToPage(pageContext, const Text('tafsir'));
+    await tester.pumpAndSettle();
+    expect(find.text('tafsir'), findsOneWidget);
+    expect(AyahMenuHelper.isOpen, isFalse);
+
+    FamilyModalSheet.of(pageContext).popPage();
+    await tester.pumpAndSettle();
+    expect(AyahMenuHelper.isOpen, isTrue);
+
+    AyahMenuHelper.close();
+    await tester.pumpAndSettle();
+    expect(AyahMenuHelper.isOpen, isFalse);
   });
 }

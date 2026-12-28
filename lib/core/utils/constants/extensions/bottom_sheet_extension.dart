@@ -36,41 +36,30 @@ extension BottomSheetExtension on void {
     //   builder: (context) {
     await FamilyModalSheet.show<void>(
       context: Get.context!,
-      contentBackgroundColor: Colors.transparent,
-      showDragHandle: false,
-      useSafeArea: true,
-      enableDrag: true,
-      mainContentBorderRadius: BorderRadius.zero,
-      safeAreaMinimum: EdgeInsets.only(
-        bottom: MediaQuery.viewInsetsOf(Get.context!).bottom,
+      // السحب من داخل القوائم يمرّرها ولا يحرّك الورقة.
+      presentation: const FamilyPresentationStyle.sheet(dragFromScroll: false),
+      surfaceBuilder: (context, pages) => _SheetSurface(
+        padding: EdgeInsets.only(
+          right: rightPadding ?? 8.0,
+          left: leftPadding ?? 8.0,
+        ),
+        child: pages,
       ),
-      mainContentPadding: EdgeInsets.only(
-        right: rightPadding ?? 8.0,
-        left: leftPadding ?? 8.0,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: EdgeInsets.only(
+            right: rightPadding ?? 0.0,
+            left: leftPadding ?? 0.0,
+          ),
+          child: _SheetFrame(
+            backgroundColor: backgroundColor,
+            handleChild: handleChild,
+            handleBackgroundColor: handleBackgroundColor,
+            handleDotsColor: handleDotsColor,
+            child: child,
+          ),
+        ),
       ),
-      builder: (context) {
-        // family_bottom_sheet ينفّذ الـ builder أثناء initState، فلا يجوز
-        // قراءة MediaQuery/Theme هنا مباشرة؛ Builder يؤجّل القراءات لمرحلة البناء.
-        return Builder(
-          builder: (context) {
-            return SafeArea(
-              child: Padding(
-                padding: EdgeInsets.only(
-                  right: rightPadding ?? 0.0,
-                  left: leftPadding ?? 0.0,
-                ),
-                child: _SheetFrame(
-                  backgroundColor: backgroundColor,
-                  handleChild: handleChild,
-                  handleBackgroundColor: handleBackgroundColor,
-                  handleDotsColor: handleDotsColor,
-                  child: child,
-                ),
-              ),
-            );
-          },
-        );
-      },
     );
     return null;
   }
@@ -102,31 +91,53 @@ extension BottomSheetExtension on void {
     //   ),
     //   builder: (context) {
     FamilyModalSheet.of(context).pushPage(
-      // family_bottom_sheet ينفّذ الـ builder أثناء initState، فلا يجوز
-      // قراءة MediaQuery/Theme هنا مباشرة؛ Builder يؤجّل القراءات لمرحلة البناء.
-      Builder(
-        builder: (context) {
-          return SafeArea(
-            child: Padding(
-              padding: EdgeInsets.only(
-                right: rightPadding ?? 0.0,
-                left: leftPadding ?? 0.0,
-                // ارفع المحتوى فوق الكيبورد عند ظهوره.
-                bottom: MediaQuery.viewInsetsOf(context).bottom,
-              ),
-              child: _SheetFrame(
-                backgroundColor: backgroundColor,
-                handleChild: handleChild,
-                handleBackgroundColor: handleBackgroundColor,
-                handleDotsColor: handleDotsColor,
-                child: child,
-              ),
-            ),
-          );
-        },
+      SafeArea(
+        child: Padding(
+          padding: EdgeInsets.only(
+            right: rightPadding ?? 0.0,
+            left: leftPadding ?? 0.0,
+          ),
+          child: _SheetFrame(
+            backgroundColor: backgroundColor,
+            handleChild: handleChild,
+            handleBackgroundColor: handleBackgroundColor,
+            handleDotsColor: handleDotsColor,
+            child: child,
+          ),
+        ),
       ),
     );
     return null;
+  }
+}
+
+/// سطح الورقة الشفاف: الإطار المرئي يرسمه [_SheetFrame] لكل صفحة.
+///
+/// الحزمة ترفع الورقة فوق الكيبورد وتصفّر viewInsets لمحتواها؛ نعيد القيمة
+/// هنا لأن بعض الشاشات (مثل KhatmasScreen) تحسب ارتفاعها منها.
+class _SheetSurface extends StatelessWidget {
+  const _SheetSurface({required this.padding, required this.child});
+
+  final EdgeInsets padding;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final sheetData = MediaQuery.of(context);
+    return MediaQuery.fromView(
+      view: View.of(context),
+      child: Builder(
+        builder: (context) => MediaQuery(
+          data: sheetData.copyWith(
+            viewInsets: MediaQuery.viewInsetsOf(context),
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: Padding(padding: padding, child: child),
+          ),
+        ),
+      ),
+    );
   }
 }
 

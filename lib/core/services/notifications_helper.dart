@@ -1,6 +1,7 @@
 import 'dart:developer' show log;
 
 import 'package:awesome_notifications/awesome_notifications.dart';
+import 'package:awesome_notifications_schedules/awesome_notifications_schedules.dart';
 import 'package:flutter/material.dart' show Colors;
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
@@ -38,13 +39,15 @@ class NotifyHelper {
         wakeUpScreen: true,
         badge: LocalNotificationsController.instance.unreadCount,
       ),
-      schedule: time != null
-          ? NotificationCalendar.fromDate(date: time, repeats: isRepeats)
-          : NotificationInterval(
-              interval: const Duration(minutes: 2),
-              timeZone: localTimeZone,
-              repeats: false,
-            ),
+      extensions: [
+        time != null
+            ? NotificationCalendar.fromDate(date: time, repeats: isRepeats)
+            : NotificationInterval(
+                interval: const Duration(minutes: 2),
+                timeZone: localTimeZone,
+                repeats: false,
+              ),
+      ],
     );
     log('Scheduled Notification: $title', name: 'NotifyHelper');
   }
@@ -116,7 +119,7 @@ class NotifyHelper {
 
   Future<void> cancelNotification(int notificationId) {
     log('Notification ID $notificationId was cancelled', name: 'NotifyHelper');
-    return AwesomeNotifications().cancelSchedule(notificationId);
+    return AwesomeNotificationsSchedules().cancelSchedule(notificationId);
   }
 
   Future<void> requistPermissions() async {
@@ -129,7 +132,10 @@ class NotifyHelper {
         // This is just a basic example. For real apps, you must show some
         // friendly dialog box before call the request method.
         // This is very important to not harm the user experience
-        await AwesomeNotifications().requestPermissionToSendNotifications();
+        await AwesomeNotifications().requestPermissionToSendNotifications(
+          // سلوك 0.12.1: فتح الإعدادات إن كان الإذن مرفوضًا مسبقًا.
+          openSettingsWhenDenied: true,
+        );
       }
     });
   }
