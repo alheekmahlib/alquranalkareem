@@ -15,6 +15,10 @@ on:
       build:
         description: Version code
         required: true
+      direct_download:
+        description: Also build an APK for a GitHub release (true or false)
+        required: false
+        default: "false"
       release_desk_id:
         description: Set by Release Desk to find this run
         required: false
@@ -26,10 +30,18 @@ jobs:
     timeout-minutes: 45
     defaults:
       run:
-        working-directory: .
+        working-directory: app
     steps:
       - name: Check out
         uses: actions/checkout@v4
+        with:
+          path: app
+
+      - name: Check out alheekmahlib/spotlight_tour
+        uses: actions/checkout@v4
+        with:
+          repository: alheekmahlib/spotlight_tour
+          path: "spotlight_tour"
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -75,7 +87,20 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: release-desk-aab
-          path: build/app/outputs/bundle/release/app-release.aab
+          path: app/build/app/outputs/bundle/release/app-release.aab
+          retention-days: 3
+
+      - name: Build APK
+        if: inputs.direct_download == 'true'
+        run: flutter build apk --release --dart-define-from-file=.midad.local.json --build-name "${{ inputs.version }}" --build-number "${{ inputs.build }}"
+
+      - name: Keep the APK
+        if: inputs.direct_download == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-desk-apk
+          path: app/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
           retention-days: 3
 
       - name: Remove the key

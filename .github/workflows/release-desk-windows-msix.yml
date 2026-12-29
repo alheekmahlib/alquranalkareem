@@ -20,6 +20,10 @@ on:
         description: Pass the Dart define file in RELEASE_DESK_DART_DEFINES to flutter build (true or false)
         required: false
         default: "false"
+      direct_download:
+        description: Also zip the app for a GitHub release (true or false)
+        required: false
+        default: "false"
       release_desk_id:
         description: Set by Release Desk to find this run
         required: false
@@ -80,5 +84,23 @@ jobs:
         with:
           name: release-desk-msix
           path: app/release-desk-msix/release-desk.msix
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Zip the app
+        if: inputs.direct_download == 'true'
+        run: |
+          # Windows PCs without the Visual C++ runtime need its DLLs next to the app.
+          $vs = & "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe" -latest -products * -property installationPath
+          $crt = Get-ChildItem "$vs/VC/Redist/MSVC/*/x64/Microsoft.VC*.CRT" -Directory | Select-Object -Last 1
+          if ($crt) { Copy-Item "$($crt.FullName)/*.dll" build/windows/x64/runner/Release } else { Write-Output "::warning::No Visual C++ runtime found to put in the zip" }
+          Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath release-desk-msix/release-desk.zip
+
+      - name: Keep the zip
+        if: inputs.direct_download == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-desk-zip
+          path: app/release-desk-msix/release-desk.zip
           if-no-files-found: error
           retention-days: 3
