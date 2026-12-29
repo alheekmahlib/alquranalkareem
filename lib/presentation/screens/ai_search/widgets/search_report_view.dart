@@ -61,6 +61,10 @@ class SearchReportView extends StatelessWidget {
               style: style(alpha: 0.8),
             ),
           ],
+          if (report.notice case final notice?) ...[
+            const Gap(4),
+            Text(notice.labelKey.tr, style: style(alpha: 0.8)),
+          ],
           if (books.isEmpty) ...[
             const Gap(4),
             Text('midadReportNothing'.tr, style: style(size: 15)),

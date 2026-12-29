@@ -67,18 +67,23 @@ void main() {
       searched: {MidadSection.fiqh},
       unavailable: {MidadSection.quran},
       isRuling: true,
+      notice: SearchNotice.onDevice,
     );
     final message = ChatMessage(
       role: ChatRole.assistant,
       content: report.toText(const [_part1]),
       quotations: const [_part1],
       report: report,
+      isHelpful: false,
     );
     final restored = ChatMessage.fromJson(message.toJson());
     expect(restored.report!.toJson(), report.toJson());
     expect(restored.quotations.single.toJson(), _part1.toJson());
     expect(restored.quotations.single.hasNextPart, isTrue);
     expect(message.content, contains('وليست فتوى'));
+    expect(message.content, contains('midadReportOnDevice'.tr));
+    expect(restored.isHelpful, isFalse);
+    expect(restored.withQuotations(const []).isHelpful, isFalse);
   });
 
   test('conversations saved before the report still open', () {
@@ -108,6 +113,17 @@ void main() {
       'midadSearchingIn',
       'slowAnswerNotice',
       'midadSearchModelError',
+      'midadAyahOutOfRange',
+      'midadDeviceBooks',
+      'midadFeedbackQuestion',
+      'midadFeedbackYes',
+      'midadFeedbackNo',
+      'midadFeedbackSent',
+      'midadFeedbackFailed',
+      'midadFeedbackDialogTitle',
+      'midadFeedbackDialogBody',
+      'midadFeedbackSendQuestion',
+      'midadFeedbackRatingOnly',
     ];
     for (final file in Directory('assets/locales').listSync()) {
       final code = file.uri.pathSegments.last.replaceAll('.json', '');
@@ -117,9 +133,34 @@ void main() {
         for (final section in MidadSection.values) section.labelKey,
         for (final type in QuotationType.values) type.labelKey,
         for (final failure in LlmFailure.values) failure.messageKey,
+        for (final notice in SearchNotice.values) notice.labelKey,
       ]) {
         expect(texts[key], isNotEmpty, reason: '$code: $key');
       }
+    }
+  });
+
+  testWidgets('a rating is kept only if it was sent', (tester) async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    for (final (reply, expected) in [
+      (const MidadAnswer(), true),
+      (const LlmException(LlmFailure.unreachable), null),
+    ]) {
+      final llm = FakeLlm(reply);
+      final ctrl = AiSearchController(llm: llm);
+      const message = ChatMessage(
+        role: ChatRole.assistant,
+        content: '',
+        quotations: [_part1],
+        report: SearchReport(searched: {MidadSection.tafsir}),
+      );
+      ctrl.state.assistantMessages.add(message);
+      await tester.runAsync(() => ctrl.rateAnswer(message, isHelpful: true));
+      expect(ctrl.state.assistantMessages.single.isHelpful, expected);
+      final (isHelpful, tools, question) = llm.ratings.single;
+      expect((isHelpful, question), (true, null));
+      expect(tools, ['fetch_tafsir']);
+      ctrl.state.searchTextEditing.dispose();
     }
   });
 

@@ -14,11 +14,13 @@ enum MidadSection {
   const MidadSection(this.labelKey);
   final String labelKey;
 
-  /// الأقسام التي بحثت فيها أداة. [category] تصنيف السؤال: بحث المكتبة
-  /// تُحصر نتائجه في قسم السؤال، فهو وحده الذي يُذكر.
+  /// قسم البحث الدلالي المحمّل على الجهاز ([SearchSection.id]).
+  static MidadSection ofDevice(String sectionId) =>
+      values.asNameMap()[sectionId] ?? tafsir;
+
+  /// الأقسام التي بحثت فيها أداة.
   static Set<MidadSection> searchedBy(
     String tool, {
-    required String category,
     Map<String, dynamic> arguments = const {},
   }) => switch (tool) {
     'fetch_ayah' => {
@@ -36,15 +38,25 @@ enum MidadSection {
     'get_page_fawaed' => {tafsir},
     'search_seerah' => {seerah},
     'search_narrator' => {narrators},
-    'search_all_sections' => switch (category) {
-      'hadith' => {hadith},
-      'fiqh' => {fiqh},
-      'aqeedah' => {aqeedah},
-      'seerah' => {seerah},
-      _ => {hadith, fiqh, aqeedah, seerah},
-    },
+    'search_hadith' => {hadith},
+    'search_fiqh' => {fiqh},
+    'search_aqeedah' => {aqeedah},
+    // السيرة على خادم آخر.
+    'search_all_sections' => {hadith, fiqh, aqeedah},
     _ => {quranSciences},
   };
+}
+
+/// ما ينبغي أن يعرفه المستخدم عن طريقة البحث إن لم تكن المعتادة.
+enum SearchNotice {
+  /// لم يفحص نموذجٌ صلة النتائج بالسؤال.
+  unreviewed('midadReportUnreviewed'),
+
+  /// النتائج من الكتب المحفوظة على الجهاز لا من الخوادم.
+  onDevice('midadReportOnDevice');
+
+  const SearchNotice(this.labelKey);
+  final String labelKey;
 }
 
 /// أين بُحث للإجابة عن سؤال. يُبنى من الأدوات التي نُفّذت فعلاً، لا من النموذج.
@@ -56,6 +68,7 @@ class SearchReport {
     this.searched = const {},
     this.unavailable = const {},
     this.isRuling = false,
+    this.notice,
   });
 
   final Set<MidadSection> searched;
@@ -63,8 +76,10 @@ class SearchReport {
   /// أقسام طُلبت وتعذّر الوصول إلى خادمها.
   final Set<MidadSection> unavailable;
 
-  /// سؤال عن حكم شرعي: تُضاف له عبارة أن النصوص ليست فتوى.
+  /// بين النصوص أحكام فقهية: تُضاف عبارة أنها ليست فتوى.
   final bool isRuling;
+
+  final SearchNotice? notice;
 
   static List<MidadSection> _sections(Object? names) => [
     for (final name in names as List? ?? const [])
@@ -75,6 +90,7 @@ class SearchReport {
     searched: _sections(json['s']).toSet(),
     unavailable: _sections(json['u']).toSet(),
     isRuling: json['f'] == true,
+    notice: SearchNotice.values.asNameMap()[json['n']],
   );
 
   Map<String, dynamic> toJson() => {
@@ -82,6 +98,7 @@ class SearchReport {
     if (unavailable.isNotEmpty)
       'u': [for (final section in unavailable) section.name],
     if (isRuling) 'f': true,
+    'n': ?notice?.name,
   };
 
   static String labels(Set<MidadSection> sections) =>
@@ -118,6 +135,7 @@ class SearchReport {
         'midadReportSearched'.trParams({'sections': labels(searched)}),
       if (unavailable.isNotEmpty)
         'midadReportUnavailable'.trParams({'sections': labels(unavailable)}),
+      if (notice case final notice?) notice.labelKey.tr,
       if (books.isEmpty)
         'midadReportNothing'.tr
       else ...[

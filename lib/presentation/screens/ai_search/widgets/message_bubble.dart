@@ -140,7 +140,6 @@ class MessageBubble extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
         children: [
           // زر النسخ.
           _iconActionButton(
@@ -165,6 +164,14 @@ class MessageBubble extends StatelessWidget {
               message.quotations,
             ),
           ),
+          if (message.report != null)
+            Expanded(
+              child: AnswerRating(
+                message: message,
+                question: associatedQuestion,
+                color: textColor,
+              ),
+            ),
         ],
       ),
     );

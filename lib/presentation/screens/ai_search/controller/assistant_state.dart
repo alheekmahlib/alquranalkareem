@@ -205,21 +205,32 @@ class ChatMessage {
   /// والمحادثات المحفوظة قبل إضافته.
   final SearchReport? report;
 
+  /// تقييم المستخدم للإجابة؛ null إن لم يقيّمها.
+  final bool? isHelpful;
+
   const ChatMessage({
     required this.role,
     required this.content,
     this.toolName,
     this.quotations = const [],
     this.report,
+    this.isHelpful,
   });
 
-  ChatMessage withQuotations(List<Quotation> quotations) => ChatMessage(
-    role: role,
-    content: content,
-    toolName: toolName,
-    quotations: quotations,
-    report: report,
-  );
+  ChatMessage withQuotations(List<Quotation> quotations) =>
+      _copy(quotations: quotations);
+
+  ChatMessage withRating(bool isHelpful) => _copy(isHelpful: isHelpful);
+
+  ChatMessage _copy({List<Quotation>? quotations, bool? isHelpful}) =>
+      ChatMessage(
+        role: role,
+        content: content,
+        toolName: toolName,
+        quotations: quotations ?? this.quotations,
+        report: report,
+        isHelpful: isHelpful ?? this.isHelpful,
+      );
 
   bool get isUser => role == ChatRole.user;
   bool get isAssistant => role == ChatRole.assistant;
@@ -245,6 +256,7 @@ class ChatMessage {
       report: json['sr'] is Map<String, dynamic>
           ? SearchReport.fromJson(json['sr'] as Map<String, dynamic>)
           : null,
+      isHelpful: json['hf'] as bool?,
     );
   }
 
@@ -254,5 +266,6 @@ class ChatMessage {
     if (toolName != null) 't': toolName,
     if (quotations.isNotEmpty) 'qs': quotations.map((q) => q.toJson()).toList(),
     if (report != null) 'sr': report!.toJson(),
+    'hf': ?isHelpful,
   };
 }

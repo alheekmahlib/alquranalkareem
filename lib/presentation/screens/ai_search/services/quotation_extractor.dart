@@ -1,25 +1,6 @@
 part of '../ai_search.dart';
 
-/// ما استُخرج من نتيجة أداة MCP.
-class ExtractionResult {
-  /// النصوص المنقولة كاملةً (تُعرض للمستخدم مباشرة، لا تمر عبر LLM).
-  final List<Quotation> quotations;
-
-  /// وصف قصير لما وُجد يُمرَّر للـ LLM بدل النصوص.
-  final String llmSummary;
-
-  /// فهرس مصادر لا جواب: يُعرض فقط إن لم يوجد غيره، لأن النموذج يطلبه
-  /// أحياناً ليعرف رمز تفسير ثم يجلب التفسير نفسه.
-  final bool isListing;
-
-  const ExtractionResult({
-    this.quotations = const [],
-    required this.llmSummary,
-    this.isListing = false,
-  });
-}
-
-/// يحوّل نتيجة أداة MCP إلى نصوص منقولة ووصف آمن للنموذج.
+/// يحوّل نتيجة أداة MCP إلى نصوص منقولة.
 ///
 /// **المبدأ الجوهري:** النصوص المنقولة من الكتب تُستخرج هنا مباشرةً من ردود
 /// MCP ولا تُمرَّر للـ LLM إطلاقاً، فيستحيل تحريفها أو إعادة صياغتها.
@@ -34,36 +15,47 @@ abstract final class QuotationExtractor {
 
   static const String _tafsirLabel = 'مركز تفسير (tafsir.net)';
   static const String _libraryLabel = 'مكتبة الحكمة';
-  static const String _nothing = 'لا توجد نتائج.';
 
   /// [arguments] وسائط الاستدعاء: بعض الردود لا تذكر الآية التي سُئل عنها.
-  /// [onlyType] يحصر نتائج المكتبة في قسم السؤال.
-  static ExtractionResult extract({
+  /// [limit] أقصى عدد لنتائج البحث؛ والافتراضي قليل لأنها لم تُفحص صلتها.
+  static List<Quotation> extract({
     required McpToolResult result,
     required String toolName,
     required QuotationSource source,
     Map<String, dynamic> arguments = const {},
-    QuotationType? onlyType,
+    int? limit,
   }) {
     if (source != QuotationSource.tafsir) {
-      final quotations = _library(result.text, toolName, source, onlyType);
-      return ExtractionResult(
-        quotations: quotations,
-        llmSummary: _summary(quotations),
-      );
+      return _library(result.text, toolName, source, limit);
     }
-
     final objects = result.objects;
-    if (objects == null || objects.isEmpty) {
-      return const ExtractionResult(llmSummary: _nothing);
-    }
+    if (objects == null || objects.isEmpty) return const [];
     if (toolName.startsWith('list_')) return _listing(objects.first, toolName);
-    final quotations = _tafsir(objects, toolName, arguments);
-    return ExtractionResult(
-      quotations: quotations,
-      llmSummary: quotations.isEmpty
-          ? _unavailableReason(objects.first) ?? _nothing
-          : _summary(quotations),
+    return _tafsir(objects, toolName, arguments, limit);
+  }
+
+  /// نتيجة من الكتب المحفوظة على الجهاز.
+  static Quotation fromDevice(SearchResult result) {
+    final book = result.metadata;
+    final page = book.details['page_number'];
+    final isAyah = book.type == 'quran';
+    return Quotation(
+      text: _clean(book.preview),
+      type: isAyah
+          ? QuotationType.ayah
+          : QuotationType.values.asNameMap()[result.sectionId] ??
+                QuotationType.tafsir,
+      attribution: [
+        if (book.source.isNotEmpty) book.source,
+        if (book.author.isNotEmpty) book.author,
+        if (page is int)
+          'ص $page'
+        else if (book.reference.isNotEmpty)
+          book.reference,
+      ].join(' — '),
+      sourceLabel: 'midadDeviceBooks'.tr,
+      bookSourceName: isAyah || book.source.isEmpty ? null : book.source,
+      pageNumber: page is int ? page : null,
     );
   }
 
@@ -73,6 +65,7 @@ abstract final class QuotationExtractor {
     List<Map<String, dynamic>> objects,
     String tool,
     Map<String, dynamic> arguments,
+    int? limit,
   ) {
     final first = objects.first;
     return switch (tool) {
@@ -82,7 +75,7 @@ abstract final class QuotationExtractor {
       ],
       'search_quran_text' =>
         objects
-            .take(_maxAyahs)
+            .take(limit ?? _maxAyahs)
             .map((item) => _ayah(item, tool))
             .nonNulls
             .toList(),
@@ -100,7 +93,7 @@ abstract final class QuotationExtractor {
         QuotationType.scholar,
       ),
       'search_in_tafsir' => [
-        for (final item in objects.take(_maxTafsirExcerpts))
+        for (final item in objects.take(limit ?? _maxTafsirExcerpts))
           ?_quote(
             tool: tool,
             type: QuotationType.tafsir,
@@ -291,7 +284,7 @@ abstract final class QuotationExtractor {
     ];
   }
 
-  static ExtractionResult _listing(Map<String, dynamic> index, String tool) {
+  static List<Quotation> _listing(Map<String, dynamic> index, String tool) {
     final items = [
       for (final key in const [
         'items',
@@ -308,22 +301,8 @@ abstract final class QuotationExtractor {
       text: _joined(items.map((item) => item['attribution'] ?? item['name'])),
       attributionTail: 'المصادر المتاحة',
     );
-    return ExtractionResult(
-      quotations: [?quotation],
-      isListing: true,
-      llmSummary: items.isEmpty
-          ? _nothing
-          : 'المصادر المتاحة (الرمز: الاسم): '
-                '${items.map((i) => '${i['slug']}: ${i['name']}').join('، ')}. '
-                'لم يُعرض للمستخدم نص بعد: اجلب النص المطلوب بالرمز المناسب.',
-    );
+    return [?quotation];
   }
-
-  /// سبب غياب النص كما ذكره الخادم (مثل: لم يثبت سبب نزول لهذه الآية).
-  static String? _unavailableReason(Map<String, dynamic> object) => [
-    ..._maps(object['sources']),
-    ..._maps(object['tafsirs']),
-  ].map((entry) => _plain(entry['reason'])).nonNulls.firstOrNull;
 
   // ─── خادما المكتبة (Markdown) ────────────────────────────────────
 
@@ -338,7 +317,7 @@ abstract final class QuotationExtractor {
     String text,
     String tool,
     QuotationSource source,
-    QuotationType? onlyType,
+    int? limit,
   ) {
     // بلا عناوين فهي رسالة من الخادم (لا توجد نتائج…) لا نص من كتاب.
     final blocks = text
@@ -347,8 +326,7 @@ abstract final class QuotationExtractor {
     return blocks
         .map((block) => _libraryBlock(block, tool, source))
         .nonNulls
-        .where((quotation) => onlyType == null || quotation.type == onlyType)
-        .take(tool.startsWith('search_') ? _maxLibraryResults : blocks.length)
+        .take(limit ?? _maxLibraryResults)
         .toList();
   }
 
@@ -527,30 +505,4 @@ abstract final class QuotationExtractor {
       )
       .replaceAll(RegExp(r'\n{3,}'), '\n\n')
       .trim();
-
-  /// يصف ما وُجد دون نصوصه. مواضع الآيات تُذكر لأن النموذج قد يحتاجها
-  /// ليجلب تفسير آية عثر عليها بالبحث.
-  static String _summary(List<Quotation> quotations) {
-    if (quotations.isEmpty) return _nothing;
-    final places = {
-      for (final quotation in quotations)
-        if (quotation.surah != null && quotation.ayah != null)
-          '${quotation.surah}:${quotation.ayah}',
-    };
-    final books = {
-      for (final quotation in quotations) ?quotation.bookSourceName,
-    };
-    final narrators = [
-      for (final quotation in quotations)
-        if (quotation.toolName == 'search_narrator')
-          ?RegExp(r'الاسم:\s*(.+)').firstMatch(quotation.text)?.group(1),
-    ];
-    return [
-      'عُثر على ${quotations.length} من النصوص، وستُعرض للمستخدم كاملة.',
-      if (places.isNotEmpty) 'الآيات (سورة:آية): ${places.join('، ')}.',
-      if (books.isNotEmpty) 'المصادر: ${books.take(4).join('، ')}.',
-      if (narrators.isNotEmpty) 'الرواة: ${narrators.join('، ')}.',
-      'لا تستدعِ أداة أخرى إلا إن كان السؤال يحتاج نصاً لم يُجلب.',
-    ].join(' ');
-  }
 }

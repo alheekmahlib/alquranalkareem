@@ -1,6 +1,8 @@
 part of '../ai_search.dart';
 
 class AiSearchController extends GetxController {
+  AiSearchController({LlmService? llm}) : _llm = llm ?? LlmService();
+
   static AiSearchController get instance =>
       GetInstance().putOrFind(() => AiSearchController());
 
@@ -10,7 +12,12 @@ class AiSearchController extends GetxController {
   final _embeddingService = EmbeddingService();
   final _bm25Service = BM25Service();
   final _chatHistoryService = ChatHistoryService();
-  final _unifiedOrchestrator = UnifiedOrchestrator(ayahText: _mushafText);
+  final LlmService _llm;
+  late final _unifiedOrchestrator = UnifiedOrchestrator(
+    llm: _llm,
+    ayahText: _mushafText,
+    searchDevice: _searchDeviceBooks,
+  );
 
   /// متحكم التمرير لقائمة رسائل المساعد الموحَّد.
   final ScrollController assistantScrollController = ScrollController();
@@ -358,46 +365,7 @@ class AiSearchController extends GetxController {
 
         state.searchingCategory.value = section.id;
         try {
-          // Load this section's metadata
-          if (!_searchService.isSectionLoaded(section.id)) {
-            log('[AiSearch] Loading section: ${section.id}');
-            await _searchService.loadSection(section.id);
-          }
-          log(
-            '[AiSearch] Searching section: ${section.id} (${_searchService.sectionChunkCount(section.id)} chunks)',
-          );
-
-          List<SearchResult> results;
-
-          // BM25 for small sections only
-          const bm25Threshold = 10000;
-          final chunkCount = _searchService.sectionChunkCount(section.id);
-          if (chunkCount <= bm25Threshold) {
-            try {
-              await _bm25Service.loadSection(section.id);
-            } catch (e) {
-              log('BM25 load failed for ${section.id}: $e', name: 'AiSearch');
-            }
-          }
-
-          if (_bm25Service.sectionDocCount(section.id) > 0) {
-            final bm25Scores = _bm25Service.score(section.id, query);
-            final normalizedBm25 = _bm25Service.normalize(bm25Scores);
-
-            results = await _searchService.hybridSearchSection(
-              section.id,
-              embedding,
-              normalizedBm25,
-              topK: 15,
-            );
-          } else {
-            results = await _searchService.searchSection(
-              section.id,
-              embedding,
-              topK: 15,
-            );
-          }
-
+          final results = await _searchSection(section, query, embedding);
           state.setSectionResults(section.id, results);
           log(
             '  ${section.titleAr}: ${results.length} results',
@@ -407,11 +375,6 @@ class AiSearchController extends GetxController {
           failedSections.add(section.titleAr);
           log('[AiSearch] Search failed for ${section.id}: $e');
           log('[AiSearch] Stack: $stack');
-        } finally {
-          // UNLOAD after search to free memory for next section
-          _searchService.unloadSection(section.id);
-          _bm25Service.unloadSection(section.id);
-          log('[AiSearch] Unloaded section: ${section.id}');
         }
       }
 
@@ -433,6 +396,84 @@ class AiSearchController extends GetxController {
       state.searchingCategory.value = '';
       state.isSearching.value = false;
     }
+  }
+
+  Future<void> _lastSectionSearch = Future.value();
+
+  /// يبحث في قسم محمّل على الجهاز ثم يفرّغه من الذاكرة.
+  ///
+  /// الأقسام كبيرة، فلا يُحمَّل قسمان معاً ولو طلبهما البحث الدلالي والمساعد
+  /// في وقت واحد.
+  Future<List<SearchResult>> _searchSection(
+    SearchSection section,
+    String query,
+    List<double> embedding, {
+    int topK = 15,
+  }) {
+    final search = _lastSectionSearch.then((_) async {
+      final id = section.id;
+      try {
+        await _searchService.loadSection(id);
+        // BM25 for small sections only
+        const bm25Threshold = 10000;
+        if (_searchService.sectionChunkCount(id) <= bm25Threshold) {
+          try {
+            await _bm25Service.loadSection(id);
+          } catch (e) {
+            log('BM25 load failed for $id: $e', name: 'AiSearch');
+          }
+        }
+        if (_bm25Service.sectionDocCount(id) == 0) {
+          return await _searchService.searchSection(id, embedding, topK: topK);
+        }
+        return await _searchService.hybridSearchSection(
+          id,
+          embedding,
+          _bm25Service.normalize(_bm25Service.score(id, query)),
+          topK: topK,
+        );
+      } finally {
+        _searchService.unloadSection(id);
+        _bm25Service.unloadSection(id);
+      }
+    });
+    _lastSectionSearch = search.then((_) {}, onError: (_) {});
+    return search;
+  }
+
+  /// بديل المساعد عند تعذّر الخوادم: أقرب نصوص كل قسم محمّل على الجهاز.
+  /// يعيد null إن لم يُحمَّل قسم أو تعذّر تشغيل البحث.
+  Future<DeviceSearchResult?> _searchDeviceBooks(String question) async {
+    const perSection = 2;
+    await ensureInitialized();
+    final sections = SearchSection.all
+        .where((section) => state.isSectionLoaded(section.id).value)
+        .toList();
+    if (sections.isEmpty) return null;
+    final searched = <MidadSection>{};
+    final quotations = <Quotation>[];
+    try {
+      await _embeddingService.init();
+      final embedding = await _embeddingService.embed(question);
+      for (final section in sections) {
+        try {
+          final results = await _searchSection(
+            section,
+            question,
+            embedding,
+            topK: perSection,
+          );
+          searched.add(MidadSection.ofDevice(section.id));
+          quotations.addAll(results.map(QuotationExtractor.fromDevice));
+        } catch (e) {
+          log('Device search failed for ${section.id}: $e', name: 'AiSearch');
+        }
+      }
+    } catch (e) {
+      log('Device search failed: $e', name: 'AiSearch');
+    }
+    if (searched.isEmpty) return null;
+    return (searched: searched, quotations: quotations);
   }
 
   // ─── Chat History ──────────────────────────────────────────────
@@ -834,6 +875,44 @@ class AiSearchController extends GetxController {
       dialogOpen = false;
       downloadedWorker?.dispose();
     });
+  }
+
+  /// يرسل تقييم [message] ويحفظه معها. [question] نص السؤال، ولا يُمرَّر إلا
+  /// إن وافق المستخدم على إرساله.
+  Future<void> rateAnswer(
+    ChatMessage message, {
+    required bool isHelpful,
+    String? question,
+  }) async {
+    if (message.isHelpful != null) return;
+    final rated = message.withRating(isHelpful);
+    // يظهر الاختيار فوراً ويُلغى إن فشل الإرسال.
+    if (!_replaceMessage(message, rated)) return;
+    var isSent = true;
+    try {
+      await _llm.sendFeedback(
+        isHelpful: isHelpful,
+        tools: {for (final q in message.quotations) ?q.toolName}.toList(),
+        question: question,
+      );
+      await _saveAssistantToHistory();
+    } on LlmException catch (e) {
+      log('Feedback failed: $e', name: 'AiSearch');
+      isSent = false;
+      _replaceMessage(rated, message);
+    }
+    Get.context?.showCustomErrorSnackBar(
+      (isSent ? 'midadFeedbackSent' : 'midadFeedbackFailed').tr,
+      isDone: isSent,
+    );
+  }
+
+  bool _replaceMessage(ChatMessage message, ChatMessage replacement) {
+    final index = state.assistantMessages.indexWhere(
+      (m) => identical(m, message),
+    );
+    if (index >= 0) state.assistantMessages[index] = replacement;
+    return index >= 0;
   }
 
   /// يستبدل اقتباساً في رسائل المحادثة، لينعكس ما جُلب على العرض والنسخ

@@ -45,16 +45,13 @@ class McpClient {
   int _nextRequestId = 1;
   Future<void>? _initializing;
 
-  List<McpTool> _tools = const [];
-
-  /// أدوات الخادم؛ فارغة قبل نجاح [ensureInitialized].
-  List<McpTool> get tools => _tools;
+  bool _isReady = false;
 
   bool get isConfigured => endpoint.isNotEmpty;
 
-  /// مصافحة الخادم وجلب أدواته. آمنة للتكرار والتزامن، وتُعاد بعد أي فشل.
+  /// مصافحة الخادم. آمنة للتكرار والتزامن، وتُعاد بعد أي فشل.
   Future<void> ensureInitialized() {
-    if (_tools.isNotEmpty) return Future.value();
+    if (_isReady) return Future.value();
     return _initializing ??= _initialize().whenComplete(
       () => _initializing = null,
     );
@@ -69,15 +66,7 @@ class McpClient {
       'clientInfo': {'name': 'alquranalkareem', 'version': '1.0.0'},
     });
     await _post({'jsonrpc': '2.0', 'method': 'notifications/initialized'});
-    final result = await _request('tools/list', const {});
-    final tools = [
-      for (final tool in result['tools'] as List? ?? const [])
-        McpTool.fromJson(tool as Map<String, dynamic>),
-    ];
-    // قائمة فارغة تعني خادماً لم يجهز؛ لا تُحفظ كي تُعاد المحاولة لاحقاً.
-    if (tools.isEmpty) throw McpException('$name: no tools');
-    _tools = List.unmodifiable(tools);
-    log('MCP tools loaded: ${tools.length}', name: 'Mcp.$name');
+    _isReady = true;
   }
 
   /// يستدعي أداة ويعيد نتيجتها. أخطاء الأداة نفسها تعود في
@@ -91,7 +80,7 @@ class McpClient {
     try {
       return McpToolResult.fromJson(await _request('tools/call', params));
     } on _McpSessionExpired {
-      _tools = const [];
+      _isReady = false;
       await ensureInitialized();
       return McpToolResult.fromJson(await _request('tools/call', params));
     }
@@ -170,35 +159,6 @@ class McpClient {
       .where((line) => line.startsWith('data:'))
       .map((line) => line.substring(5).trimLeft())
       .join('\n');
-}
-
-/// وصف أداة MCP كما يرد من `tools/list`.
-class McpTool {
-  final String name;
-  final String description;
-  final Map<String, dynamic> inputSchema;
-
-  const McpTool({
-    required this.name,
-    this.description = '',
-    this.inputSchema = const {},
-  });
-
-  factory McpTool.fromJson(Map<String, dynamic> json) => McpTool(
-    name: json['name'] as String? ?? '',
-    description: json['description'] as String? ?? '',
-    inputSchema: json['inputSchema'] as Map<String, dynamic>? ?? const {},
-  );
-
-  /// يحوّل الأداة إلى صيغة OpenAI function-calling لتمريرها للنموذج.
-  Map<String, dynamic> toOpenAiFunction() => {
-    'type': 'function',
-    'function': {
-      'name': name,
-      'description': description,
-      'parameters': inputSchema,
-    },
-  };
 }
 
 /// نتيجة استدعاء أداة MCP.

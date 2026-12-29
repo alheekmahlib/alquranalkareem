@@ -28,14 +28,17 @@ void main() {
 
   for (final (tool, fixture, arguments) in samples) {
     test('$fixture gives readable text, never raw JSON', () {
-      final result = midadExtract(tool, fixture: fixture, arguments: arguments);
-      expect(result.quotations, isNotEmpty);
-      for (final quotation in result.quotations) {
+      final quotations = midadExtract(
+        tool,
+        fixture: fixture,
+        arguments: arguments,
+      );
+      expect(quotations, isNotEmpty);
+      for (final quotation in quotations) {
         expect(quotation.text.trim(), isNotEmpty);
         for (final shown in [
           quotation.text,
           quotation.attribution ?? '',
-          result.llmSummary,
           ...quotation.footnotes,
         ]) {
           expect(shown, isNot(matches(RegExp(r'"\w+"\s*:'))));
@@ -46,23 +49,8 @@ void main() {
     });
   }
 
-  test('the model is told what was found but never sees the texts', () {
-    for (final (tool, fixture, arguments) in samples) {
-      final result = midadExtract(tool, fixture: fixture, arguments: arguments);
-      if (result.isListing) continue;
-      for (final quotation in result.quotations) {
-        if (quotation.text.length < 40) continue;
-        expect(
-          result.llmSummary,
-          isNot(contains(quotation.text.substring(0, 40))),
-          reason: fixture,
-        );
-      }
-    }
-  });
-
   test('a tafsir part keeps what is needed to ask for the next part', () {
-    final quotation = midadExtract('fetch_tafsir').quotations.single;
+    final quotation = midadExtract('fetch_tafsir').single;
     expect(quotation.type, QuotationType.tafsir);
     expect(quotation.attribution, contains('سورة البقرة — آية 255'));
     expect(quotation.bookSourceName, contains('السعدي'));
@@ -75,7 +63,7 @@ void main() {
     final quotations = midadExtract(
       'fetch_ayah',
       fixture: 'fetch_ayah_all_sciences',
-    ).quotations;
+    );
     expect(quotations.first.type, QuotationType.ayah);
     expect(quotations.skip(1).map((q) => q.bookSourceName).toSet().length, 5);
     expect(
@@ -91,7 +79,7 @@ void main() {
       arguments: {
         'include': ['markaz_irab'],
       },
-    ).quotations;
+    );
     expect(
       quotations.map((q) => q.bookSourceName),
       contains(contains('مركز تفسير للدراسات القرآنية')),
@@ -99,18 +87,16 @@ void main() {
   });
 
   test('several search hits give one card per ayah', () {
-    final result = midadExtract('search_quran_text');
-    expect(result.quotations, hasLength(2));
-    expect(result.quotations.map((q) => q.identity).toSet(), hasLength(2));
-    final first = result.quotations.first;
-    expect(result.llmSummary, contains('${first.surah}:${first.ayah}'));
+    final quotations = midadExtract('search_quran_text');
+    expect(quotations.map((q) => q.identity).toSet(), hasLength(2));
+    expect(midadExtract('search_quran_text', limit: 1), hasLength(1));
   });
 
   test('a word analysis takes its place from the call arguments', () {
     final quotation = midadExtract(
       'analyze_word',
       arguments: {'surah': 1, 'ayah': 2, 'word_no': 1},
-    ).quotations.single;
+    ).single;
     expect(quotation.attribution, 'سورة الفاتحة — آية 2');
     expect(quotation.text, contains('الإعراب: '));
   });
@@ -120,13 +106,9 @@ void main() {
       'fetch_nuzool_reason',
       fixture: 'fetch_nuzool_reason_unavailable',
     );
-    expect(nuzool.quotations, isEmpty);
-    expect(nuzool.llmSummary, contains('لم يثبت'));
+    expect(nuzool, isEmpty);
     expect(
-      midadExtract(
-        'search_quran_text',
-        fixture: 'search_quran_text_empty',
-      ).quotations,
+      midadExtract('search_quran_text', fixture: 'search_quran_text_empty'),
       isEmpty,
     );
     final missingRoot = QuotationExtractor.extract(
@@ -134,7 +116,7 @@ void main() {
       toolName: 'get_root_stats',
       source: QuotationSource.tafsir,
     );
-    expect(missingRoot.quotations, isEmpty);
+    expect(missingRoot, isEmpty);
   });
 
   test('results of an unknown tool are not shown', () {
@@ -143,14 +125,14 @@ void main() {
       toolName: 'new_server_tool',
       source: QuotationSource.tafsir,
     );
-    expect(result.quotations, isEmpty);
+    expect(result, isEmpty);
   });
 
   test('library hits carry book, page and passage id', () {
     final quotations = midadExtract(
       'search_all_sections',
       source: QuotationSource.heekmah,
-    ).quotations;
+    );
     expect(quotations, isNotEmpty);
     expect(quotations.length, lessThanOrEqualTo(3));
     for (final quotation in quotations) {
@@ -163,35 +145,50 @@ void main() {
     }
   });
 
-  test('library hits outside the section of the question are left out', () {
-    final all = midadExtract(
+  test('checked library hits are all shown, unchecked ones are few', () {
+    int shown(int? limit) => midadExtract(
       'search_all_sections',
       source: QuotationSource.heekmah,
-    ).quotations;
-    final type = all.first.type;
-    expect(
-      midadExtract(
-        'search_all_sections',
-        source: QuotationSource.heekmah,
-        onlyType: type,
-      ).quotations.map((q) => q.type),
-      everyElement(type),
+      limit: limit,
+    ).length;
+    expect(shown(null), 3);
+    expect(shown(10), greaterThan(3));
+  });
+
+  test('a passage of a device book keeps its book and page', () {
+    SearchResult result(String type, Map<String, dynamic> details) =>
+        SearchResult(
+          score: 1,
+          sectionId: type == 'quran' ? 'quran_tafsir' : 'fiqh',
+          metadata: SearchMetadata(
+            id: 1,
+            preview: 'نص',
+            source: 'المغني',
+            author: 'ابن قدامة',
+            type: type,
+            reference: 'مرجع',
+            details: details,
+          ),
+        );
+    final fiqh = QuotationExtractor.fromDevice(
+      result('fiqh', {'page_number': 12}),
     );
-    expect(
-      midadExtract(
-        'search_all_sections',
-        source: QuotationSource.heekmah,
-        onlyType: QuotationType.ayah,
-      ).quotations,
-      isEmpty,
-    );
+    expect(fiqh.type, QuotationType.fiqh);
+    expect(fiqh.attribution, 'المغني — ابن قدامة — ص 12');
+    expect((fiqh.bookSourceName, fiqh.pageNumber), ('المغني', 12));
+    // معرّف الجهاز ليس معرّف الخادم، فلا يُجلب به نص.
+    expect(fiqh.passageId, isNull);
+
+    final ayah = QuotationExtractor.fromDevice(result('quran', const {}));
+    expect(ayah.type, QuotationType.ayah);
+    expect(ayah.pageNumber, isNull);
   });
 
   test('a narrator is a biography without a fetchable passage', () {
     final quotations = midadExtract(
       'search_narrator',
       source: QuotationSource.seerah,
-    ).quotations;
+    );
     expect(quotations, isNotEmpty);
     expect(quotations.first.passageId, isNull);
     expect(quotations.first.text, contains('الاسم:'));
@@ -203,7 +200,7 @@ void main() {
       toolName: 'search_seerah',
       source: QuotationSource.seerah,
     );
-    expect(result.quotations, isEmpty);
+    expect(result, isEmpty);
   });
 
   test('surah references cover the mushaf and nothing beyond it', () {

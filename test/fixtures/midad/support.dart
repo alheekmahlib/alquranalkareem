@@ -14,18 +14,18 @@ McpToolResult midadResult(String name) => McpToolResult.fromJson(
   midadFixture(name)['result'] as Map<String, dynamic>,
 );
 
-ExtractionResult midadExtract(
+List<Quotation> midadExtract(
   String tool, {
   String? fixture,
   QuotationSource source = QuotationSource.tafsir,
   Map<String, dynamic> arguments = const {},
-  QuotationType? onlyType,
+  int? limit,
 }) => QuotationExtractor.extract(
   result: midadResult(fixture ?? tool),
   toolName: tool,
   source: source,
   arguments: arguments,
-  onlyType: onlyType,
+  limit: limit,
 );
 
 /// ترجمات ملف لغة من ملفات التطبيق.
@@ -72,7 +72,7 @@ ResponseBody jsonReply(
 
 typedef ToolHandler = McpToolResult Function(Map<String, dynamic> arguments);
 
-/// خادم MCP وهمي؛ [tools] أدواته، و[isDown] يجعل تهيئته تفشل.
+/// خادم MCP وهمي؛ [handlers] أدواته، و[isDown] يجعل كل استدعاء يفشل.
 class FakeMcp extends McpClient {
   FakeMcp(this.handlers, {this.isDown = false})
     : super(name: 'fake', endpoint: 'https://mcp.test');
@@ -82,61 +82,56 @@ class FakeMcp extends McpClient {
   final calls = <(String, Map<String, dynamic>)>[];
 
   @override
-  List<McpTool> get tools => [
-    for (final name in handlers.keys) McpTool(name: name),
-  ];
-
-  @override
-  Future<void> ensureInitialized() async {
-    if (isDown) throw const McpException('down');
-  }
-
-  @override
   Future<McpToolResult> callTool(
     String tool,
     Map<String, dynamic> arguments,
   ) async {
     calls.add((tool, arguments));
+    if (isDown) throw const McpException('down');
     return handlers[tool]!(arguments);
   }
 }
 
-/// نموذج وهمي: يصنّف بـ[category] ثم يعيد [rounds] بالترتيب.
+/// بوابة وهمية تعيد [reply]: [MidadAnswer] يُعاد أو [LlmException] يُرمى.
 class FakeLlm extends LlmService {
-  FakeLlm(this.category, this.rounds) : super(url: 'https://llm.test');
+  FakeLlm(this.reply) : super(url: 'https://llm.test/v1/midad/chat');
 
-  final String category;
-
-  /// كل عنصر [LlmResponse] يُعاد أو [LlmException] يُرمى.
-  final List<Object> rounds;
-  final requests = <List<Map<String, dynamic>>>[];
-  final offeredTools = <List<String>>[];
-  final forced = <bool>[];
+  final Object reply;
+  final questions = <String>[];
+  final ratings = <(bool, List<String>, String?)>[];
+  final histories = <List<Map<String, dynamic>>>[];
 
   @override
-  Future<LlmResponse> chatCompletion({
-    required List<Map<String, dynamic>> messages,
-    List<Map<String, dynamic>> tools = const [],
-    bool forceToolUse = false,
-    MidadMode mode = MidadMode.answer,
+  Future<MidadAnswer> ask(
+    String question, {
+    List<Map<String, dynamic>> history = const [],
   }) async {
-    if (mode == MidadMode.classify) return LlmResponse(content: category);
-    requests.add([...messages]);
-    forced.add(forceToolUse);
-    offeredTools.add([
-      for (final tool in tools) (tool['function'] as Map)['name'] as String,
-    ]);
-    final next = rounds[requests.length - 1];
-    if (next is LlmException) throw next;
-    return next as LlmResponse;
+    questions.add(question);
+    histories.add(history);
+    if (reply is LlmException) throw reply;
+    return reply as MidadAnswer;
+  }
+
+  @override
+  Future<void> sendFeedback({
+    required bool isHelpful,
+    List<String> tools = const [],
+    String? question,
+  }) async {
+    ratings.add((isHelpful, tools, question));
+    if (reply is LlmException) throw reply;
   }
 }
 
-LlmResponse callTools(List<(String, Map<String, dynamic>)> calls) =>
-    LlmResponse(
-      content: 'نص كتبه النموذج',
-      toolCalls: [
-        for (final (index, (name, arguments)) in calls.indexed)
-          LlmToolCall(id: 'c$index', name: name, arguments: arguments),
-      ],
-    );
+/// أداة نفّذتها البوابة، ونتيجتها من [fixture] (null: لم تصل إلى خادمها).
+MidadCall midadCall(
+  String tool, {
+  String? fixture,
+  QuotationSource source = QuotationSource.tafsir,
+  Map<String, dynamic> arguments = const {},
+}) => MidadCall(
+  source: source,
+  tool: tool,
+  arguments: arguments,
+  result: fixture == null ? null : midadResult(fixture),
+);

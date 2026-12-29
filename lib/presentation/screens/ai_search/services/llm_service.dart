@@ -1,75 +1,78 @@
 part of '../ai_search.dart';
 
-/// نوع طلب مداد. رسالة النظام لكل نوع يملكها الوسيط (Worker) لا التطبيق،
-/// والوسيط يتجاهل أي رسالة `system` يرسلها العميل.
-enum MidadMode {
-  /// تصنيف السؤال: يعيد الوسيط كلمة تصنيف واحدة فقط.
-  classify(Duration(seconds: 40)),
-
-  /// حلقة الأدوات: يعيد الوسيط استدعاءات الأدوات فقط دون نص حر.
-  answer(Duration(seconds: 75));
-
-  const MidadMode(this.timeout);
-
-  /// تتسع لمحاولتَي الوسيط (نموذجان: 15ث لكل تصنيف و30ث لكل إجابة) وزيادة.
-  final Duration timeout;
-}
-
-/// عميل وسيط مداد (Cloudflare Worker).
+/// عميل بوابة مداد (Cloudflare Worker).
 ///
-/// الوسيط هو من يختار النموذج ويبدّله عند الفشل ويحتفظ بالمفاتيح؛ التطبيق
-/// يرسل نوع الطلب والرسائل والأدوات فقط.
+/// البوابة تفهم السؤال وتبحث في خوادم الكتب وتستبعد ما لا صلة له به، ثم تعيد
+/// نتائج البحث كما جاءت من خوادمها. النموذج لا يكتب شيئاً يصل إلى التطبيق.
 class LlmService {
   LlmService({this.url = gatewayUrl, Dio? dio}) : _dio = dio ?? Dio();
 
   /// Public HTTPS endpoint of the Cloudflare gateway (no credentials).
   static const gatewayUrl = String.fromEnvironment('MIDAD_GATEWAY_URL');
 
+  /// يتسع لنداءَي النموذج (نموذجان لكل نداء) والبحث بينهما.
+  static const _askTimeout = Duration(seconds: 90);
+  static const _feedbackTimeout = Duration(seconds: 15);
+
+  /// الرابط المضبوط عند البناء ينتهي بـ`/chat`، والمسارات الأخرى بجانبه.
   final String url;
   final Dio _dio;
 
-  /// يرسل طلباً إلى الوسيط، ويعيده مرة واحدة إن تعذّر الوصول إليه.
+  /// يسأل البوابة، ويعيد الطلب مرة واحدة إن تعذّر الوصول إليها.
   ///
-  /// رد 502 يعني أن الوسيط جرّب كل النماذج، و429 أن الحصة انتهت: لا تُعاد
-  /// المحاولة فيهما ولا بعد انتهاء المهلة. يرمي [LlmException] عند الفشل.
-  Future<LlmResponse> chatCompletion({
-    required List<Map<String, dynamic>> messages,
-    List<Map<String, dynamic>> tools = const [],
-    bool forceToolUse = false,
-    MidadMode mode = MidadMode.answer,
+  /// [history] الرسائل السابقة لفهم أسئلة المتابعة. يرمي [LlmException] عند
+  /// الفشل؛ ولا يُعاد الطلب بعد انتهاء المهلة أو بلوغ الحد.
+  Future<MidadAnswer> ask(
+    String question, {
+    List<Map<String, dynamic>> history = const [],
   }) async {
-    if (Uri.tryParse(url)?.scheme != 'https') {
-      throw const LlmException(LlmFailure.notConfigured);
-    }
-    final body = jsonEncode({
-      'provider': 'auto',
-      'mode': mode.name,
-      'messages': messages,
-      if (tools.isNotEmpty) ...{
-        'tools': tools,
-        // يمنع الاعتذار دون بحث في الجولة الأولى.
-        'tool_choice': forceToolUse ? 'required' : 'auto',
-      },
-    });
+    final body = {
+      'question': question,
+      if (history.isNotEmpty) 'history': history,
+    };
+    Object? reply;
     try {
-      return await _send(body, mode);
+      reply = await _post('ask', body, _askTimeout);
     } on LlmException catch (e) {
       if (e.failure != LlmFailure.unreachable) rethrow;
       log('Gateway unreachable, retrying once', name: 'LlmService');
-      return _send(body, mode);
+      reply = await _post('ask', body, _askTimeout);
     }
+    if (reply case {'calls': List _}) {
+      return MidadAnswer.fromJson(reply as Map<String, dynamic>);
+    }
+    throw const LlmException(LlmFailure.unexpected, 'unreadable response');
   }
 
-  Future<LlmResponse> _send(String body, MidadMode mode) async {
+  /// يرسل تقييم إجابة. [question] لا يُمرَّر إلا بموافقة المستخدم على إرساله.
+  Future<void> sendFeedback({
+    required bool isHelpful,
+    List<String> tools = const [],
+    String? question,
+  }) => _post('feedback', {
+    'helpful': isHelpful,
+    'tools': tools,
+    if (question != null) ...{'question': question, 'consent': true},
+  }, _feedbackTimeout);
+
+  Future<Object?> _post(
+    String path,
+    Map<String, dynamic> body,
+    Duration timeout,
+  ) async {
+    final endpoint = Uri.tryParse(url);
+    if (endpoint?.scheme != 'https') {
+      throw const LlmException(LlmFailure.notConfigured);
+    }
     final Response<Object?> response;
     try {
-      response = await _dio.post<Object?>(
-        url,
-        data: body,
+      response = await _dio.postUri<Object?>(
+        endpoint!.resolve(path),
+        data: jsonEncode(body),
         options: Options(
           contentType: Headers.jsonContentType,
           connectTimeout: const Duration(seconds: 15),
-          receiveTimeout: mode.timeout,
+          receiveTimeout: timeout,
           validateStatus: (_) => true,
         ),
       );
@@ -82,12 +85,7 @@ class LlmService {
       );
     }
     final status = response.statusCode ?? 0;
-    if (status == 200) {
-      if (response.data case final Map<String, dynamic> data) {
-        return LlmResponse.fromJson(data);
-      }
-      throw const LlmException(LlmFailure.unexpected, 'unreadable response');
-    }
+    if (status == 200) return response.data;
     throw LlmException(switch (status) {
       429 => LlmFailure.rateLimited,
       413 => LlmFailure.tooLarge,
@@ -99,7 +97,7 @@ class LlmService {
   }
 }
 
-/// سبب فشل طلب الوسيط، ومفتاح الرسالة التي يراها المستخدم.
+/// سبب فشل طلب البوابة، ومفتاح الرسالة التي يراها المستخدم.
 enum LlmFailure {
   notConfigured('assistantInvalidKey'),
   unreachable('assistantMcpError'),
@@ -124,74 +122,66 @@ class LlmException implements Exception {
   String toString() => 'LlmException: ${failure.name} $detail';
 }
 
-// ─── نماذج بيانات الاستجابة (مطابقة لصيغة OpenAI) ────────────────────
+/// سبب امتناع مداد عن سؤال خارج نطاقه.
+enum MidadRefusal { sectarian, offTopic }
 
-/// نتيجة طلب chat/completion، تحوي الردّ النصي و/أو طلبات الأدوات.
-class LlmResponse {
-  final String content;
-  final List<LlmToolCall> toolCalls;
-  const LlmResponse({required this.content, this.toolCalls = const []});
-
-  factory LlmResponse.fromJson(Map<String, dynamic> json) {
-    final choices = (json['choices'] as List?) ?? [];
-    if (choices.isEmpty) {
-      return const LlmResponse(content: '');
-    }
-    final firstChoice = choices.first as Map<String, dynamic>;
-    final message = (firstChoice['message'] as Map<String, dynamic>?) ?? {};
-    final content = message['content']?.toString() ?? '';
-
-    final rawToolCalls = message['tool_calls'] as List? ?? [];
-    final toolCalls = rawToolCalls
-        .map((t) => LlmToolCall.fromJson(t as Map<String, dynamic>))
-        .toList();
-
-    return LlmResponse(content: content, toolCalls: toolCalls);
-  }
-
-  bool get hasToolCalls => toolCalls.isNotEmpty;
-}
-
-/// طلب استدعاء أداة واحد من جانب النموذج.
-class LlmToolCall {
-  final String id;
-  final String name;
-  final Map<String, dynamic> arguments;
-
-  const LlmToolCall({
-    required this.id,
-    required this.name,
-    required this.arguments,
+/// رد البوابة على سؤال: الأدوات التي نُفّذت ونتائجها.
+class MidadAnswer {
+  const MidadAnswer({
+    this.refusal,
+    this.isReviewed = true,
+    this.calls = const [],
   });
 
-  factory LlmToolCall.fromJson(Map<String, dynamic> json) {
-    final function = (json['function'] as Map<String, dynamic>?) ?? {};
-    final rawArgs = function['arguments'];
-    Map<String, dynamic> args;
-    if (rawArgs is String) {
-      try {
-        final decoded = jsonDecode(rawArgs);
-        args = decoded is Map<String, dynamic>
-            ? decoded
-            : Map<String, dynamic>.from(decoded as Map);
-      } catch (_) {
-        args = {};
-      }
-    } else if (rawArgs is Map) {
-      args = Map<String, dynamic>.from(rawArgs);
-    } else {
-      args = {};
-    }
-    return LlmToolCall(
-      id: json['id']?.toString() ?? '',
-      name: function['name']?.toString() ?? '',
-      arguments: args,
+  factory MidadAnswer.fromJson(Map<String, dynamic> json) => MidadAnswer(
+    refusal: switch (json['refused']) {
+      null => null,
+      'sectarian' => MidadRefusal.sectarian,
+      _ => MidadRefusal.offTopic,
+    },
+    isReviewed: json['reviewed'] == true,
+    calls: [
+      for (final call in json['calls'] as List)
+        if (call is Map<String, dynamic>) ?MidadCall.tryParse(call),
+    ],
+  );
+
+  final MidadRefusal? refusal;
+
+  /// هل فحص نموذجٌ صلة نتائج البحث بالسؤال؟
+  final bool isReviewed;
+
+  final List<MidadCall> calls;
+}
+
+/// أداة نفّذتها البوابة. [result] فارغة إن تعذّر على البوابة الوصول إلى
+/// خادمها، فينفّذها التطبيق بنفسه.
+class MidadCall {
+  const MidadCall({
+    required this.source,
+    required this.tool,
+    this.arguments = const {},
+    this.result,
+  });
+
+  /// null لخادم لا يعرفه هذا الإصدار من التطبيق.
+  static MidadCall? tryParse(Map<String, dynamic> json) {
+    final source = QuotationSource.values.asNameMap()[json['source']];
+    final tool = json['tool'];
+    if (source == null || tool is! String) return null;
+    return MidadCall(
+      source: source,
+      tool: tool,
+      arguments: json['arguments'] as Map<String, dynamic>? ?? const {},
+      result: switch (json['result']) {
+        final Map<String, dynamic> result => McpToolResult.fromJson(result),
+        _ => null,
+      },
     );
   }
 
-  Map<String, dynamic> toOpenAiJson() => {
-    'id': id,
-    'type': 'function',
-    'function': {'name': name, 'arguments': jsonEncode(arguments)},
-  };
+  final QuotationSource source;
+  final String tool;
+  final Map<String, dynamic> arguments;
+  final McpToolResult? result;
 }

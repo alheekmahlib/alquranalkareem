@@ -9,7 +9,7 @@ class ToolCallIndicator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = context.theme;
-    final sections = MidadSection.searchedBy(toolName, category: 'mixed');
+    final sections = MidadSection.searchedBy(toolName);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 6),
