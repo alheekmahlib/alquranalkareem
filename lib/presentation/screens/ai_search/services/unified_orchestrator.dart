@@ -1,34 +1,38 @@
 part of '../ai_search.dart';
 
-/// مصدر الأداة: أي خادم MCP يقدّمها.
-enum _McpSource { tafsir, heekmah, seerah }
-
-/// منسّق المحادثة الموحَّد — يدمج خادمَي tafsir-mcp و alheekmah-mcp.
+/// منسّق محادثة مداد: يصنّف السؤال، ثم ينفّذ أدوات البحث التي يختارها النموذج.
 ///
-/// يجمع أدوات الخادمين في قائمة واحدة، ويصنّف سؤال المستخدم مسبقاً (pre-classification)
-/// لتقليل الأدوات المرسلة للنموذج (توفير tokens وتقليل التشتت). ثم يوجّه كل استدعاء أداة
-/// للخادم الصحيح بناءً على اسمها.
+/// **المبدأ الجوهري (مكافحة التحريف):** النموذج يختار أين يُبحث فقط. النصوص
+/// تُنقل من نتائج MCP إلى البطاقات مباشرةً عبر [QuotationExtractor]، ورسالة
+/// البحث ([SearchReport]) تُبنى من الأدوات المنفَّذة؛ فلا يرى المستخدم كلمة
+/// كتبها النموذج.
 ///
-/// التدفق:
-///   1. يصنّف السؤال في جولة LLM خفيفة (لا أدوات) → مجال واحد.
-///   2. يرفض فوراً (رسالة ثابتة، لا أدوات ولا بحث) إن كان السؤال طائفياً
-///      (مذهب الشيعة) أو خارج العلوم الإسلامية كلياً.
-///   3. يهيّئ الخوادم ويبني خريطة (اسم الأداة → الخادم)، ويختار الأدوات
-///      المناسبة فقط للتصنيف.
-///   4. حلقة tool calling، و_executeTool يوجّه كل استدعاء للخادم الصحيح.
-///
-/// رسائل النظام (التصنيف والإجابة) يملكها وسيط مداد على الخادم؛ التطبيق
-/// يرسل نوع الطلب [MidadMode] فقط.
+/// فشل أداة لا يوقف السؤال: يُخبَر به النموذج ليصحّح طلبه، ويُذكر القسم
+/// المتعذّر للمستخدم.
 class UnifiedOrchestrator {
-  UnifiedOrchestrator();
+  UnifiedOrchestrator({
+    LlmService? llm,
+    McpClient? tafsir,
+    McpClient? heekmah,
+    McpClient? seerah,
+    String? Function(int surah, int ayah)? ayahText,
+  }) : _llm = llm ?? LlmService(),
+       _ayahText = ayahText,
+       _servers = {
+         QuotationSource.tafsir: tafsir ?? McpClient.tafsir,
+         QuotationSource.heekmah: heekmah ?? McpClient.heekmah,
+         QuotationSource.seerah: seerah ?? McpClient.seerah,
+       };
 
-  final _llm = LlmService();
-  final _tafsirMcp = TafsirMcpClient();
-  final _heekmahMcp = HeekmahMcpClient();
-  final _seerahMcp = SeerahMcpClient();
+  final LlmService _llm;
+  final Map<QuotationSource, McpClient> _servers;
 
-  /// الحد الأقصى لعدد جولات استدعاء الأدوات.
-  static const int maxIterations = 4;
+  /// نص الآية المشكول من مصحف التطبيق إن توفر؛ الخادم يعيدها بلا تشكيل.
+  final String? Function(int surah, int ayah)? _ayahText;
+
+  /// جولة إجبارية ثم جولة حرة: تكفي لبحث ثم جلب، وتصحيح طلب فاشل. لا جولة
+  /// صياغة بعدهما لأن نص النموذج لا يُعرض.
+  static const int _maxToolRounds = 2;
 
   /// رفض ثابت للأسئلة الطائفية (تصنيف `sectarian`) — لا يُولَّد من الـ LLM
   /// لضمان رفض نظيف لا ينهار في حلقات تكرار مع النماذج الصغيرة.
@@ -45,787 +49,412 @@ class UnifiedOrchestrator {
       'وهذا السؤال خارج نطاق تخصصي.\n\n'
       'يسعدني خدمتك في أي موضوع إسلامي.';
 
+  static const _categories = {
+    'quran',
+    'hadith',
+    'fiqh',
+    'aqeedah',
+    'seerah',
+    'narrator',
+    'mixed',
+    'sectarian',
+    'off_topic',
+  };
+
   bool _isProcessing = false;
 
-  /// خريطة: اسم الأداة → الخادم الذي يقدّمها (تُبنى بعد listTools).
-  Map<String, _McpSource> _toolToSource = {};
-
-  /// ذاكرات مؤقتة لأدوات كل خادم (تُبنى مرة واحدة بعد التهيئة).
-  List<McpTool> _tafsirTools = const [];
-  List<McpTool> _heekmahTools = const [];
-  List<McpTool> _seerahTools = const [];
-
-  /// يعالج رسالة المستخدم في المحادثة الموحَّدة.
+  /// يعالج آخر رسالة للمستخدم في [state] ويضيف إليها الرد أو رسالة الخطأ.
   ///
-  /// **المبدأ الجوهري (مكافحة التحريف):** النصوص المنقولة من الكتب (أحاديث،
-  /// آيات، تفاسير، أقوال علماء) تُستخرج مباشرةً من نتائج MCP عبر [QuotationExtractor]
-  /// وتُخزَّن كـ [Quotation] منفصلة. الـ LLM **لا يرى النصوص الكاملة إطلاقاً** —
-  /// يرى فقط ملخصاً قصيراً (`llmSummary`) يصف ما وُجد. هذا يضمن نسخاً حرفياً
-  /// بلا أي تحريف أو إعادة صياغة، بصرف النظر عن قوة النموذج أو التزامه بالتعليمات.
+  /// [isCurrent] تعيد false إن بدأ المستخدم محادثة أخرى، فيُهمل الرد.
   Future<void> handleUserMessage({
     required String userText,
     required AiSearchState state,
-    void Function(LlmProvider fallbackProvider)? onFallback,
     bool Function()? isCurrent,
   }) async {
-    bool active() => isCurrent?.call() ?? true;
-    if (_isProcessing) return;
-    if (userText.trim().isEmpty) return;
+    if (_isProcessing || userText.trim().isEmpty) return;
     _isProcessing = true;
+    bool active() => isCurrent?.call() ?? true;
 
     state.assistantError.value = '';
-    state.isAssistantThinking.value = true;
     state.currentToolName.value = '';
-
-    // الاقتباسات المنقولة المجمَّعة من كل أدوات MCP (لا تمر عبر LLM).
-    final collectedQuotations = <Quotation>[];
-
+    state.isAssistantThinking.value = true;
     try {
-      // 1) تصنيف خفيف للسؤال (جولة LLM واحدة بلا أدوات) — يسبق تهيئة الخوادم
-      // حتى يُرفض السؤال الخارج عن النطاق فوراً دون مصافحة MCP أو بحث.
-      final provider = state.selectedProvider.value;
-      final history = state.assistantMessagesToOpenAi();
-      final category = await _classify(
-        userText,
-        provider,
-        onFallback,
-        history.take(history.length - 1).toList(),
-      );
+      final category = await _classify(state.assistantMessagesToOpenAi());
       if (!active()) return;
-      log('Unified category: $category', name: 'Unified');
-
-      // 2) رفض فوري للأسئلة الخارجة عن نطاق المساعد — برسالة ثابتة لا تُولَّد
-      // من الـ LLM (تمنع انهيارات التكرار)، ودون أي بحث في المكتبة:
-      // - sectarian: أسئلة مذهب الشيعة وخلافاته الطائفية.
-      // - off_topic: ما ليس من العلوم الإسلامية أصلاً.
+      log('Category: $category', name: 'Unified');
       if (category == 'sectarian' || category == 'off_topic') {
-        state.isAssistantThinking.value = false;
         state.addAssistantMessage(
           category == 'sectarian' ? _sectarianRefusal : _offTopicRefusal,
         );
         return;
       }
 
-      // 3) تأكد من تهيئة كلا الخادمين + بناء خريطة الأدوات.
-      await _ensureAllInitialized();
+      final search = _Search(category);
+      final error = await _runSearch(search, state, active);
       if (!active()) return;
-      _buildToolMap();
-
-      // 4) اختيار الأدوات المناسبة بناءً على التصنيف.
-      // Passage IDs are scoped to their MCP server; let the UI fetch them
-      // with an explicit source instead of accepting an ambiguous model call.
-      final selectedTools = _selectToolsForCategory(category)
-          .where(
-            (tool) => (tool['function'] as Map?)?['name'] != 'fetch_passage',
-          )
-          .toList();
-      // ابنِ مجموعة بأسماء الأدوات المختارة فعلاً — تُستخدم للتحقق من استدعاءات
-      // الـ LLM لمنع تنفيذ أدوات لم تُعرَض عليه (بعض النماذج تهلوس أسماء أدوات).
-      final selectedToolNames = selectedTools
-          .map((t) => (t['function'] as Map?)?['name'] as String?)
-          .whereType<String>()
-          .toSet();
-      log(
-        'Unified tools selected: ${selectedTools.length} for category "$category": '
-        '${selectedTools.map((t) => (t['function'] as Map?)?['name'] ?? '?').join(', ')}',
-        name: 'Unified',
-      );
-
-      // 5) ابنِ سجل الرسائل (history + الرسالة الجديدة). رسالة النظام يضيفها
-      // وسيط مداد على الخادم.
-      // نستخدم var (لا final) لأن الجولات بلا أدوات تستبدل القائمة بنسخة منظَّفة.
-      var messages = <Map<String, dynamic>>[
-        ...state.assistantMessagesToOpenAi(),
-      ];
-
-      // 6) حلقة tool calling.
-      // استراتيجية الجولات (4 جولات فقط):
-      // - الجولة 0: أجبر النموذج على البحث (forceToolUse + أدوات بحث فقط).
-      // - الجولة 1: اتركه حرّاً (قد يطلب fetch_passage أو يصيغ الإجابة).
-      // - الجولة 2+: لا أدوات (أجبره على صياغة الإجابة من النتائج المتاحة).
-      // هذا يمنع تضييع الجولات في إعادة البحث بنفس الـ query.
-      final searchOnlyTools = selectedTools
-          .where((t) => (t['function'] as Map?)?['name'] != 'fetch_passage')
-          .toList();
-      for (int iteration = 0; iteration < maxIterations; iteration++) {
-        // بعد جولتين، أجبر النموذج على صياغة الإجابة (لا أدوات).
-        final bool noTools = iteration >= 2;
-        final List<Map<String, dynamic>> toolsForThisIteration;
-        final bool forceThisIteration;
-        if (noTools) {
-          toolsForThisIteration = const [];
-          forceThisIteration = false;
-          // نظّف السياق قبل الجولات بلا أدوات: انزع رسائل role:tool وحقول tool_calls.
-          // هذا يمنع النموذج من رؤية سياق تناقضي ("كنت أستدعي أدوات والآن لا أدوات")
-          // فيهلوس استدعاءات أدوات كنص خام (<invoke name=...>).
-          messages = _sanitizeMessagesForFinalAnswer(messages);
-        } else if (iteration == 0) {
-          toolsForThisIteration = searchOnlyTools;
-          forceThisIteration = true;
-        } else {
-          toolsForThisIteration = selectedTools;
-          forceThisIteration = false;
-        }
-        state.isAssistantThinking.value = true;
-        final resp = await _llm.chatCompletion(
-          messages: messages,
-          tools: toolsForThisIteration,
-          provider: state.selectedProvider.value,
-          onFallback: onFallback,
-          forceToolUse: forceThisIteration,
-        );
-
-        if (!active()) return;
-        if (!resp.hasToolCalls) {
-          // إجابة نهائية من الـ LLM (مقدمة/خلاصة فقط — لا نصوص منقولة).
-          state.isAssistantThinking.value = false;
-          state.currentToolName.value = '';
-          final finalAnswer = collectedQuotations.isEmpty
-              ? 'لم أعثر على نصوص موثقة كافية للإجابة عن سؤالك.'
-              : 'إليك النصوص التي عُثر عليها في المصادر المتاحة:';
-          state.addAssistantMessage(
-            finalAnswer,
-            quotations: collectedQuotations,
-          );
-          return;
-        }
-
-        // أضف رسالة الـ assistant التي تحوي tool_calls.
-        messages.add({
-          'role': 'assistant',
-          'content': resp.content,
-          'tool_calls': _toolCallsToOpenAiJson(resp.toolCalls),
-        });
-
-        // نفّذ كل أداة وأضف نتيجتها.
-        state.isAssistantThinking.value = false;
-        for (final call in resp.toolCalls) {
-          // تحقق من أن الأداة مُختارة فعلاً لهذا التصنيف — بعض النماذج
-          // تهلوس أسماء أدوات لم تُعرَض عليها (مثل search_all_sections لسؤال
-          // عن راوٍ). نتحقق من selectedToolNames وليس _toolToSource العام.
-          if (!selectedToolNames.contains(call.name)) {
-            log(
-              'Unified: tool "${call.name}" not in selected set for '
-              'category "$category" — skipping',
-              name: 'Unified',
-            );
-            messages.add({
-              'role': 'tool',
-              'tool_call_id': call.id,
-              'content':
-                  'هذه الأداة غير متاحة لهذا النوع من الأسئلة. '
-                  'الأدوات المتاحة هي: ${selectedToolNames.join(', ')}. '
-                  'استخدم إحداها أو أجب من النتائج المتاحة.',
-            });
-            continue;
-          }
-          state.currentToolName.value = call.name;
-          final rawResult = await _executeTool(call, category);
-          if (!active()) return;
-          log(
-            'Unified tool result: ${call.name}, ${rawResult.length} chars',
-            name: 'Unified',
-          );
-
-          // ─── قلب مكافحة التحريف ───
-          // استخرج الاقتباسات المنقولة من نتيجة MCP. هذه الاقتباسات تُخزَّن
-          // منفصلةً ولا تُمرَّر للـ LLM إطلاقاً (تُعرض للمستخدم مباشرةً في بطاقات).
-          final source = _toolToSource[call.name] ?? _McpSource.tafsir;
-          final extraction = QuotationExtractor.extract(
-            toolResult: rawResult,
-            toolName: call.name,
-            source: source,
-          );
-          collectedQuotations.addAll(extraction.quotations);
-          log(
-            'Unified: extracted ${extraction.quotations.length} quotations from "${call.name}" '
-            '(LLM sees summary: ${extraction.llmSummary.length} chars, not full text)',
-            name: 'Unified',
-          );
-
-          // مرّر للـ LLM الملخص الآمن فقط (لا النص الكامل) — هذا يمنع إعادة الصياغة.
-          messages.add({
-            'role': 'tool',
-            'tool_call_id': call.id,
-            'content': extraction.llmSummary,
-          });
-        }
-        state.currentToolName.value = '';
-      }
-
-      // بلغنا الحد الأقصى — اطلب رداً نهائياً بلا أدوات.
-      state.isAssistantThinking.value = true;
-      await _llm.chatCompletion(
-        messages: messages,
-        tools: const [],
-        provider: state.selectedProvider.value,
-        onFallback: onFallback,
-      );
-      if (!active()) return;
-      state.isAssistantThinking.value = false;
-      final fallbackAnswer = collectedQuotations.isEmpty
-          ? 'لم أعثر على نصوص موثقة كافية للإجابة عن سؤالك.'
-          : 'إليك النصوص التي عُثر عليها في المصادر المتاحة:';
-      state.addAssistantMessage(
-        fallbackAnswer,
-        quotations: collectedQuotations,
-      );
-    } on LlmException catch (e) {
-      if (!active()) return;
-      // حتى عند خطأ الـ LLM، اعرض الاقتباسات المجمَّعة إن وُجدت.
-      state.isAssistantThinking.value = false;
-      state.currentToolName.value = '';
-      if (collectedQuotations.isNotEmpty) {
-        // اعرض النصوص المنقولة مباشرةً مع تنبيه لخطأ الصياغة.
+      final report = search.report;
+      if (search.hasAnswer) {
+        final quotations = search.quotations.map(_withMushafText).toList();
         state.addAssistantMessage(
-          'assistantQuotationsOnly'.tr,
-          quotations: collectedQuotations,
+          report.toText(quotations),
+          quotations: quotations,
+          report: report,
         );
       } else {
-        state.assistantError.value = _translateLlmError(e.message);
+        state.assistantError.value =
+            (error ??
+                    (report.unavailable.isEmpty
+                        ? LlmFailure.unexpected
+                        : LlmFailure.unreachable))
+                .messageKey
+                .tr;
       }
-      log('LLM error: ${e.message}', name: 'Unified');
-    } on McpException catch (e) {
-      if (!active()) return;
-      state.isAssistantThinking.value = false;
-      state.currentToolName.value = '';
-      if (collectedQuotations.isNotEmpty) {
-        state.addAssistantMessage(
-          'تعذر إكمال البحث. النصوص المتاحة:',
-          quotations: collectedQuotations,
-        );
-      } else {
-        state.assistantError.value = 'assistantMcpError'.tr;
-      }
-      log('MCP error: ${e.message}', name: 'Unified');
     } catch (e, stack) {
-      if (!active()) return;
-      state.isAssistantThinking.value = false;
-      state.currentToolName.value = '';
-      // عند خطأ غير متوقع، اعرض الاقتباسات إن وُجدت كذلك.
-      if (collectedQuotations.isNotEmpty) {
-        state.addAssistantMessage(
-          'assistantQuotationsOnly'.tr,
-          quotations: collectedQuotations,
-        );
-      } else {
+      log('Orchestrator error: $e\n$stack', name: 'Unified');
+      if (active()) {
         state.assistantError.value = 'assistantUnexpectedError'.tr;
       }
-      log('Unified orchestrator error: $e\n$stack', name: 'Unified');
     } finally {
       _isProcessing = false;
-    }
-  }
-
-  // ─── التهيئة وخريطة الأدوات ──────────────────────────────────────
-
-  /// يهيّئ كل الخوادم ويتأكد أن قوائم الأدوات محمّلة.
-  Future<void> _ensureAllInitialized() async {
-    await _tafsirMcp.ensureInitialized();
-    // HeekmahMcpClient قد لا يكون مُهيّأ (HEEKMAH_MCP_ENDPOINT فارغ في .env).
-    // نتسامح مع فشله — الخادم القرآني يكفي لوحده.
-    try {
-      await _heekmahMcp.ensureInitialized();
-    } catch (e) {
-      log(
-        'Heekmah MCP unavailable (endpoint may be empty): $e',
-        name: 'Unified',
-      );
-    }
-    // SeerahMcpClient على حساب منفصل — نتسامح مع فشله أيضاً.
-    try {
-      await _seerahMcp.ensureInitialized();
-    } catch (e) {
-      log(
-        'Seerah MCP unavailable (endpoint may be empty): $e',
-        name: 'Unified',
-      );
-    }
-    _tafsirTools = _tafsirMcp.tools;
-    _heekmahTools = _heekmahMcp.tools;
-    _seerahTools = _seerahMcp.tools;
-  }
-
-  /// يبني خريطة (اسم الأداة → الخادم) من قوائم الأدوات.
-  ///
-  /// **مهم:** خادما heekmah و seerah يتشاركان نفس أسماء الأدوات
-  /// (`search_all_sections`, `search_fiqh`, `search_hadith`, `search_aqeedah`,
-  /// `fetch_passage`)، لكنهما مختلفان في البيانات:
-  /// - heekmah: يحوي الفقه والحديث والعقيدة (والسيرة جزئياً).
-  /// - seerah: يحوي السيرة والتاريخ فقط (128K صف).
-  ///
-  /// قاعدة التوجيه:
-  /// - `search_seerah` → خادم seerah.
-  /// - كل الأدوات الأخرى (search_all_sections, search_fiqh, search_hadith,
-  ///   search_aqeedah, fetch_passage) → خادم heekmah (له الأولوية لأنه شامل).
-  ///
-  /// لو مررنا بالعكس، ستُرسل أسئلة الفقه لخادم seerah الذي يحوي سيرة فقط!
-  void _buildToolMap() {
-    _toolToSource = {};
-    for (final t in _tafsirTools) {
-      _toolToSource[t.name] = _McpSource.tafsir;
-    }
-    // heekmah أولاً (له الأولوية للأدوات المشتركة لأنه شامل).
-    for (final t in _heekmahTools) {
-      _toolToSource[t.name] = _McpSource.heekmah;
-    }
-    // seerah: فقط `search_seerah` تُوجَّه لخادم السيرة.
-    // الأدوات الأخرى (search_all_sections, search_fiqh, ...) تبقى على heekmah.
-    for (final t in _seerahTools) {
-      if (t.name == 'search_seerah') {
-        _toolToSource[t.name] = _McpSource.seerah;
-      }
-      if (t.name == 'search_narrator') {
-        _toolToSource[t.name] = _McpSource.seerah;
+      if (active()) {
+        state.isAssistantThinking.value = false;
+        state.currentToolName.value = '';
       }
     }
   }
 
-  // ─── التصنيف المسبق ──────────────────────────────────────────────
+  Quotation _withMushafText(Quotation quotation) {
+    if (quotation.type != QuotationType.ayah) return quotation;
+    final text = switch ((quotation.surah, quotation.ayah)) {
+      (final int surah, final int ayah) => _ayahText?.call(surah, ayah),
+      _ => null,
+    };
+    return text == null || text.isEmpty ? quotation : quotation.withText(text);
+  }
 
-  /// يصنّف سؤال المستخدم في جولة LLM خفيفة (لا أدوات، لا تاريخ).
-  /// يرجع أحد: quran, hadith, fiqh, aqeedah, seerah, narrator, mixed,
-  /// sectarian, off_topic.
-  ///
-  /// الفئتان الأخيرتان تؤديان لرفض فوري برسالة ثابتة في [handleUserMessage]:
-  /// - `sectarian`: أي سؤال يخص مذهب الشيعة (عقائده، خلافاته، مقارناته، شبهاته).
-  /// - `off_topic`: ما ليس من العلوم الإسلامية أصلاً (رياضيات، برمجة، ترفيه...).
-  Future<String> _classify(
-    String userText,
-    LlmProvider provider,
-    void Function(LlmProvider)? onFallback,
-    List<Map<String, dynamic>> history,
-  ) async {
-    const validCategories = [
-      'quran',
-      'hadith',
-      'fiqh',
-      'aqeedah',
-      'seerah',
-      'narrator',
-      'mixed',
-      'sectarian',
-      'off_topic',
-    ];
+  /// تصنيف السؤال في سياق المحادثة. عند الفشل `mixed`: البحث في كل المصادر.
+  Future<String> _classify(List<Map<String, dynamic>> messages) async {
     try {
-      // تعليمات التصنيف يملكها وسيط مداد (mode: classify) ويعيد كلمة واحدة.
-      final resp = await _llm.chatCompletion(
-        messages: [
-          ...history,
-          {'role': 'user', 'content': userText},
-        ],
-        tools: const [],
-        provider: provider,
-        onFallback: onFallback,
+      final response = await _llm.chatCompletion(
+        messages: messages,
         mode: MidadMode.classify,
       );
-      final result = resp.content.trim().toLowerCase();
-      // قد يرجع الـ LLM كلمة مع شرح — خذ الكلمة الأولى.
-      final firstWord = result.split(RegExp(r'[\s,.]')).first.trim();
-      return validCategories.contains(firstWord) ? firstWord : 'mixed';
-    } catch (e) {
-      log('Classification failed, falling back to mixed: $e', name: 'Unified');
+      final word = response.content.trim().toLowerCase();
+      return _categories.contains(word) ? word : 'mixed';
+    } on LlmException catch (e) {
+      log('Classification failed: $e', name: 'Unified');
       return 'mixed';
     }
   }
 
-  // ─── اختيار الأدوات حسب التصنيف ─────────────────────────────────
-
-  /// يختار الأدوات المناسبة للتصنيف من كل الخوادم.
-  ///
-  /// **مبدأ التصميم:**
-  /// - أدوات tafsir-mcp تُضاف **دائماً** لكل التصنيفات، لأن المستخدم قد يحتاج
-  ///   آية قرآنية أو سبب نزولها أو تفسيرها في أي سياق (حتى في سؤال فقهي قد يُستدل
-  ///   بآية). أدوات tafsir فريدة الأسماء ولا تتعارض مع أدوات heekmah/seerah.
-  /// - أدوات heekmah (`search_all_sections`, `fetch_passage`) للأقسام الشرعية.
-  /// - `search_seerah` للسيرة.
-  ///
-  /// **مهم:** لو أضفنا tafsir فقط لـ `quran`، فلن يستطيع الـ LLM جلب آية أو
-  /// سبب نزولها عند سؤال مُصنَّف `mixed` أو `fiqh` (مثل «سبب نزول آية كذا»).
-  List<Map<String, dynamic>> _selectToolsForCategory(String category) {
-    final selected = <McpTool>[];
-
-    // أدوات tafsir-mcp تُضاف دائماً (آيات، تفاسير، أسباب نزول، إعراب، إحصاءات)
-    // **باستثناء** narrator — البحث عن راوٍ لا يحتاج آيات/تفاسير، وإتاحتها
-    // قد يُغرى الـ LLM باستدعائها وإضافة نتائج غير مرتبطة.
-    if (category != 'narrator') {
-      selected.addAll(_tafsirTools);
-    }
-
-    switch (category) {
-      case 'quran':
-        // القرآن: أدوات tafsir كافية (أُضيفت أعلاه) — لا حاجة لأدوات الأقسام.
-        break;
-
-      case 'hadith':
-      case 'fiqh':
-      case 'aqeedah':
-        // قسم شرعي محدد: search_all_sections (موثوقة) + fetch_passage.
-        // الفلترة بقسم تتم جهة العميل في _executeTool (حقل «القسم» في كل نتيجة).
-        if (HeekmahMcpClient.isConfigured) {
-          selected.addAll(
-            _heekmahTools.where((t) => t.name == 'search_all_sections'),
-          );
-          selected.addAll(
-            _heekmahTools.where((t) => t.name == 'fetch_passage'),
-          );
-        }
-        break;
-
-      case 'seerah':
-        // السيرة: search_seerah من خادم السيرة المنفصل (128K صف وحدها) + fetch_passage.
-        // fallback لـ search_all_sections إن لم يكن خادم السيرة مهيّأً.
-        if (SeerahMcpClient.isConfigured && _seerahTools.isNotEmpty) {
-          selected.addAll(
-            _seerahTools.where(
-              (t) => t.name == 'search_seerah' || t.name == 'fetch_passage',
-            ),
-          );
-        } else if (HeekmahMcpClient.isConfigured) {
-          selected.addAll(
-            _heekmahTools.where(
-              (t) =>
-                  t.name == 'search_all_sections' || t.name == 'fetch_passage',
-            ),
-          );
-        }
-        break;
-
-      case 'narrator':
-        // الرواة: search_narrator من خادم السيرة (42K راوي).
-        if (SeerahMcpClient.isConfigured && _seerahTools.isNotEmpty) {
-          selected.addAll(
-            _seerahTools.where((t) => t.name == 'search_narrator'),
-          );
-        }
-        break;
-
-      case 'mixed':
-      default:
-        // mixed: search_all_sections + fetch_passage + search_seerah.
-        // أدوات tafsir أُضيفت أعلاه دائماً.
-        if (HeekmahMcpClient.isConfigured) {
-          selected.addAll(
-            _heekmahTools.where((t) => t.name == 'search_all_sections'),
-          );
-          selected.addAll(
-            _heekmahTools.where((t) => t.name == 'fetch_passage'),
-          );
-        }
-        if (SeerahMcpClient.isConfigured && _seerahTools.isNotEmpty) {
-          selected.addAll(_seerahTools.where((t) => t.name == 'search_seerah'));
-          // أضف search_narrator لـ mixed أيضاً — قد يشمل السؤال راوياً.
-          selected.addAll(
-            _seerahTools.where((t) => t.name == 'search_narrator'),
-          );
-        }
-        break;
-    }
-
-    return selected.map((t) => t.toOpenAiFunction()).toList();
-  }
-
-  // ─── تنفيذ الأدوات والتوجيه ──────────────────────────────────────
-
-  /// ينفّذ أداة واحدة ويوجّهها للخادم الصحيح حسب اسمها.
-  ///
-  /// [category] = تصنيف السؤال (fiqh/hadith/aqeedah/seerah/...)، يُستخدم لفلترة
-  /// نتائج `search_all_sections` حسب القسم لمنع ظهور نصوص من أقسام غير مرتبطة.
-  Future<String> _executeTool(LlmToolCall call, String category) async {
-    final source = _toolToSource[call.name];
-    try {
-      final McpToolResult result;
-      if (source == _McpSource.seerah) {
-        result = await _seerahMcp.callTool(call.name, call.arguments);
-      } else if (source == _McpSource.heekmah) {
-        result = await _heekmahMcp.callTool(call.name, call.arguments);
-      } else {
-        result = await _tafsirMcp.callTool(call.name, call.arguments);
-      }
-      if (result.isError) {
-        throw McpException('فشل تنفيذ الأداة ${call.name}');
-      }
-
-      var text = result.text.trim();
-
-      // فلترة جهة العميل: لو الأداة search_all_sections والتصنيف محدد (fiqh/hadith/...)،
-      // احذف النتائج التي قسمها لا يطابق التصنيف. هذا يمنع ظهور نتائج السيرة
-      // مثلاً في سؤال فقهي، رغم أن search_all_sections تبحث في كل الأقسام.
-      // كل نتيجة تحوي سطراً مثل: «| القسم: الفقه» أو «| القسم: الحديث».
-      if (call.name == 'search_all_sections' && source == _McpSource.heekmah) {
-        text = _filterResultsBySection(text, category);
-      }
-
-      // sanitize مناسب حسب المصدر.
-      String finalText;
-      if (source == _McpSource.tafsir) {
-        finalText = _sanitizeTafsirOutput(result.text);
-      } else {
-        finalText = text;
-      }
-
-      return finalText;
-    } catch (e) {
-      throw McpException('فشل استدعاء الأداة ${call.name}: $e');
-    }
-  }
-
-  /// يجلب النص الكامل لقطعة من خادم heekmah أو seerah عبر `fetch_passage`.
-  ///
-  /// يُستدعى من زر "عرض النص الكامل" في [QuotationCard] عند توفّر [Quotation.passageId].
-  /// يُعيد النص الكامل المنظَّف، أو null عند الفشل.
-  /// يجرب heekmah أولاً (لأنه الشامل)، ثم seerah كـ fallback.
-  Future<String?> fetchFullPassage(
-    QuotationSource source,
-    int passageId,
+  /// ينفّذ جولات البحث ويجمع نتائجها في [search]. يعيد سبب توقف النموذج إن
+  /// توقف؛ وما جُمع قبله يبقى صالحاً للعرض.
+  Future<LlmFailure?> _runSearch(
+    _Search search,
+    AiSearchState state,
+    bool Function() active,
   ) async {
-    // Do not guess a different database: IDs can overlap across servers.
-    if (source == QuotationSource.heekmah && HeekmahMcpClient.isConfigured) {
-      return _tryFetchPassage(passageId, _McpSource.heekmah);
-    }
-    if (source == QuotationSource.seerah && SeerahMcpClient.isConfigured) {
-      return _tryFetchPassage(passageId, _McpSource.seerah);
+    final tools = await _toolsFor(search);
+    if (tools.isEmpty) return LlmFailure.unreachable;
+    final offered = [
+      for (final (tool, _) in tools.values) tool.toOpenAiFunction(),
+    ];
+    final messages = [...state.assistantMessagesToOpenAi()];
+
+    for (var round = 0; round < _maxToolRounds && active(); round++) {
+      state.isAssistantThinking.value = true;
+      final LlmResponse response;
+      try {
+        response = await _llm.chatCompletion(
+          messages: messages,
+          tools: offered,
+          forceToolUse: round == 0,
+        );
+      } on LlmException catch (e) {
+        log('$e', name: 'Unified');
+        return e.failure;
+      }
+      if (!active() || !response.hasToolCalls) return null;
+
+      messages.add({
+        'role': 'assistant',
+        'content': '',
+        'tool_calls': [
+          for (final call in response.toolCalls) call.toOpenAiJson(),
+        ],
+      });
+      state.isAssistantThinking.value = false;
+      for (final call in response.toolCalls) {
+        final tool = tools[call.name];
+        final String reply;
+        if (tool == null) {
+          // بعض النماذج تطلب أدوات لم تُعرض عليها.
+          reply = 'أداة غير متاحة. المتاح: ${tools.keys.join('، ')}.';
+        } else {
+          state.currentToolName.value = call.name;
+          reply = await _execute(call, tool.$2, search);
+          if (!active()) return null;
+        }
+        messages.add({
+          'role': 'tool',
+          'tool_call_id': call.id,
+          'content': reply,
+        });
+      }
+      state.currentToolName.value = '';
     }
     return null;
   }
 
-  /// محاولة جلب قطعة من خادم محدد. يعيد null عند الفشل.
-  Future<String?> _tryFetchPassage(int passageId, _McpSource source) async {
+  // ─── الخوادم والأدوات ────────────────────────────────────────────
+
+  /// خوادم التصنيف وأدواتها غير القرآنية.
+  ///
+  /// أدوات خادم التفسير (null: كلها) تُعرض مع كل تصنيف عدا الرواة، لأن السؤال
+  /// الفقهي مثلاً قد يحتاج آية. وأسماء أدوات خادمي المكتبة مشتركة بينهما
+  /// والبيانات مختلفة، فلكل خادم أدواته المحددة.
+  static Map<QuotationSource, Set<String>?> _plan(String category) =>
+      switch (category) {
+        'quran' => {QuotationSource.tafsir: null},
+        'hadith' || 'fiqh' || 'aqeedah' => {
+          QuotationSource.tafsir: null,
+          QuotationSource.heekmah: {'search_all_sections'},
+        },
+        'seerah' => {
+          QuotationSource.tafsir: null,
+          QuotationSource.seerah: {'search_seerah'},
+        },
+        'narrator' => {
+          QuotationSource.seerah: {'search_narrator'},
+        },
+        _ => {
+          QuotationSource.tafsir: null,
+          QuotationSource.heekmah: {'search_all_sections'},
+          QuotationSource.seerah: {'search_seerah', 'search_narrator'},
+        },
+      };
+
+  /// الأدوات المتاحة للسؤال، بعد تهيئة خوادمه بالتوازي. الخادم المتعطل لا
+  /// يوقف غيره، بل تُسجَّل أقسامه متعذّرة.
+  Future<Map<String, (McpTool, QuotationSource)>> _toolsFor(
+    _Search search,
+  ) async {
+    final plan = _plan(search.category);
+    if (search.category == 'seerah' &&
+        !await _isReady(QuotationSource.seerah)) {
+      // في خادم الأقسام جزء من السيرة، يكفي بديلاً.
+      plan
+        ..remove(QuotationSource.seerah)
+        ..[QuotationSource.heekmah] = {'search_all_sections'};
+    }
+    final ready = await Future.wait(plan.keys.map(_isReady));
+    final tools = <String, (McpTool, QuotationSource)>{};
+    for (final (index, MapEntry(key: source, value: names))
+        in plan.entries.indexed) {
+      if (!ready[index]) {
+        for (final name in names ?? const {'fetch_ayah', 'fetch_tafsir'}) {
+          search.markUnavailable(name);
+        }
+        continue;
+      }
+      for (final tool in _servers[source]!.tools) {
+        if (names == null || names.contains(tool.name)) {
+          tools[tool.name] = (tool, source);
+        }
+      }
+    }
+    return tools;
+  }
+
+  Future<bool> _isReady(QuotationSource source) async {
     try {
-      final McpToolResult result;
-      if (source == _McpSource.seerah) {
-        await _seerahMcp.ensureInitialized();
-        result = await _seerahMcp.callTool('fetch_passage', {'id': passageId});
+      await _servers[source]!.ensureInitialized();
+      return true;
+    } on McpException catch (e) {
+      log('$e', name: 'Unified');
+      return false;
+    }
+  }
+
+  /// ينفّذ أداة ويضيف نصوصها إلى [search]. يعيد ما يُقال للنموذج عنها.
+  Future<String> _execute(
+    LlmToolCall call,
+    QuotationSource source,
+    _Search search,
+  ) async {
+    final arguments = _withKnownSources(call.arguments);
+    if (!search.isNewCall(call.name, arguments)) {
+      return 'نُفّذت هذه الأداة بالوسائط نفسها من قبل.';
+    }
+    final McpToolResult result;
+    try {
+      result = await _servers[source]!.callTool(call.name, arguments);
+    } on McpException catch (e) {
+      log('$e', name: 'Unified');
+      search.markUnavailable(call.name, arguments);
+      return 'تعذّر الوصول إلى مصدر هذه الأداة.';
+    }
+    if (result.isError) {
+      log('${call.name} returned an error', name: 'Unified');
+      // الوسائط الخاطئة (آية خارج السورة، رمز مجهول) بحثٌ بلا نتيجة، لا عطل.
+      if (RegExp(r'validation error|is not a valid').hasMatch(result.text)) {
+        search.markSearched(call.name, arguments);
       } else {
-        await _heekmahMcp.ensureInitialized();
-        result = await _heekmahMcp.callTool('fetch_passage', {'id': passageId});
+        search.markUnavailable(call.name, arguments);
       }
-      if (result.isError) {
-        log(
-          'fetch_passage($passageId) on $source error: ${result.text}',
-          name: 'Unified',
-        );
-        return null;
-      }
-      // استخرج النص الكامل (fetch_passage يُعيد Markdown بنفس صيغة search_*).
-      final extraction = QuotationExtractor.extract(
-        toolResult: result.text,
-        toolName: 'fetch_passage',
-        source: source,
-      );
-      if (extraction.quotations.isNotEmpty) {
-        return extraction.quotations.first.text;
-      }
-      return extraction.rawText.isEmpty ? null : extraction.rawText;
-    } catch (e) {
-      log('fetch_passage($passageId) on $source failed: $e', name: 'Unified');
-      return null;
+      final reason = result.text;
+      return 'فشلت الأداة، صحّح الوسائط إن كان الخطأ فيها: '
+          '${reason.length > 500 ? reason.substring(0, 500) : reason}';
     }
-  }
-
-  /// يفلتر نتائج `search_all_sections` لتبقى فقط نتائج القسم المطلوب.
-  ///
-  /// كل نتيجة في الـ Markdown تحوي سطراً مثل:
-  /// `المصدر: ... | المؤلف: ... | المرجع: ... | القسم: الفقه`
-  /// نحذف النتائج التي قسمها لا يطابق التصنيف المطلوب.
-  /// للتصنيف `mixed` أو غير الشرعي، نُبقي كل النتائج.
-  String _filterResultsBySection(String text, String category) {
-    // خريطة: التصنيف → الكلمة المفتاحية للقسم كما تظهر في النتائج.
-    const sectionKeywords = {
-      'fiqh': 'فقه',
-      'hadith': 'حديث',
-      'aqeedah': 'عقيد',
-      'seerah': 'سير',
-    };
-    final keyword = sectionKeywords[category];
-    if (keyword == null) {
-      // mixed أو quran — لا فلترة.
-      return text;
-    }
-
-    // قسّم النتائج على «### النتيجة» وافحص حقل القسم في كل كتلة.
-    final blocks = text.split(
-      RegExp(r'(?=^###\s+النتيجة\s+\d+)', multiLine: true),
-    );
-    // نمط مطابقة حقل القسم: يدعم صيغاً متعددة «القسم:» و«التصنيف:» و«section:».
-    final sectionPattern = RegExp(
-      '(?:القسم|التصنيف|section)\\s*:\\s*[^|\\n]*' + RegExp.escape(keyword),
-      caseSensitive: false,
-    );
-    final kept = <String>[];
-    for (final block in blocks) {
-      if (block.trim().isEmpty) continue;
-      // هل الكتلة تحوي «القسم: <keyword>»؟
-      if (sectionPattern.hasMatch(block)) {
-        kept.add(block);
-      }
-    }
-
-    if (kept.isEmpty) {
-      // لا نتائج في القسم المطلوب — أعد رسالة واضحة، لا النص الأصلي بكل النتائج.
-      // هذا يمنع إغراق المستخدم بنتائج من أقسام خاطئة عند فشل الفلترة.
-      log(
-        'Unified: no results matched section "$keyword" '
-        '(${blocks.where((b) => b.trim().isNotEmpty).length} results filtered out)',
-        name: 'Unified',
-      );
-      return '';
-    }
-
-    // أعد بناء النص: الترويسة + النتائج المفلترة.
-    final headerMatch = RegExp(
-      r'^[\s\S]*?(?=###\s+النتيجة\s+\d+|$)',
-    ).firstMatch(text);
-    final header = headerMatch?.group(0)?.trim() ?? '';
-    final countLine = 'وجدت ${kept.length} نتيجة بعد الفلترة حسب القسم.\n\n';
-    return header.isEmpty
-        ? countLine + kept.join('\n')
-        : '$header\n$countLine${kept.join('\n')}';
-  }
-
-  /// ينسّق نتيجة أداة طويلة لعرض مباشر دون LLM.
-  ///
-  /// **مهجور** — بعد إعادة الهيكلة، الاستخراج يتم عبر [QuotationExtractor]
-  /// والاقتباسات تُعرض كـ [Quotation] منفصلة، لا كنص مدمج. هذه الدالة
-  /// محفوظة مؤقتاً للتوافق الخلفي فقط لكنها لم تُعد تُستدعى.
-  // ignore: unused_element
-  String _formatDirectResult(String result, String toolName) {
-    // تفويض لـ QuotationExtractor ثم تنسيق بسيط للعرض المباشر الاحتياطي.
     final extraction = QuotationExtractor.extract(
-      toolResult: result,
-      toolName: toolName,
-      source: _McpSource.tafsir,
+      result: result,
+      toolName: call.name,
+      source: source,
+      arguments: arguments,
+      onlyType: call.name == 'search_all_sections'
+          ? QuotationType.values.asNameMap()[search.category]
+          : null,
     );
-    if (extraction.quotations.isEmpty) {
-      return extraction.rawText.isEmpty
-          ? 'assistantNoData'.tr
-          : extraction.rawText;
-    }
-    final parts = <String>[];
-    for (final q in extraction.quotations) {
-      if (q.attribution != null) parts.add('**المصدر:** ${q.attribution}\n\n');
-      parts.add(q.text);
-    }
-    return '${parts.join('\n\n---\n\n')}\n\n---\nلطرح أسئلة حول هذا النص، اكتب سؤالك.';
+    search
+      ..markSearched(call.name, arguments)
+      ..add(extraction);
+    log(
+      '${call.name}: ${extraction.quotations.length} quotations',
+      name: 'Unified',
+    );
+    return extraction.llmSummary;
   }
 
-  /// يفلتر الأنماط التقنية الخام من مخرجات tafsir-mcp.
-  String _sanitizeTafsirOutput(String text) {
-    var cleaned = text;
-    const techPatterns = [
-      'accordingtov2searchbyroot',
-      'according_to_v2_search_by_root',
-    ];
-    for (final pattern in techPatterns) {
-      cleaned = cleaned.replaceAll(pattern, '');
+  /// أسماء شائعة تكتبها النماذج للتفاسير، ورموزها على الخادم.
+  static const _sourceAliases = {
+    'tabari': 'tabary',
+    'ibn_kathir': 'katheer',
+    'kathir': 'katheer',
+    'ibn_katheer': 'katheer',
+    'baghawi': 'baghawy',
+    'sadi': 'saadi',
+    'saady': 'saadi',
+    'muyassar': 'moyassar',
+    'qurtuby': 'qurtubi',
+    'mukhtasar': 'mukhtasar_ar',
+    'jalalain': 'jalalayn',
+    'ibn_ashoor': 'ibn_ashur',
+    'ibn_atiyya': 'ibn_atiyyah',
+  };
+
+  static Map<String, dynamic> _withKnownSources(Map<String, dynamic> args) {
+    Object? known(Object? value) {
+      if (value is! String) return value;
+      final slug = value
+          .trim()
+          .toLowerCase()
+          .replaceAll(RegExp(r"['’`]"), '')
+          .replaceAll(RegExp(r'[\s-]+'), '_')
+          .replaceFirst(RegExp(r'^(?:tafsir_)?(?:al_|as_)?'), '');
+      return _sourceAliases[slug] ?? value;
     }
-    cleaned = cleaned.replaceAll(RegExp(r'[ \t]{3,}'), ' ').trim();
-    return cleaned.isEmpty ? 'assistantNoData'.tr : cleaned;
+
+    return {
+      for (final MapEntry(:key, :value) in args.entries)
+        key: switch (key) {
+          'source' => known(value),
+          'sources' when value is List => value.map(known).toList(),
+          'sources' when value is String => [known(value)],
+          _ => value,
+        },
+    };
   }
 
-  /// ينظّف إجابة الـ LLM النهائية (المقدمة/الخلاصة فقط) قبل عرضها.
-  ///
-  /// ينظّف قائمة الرسائل قبل الجولات النهائية (بلا أدوات) لمنع degeneration.
-  ///
-  /// عند الانتقال لجولة بلا أدوات (iteration >= 2)، يصبح السياق تناقضياً:
-  /// رسائل `role: tool` وحقول `tool_calls` في `assistant` تشير لأدوات لم تَعُد
-  /// متاحة. النماذج الضعيفة تتفاعب بإفراغ استدعاءات الأدوات كنص خام
-  /// (`<invoke name=...>`).
-  ///
-  /// هذه الدالة:
-  /// - تدمج نتائج الأدوات (`role: tool`) في رسالة `role: assistant` واحدة.
-  /// - تنزع حقول `tool_calls` من رسائل `assistant`.
-  /// - تبقي الـ system + history + user + النصوص المنظّمة فقط.
-  List<Map<String, dynamic>> _sanitizeMessagesForFinalAnswer(
-    List<Map<String, dynamic>> messages,
-  ) {
-    // اجمع محتوى رسائل tool في ملخص واحد.
-    final toolSummaries = <String>[];
-    final cleaned = <Map<String, dynamic>>[];
-    for (final m in messages) {
-      final role = m['role'] as String?;
-      if (role == 'tool') {
-        // خزّن محتوى الأداة لدمجه لاحقاً.
-        final content = m['content']?.toString() ?? '';
-        if (content.trim().isNotEmpty) {
-          toolSummaries.add(content);
-        }
-        // تخطّى رسالة tool الأصلية (لا نُضيفها).
-        continue;
-      }
-      if (role == 'assistant') {
-        // انزع tool_calls واحتفظ بنص content فقط.
-        final content = m['content']?.toString() ?? '';
-        if (m.containsKey('tool_calls')) {
-          // كانت رسالة استدعاء أدوات — استبدلها بنصها فقط (أو تخطّاها إن فارغ).
-          if (content.trim().isEmpty) continue;
-          cleaned.add({'role': 'assistant', 'content': content});
-        } else {
-          cleaned.add({'role': 'assistant', 'content': content});
-        }
-        continue;
-      }
-      // system / user — أبقِها كما هي.
-      cleaned.add(m);
-    }
-    // أضف ملخص نتائج الأدوات كرسالة user (سياق للإجابة النهائية).
-    if (toolSummaries.isNotEmpty) {
-      cleaned.insert(cleaned.length, {
-        'role': 'user',
-        'content':
-            '(معلومات من البحث)\n${toolSummaries.join('\n')}\n\n'
-            'اكتب المقدمة فقط بناءً على ما سبق. لا تكتب استدعاءات أدوات.',
-      });
-    }
-    return cleaned;
+  // ─── إكمال النصوص بطلب المستخدم ──────────────────────────────────
+
+  /// النص الكامل لقطعة من خادم [source]، أو null عند الفشل. المعرّفات تتكرر
+  /// بين الخوادم، فلا يُجرَّب خادم آخر.
+  Future<String?> fetchFullPassage(
+    QuotationSource source,
+    int passageId,
+  ) async {
+    final quotations = await _fetch(source, 'fetch_passage', {'id': passageId});
+    return quotations.firstOrNull?.text;
   }
 
-  // ─── مساعدات ─────────────────────────────────────────────────────
-
-  /// يترجم رسائل خطأ المزودين لرسائل مفهومة للمستخدم.
-  String _translateLlmError(String raw) {
-    final lower = raw.toLowerCase();
-    if (lower.contains('429') || lower.contains('rate limit')) {
-      return 'assistantRateLimit'.tr;
-    }
-    if (lower.contains('402') ||
-        lower.contains('payment') ||
-        lower.contains('insufficient balance')) {
-      return 'assistantPaymentRequired'.tr;
-    }
-    if (lower.contains('401') ||
-        lower.contains('unauthorized') ||
-        lower.contains('api key')) {
-      return 'assistantInvalidKey'.tr;
-    }
-    if (lower.contains('404') ||
-        lower.contains('not found') ||
-        lower.contains('decommissioned')) {
-      return 'assistantModelUnavailable'.tr;
-    }
-    if (lower.contains('503') ||
-        lower.contains('overloaded') ||
-        lower.contains('service unavailable')) {
-      return 'assistantOverloaded'.tr;
-    }
-    if (lower.contains('413') ||
-        lower.contains('too large') ||
-        lower.contains('too many tokens')) {
-      return 'assistantTooLarge'.tr;
-    }
-    return 'assistantGenericError'.tr;
+  /// الجزء التالي من تفسير طويل، أو null عند الفشل.
+  Future<Quotation?> fetchNextPart(Quotation quotation) async {
+    if (!quotation.hasNextPart) return null;
+    final quotations = await _fetch(
+      QuotationSource.tafsir,
+      quotation.toolName!,
+      {
+        'surah': quotation.surah,
+        'ayah': quotation.ayah,
+        'sources': [quotation.sourceSlug],
+        'part': quotation.part + 1,
+      },
+    );
+    final next = quotations.firstOrNull;
+    return next?.part == quotation.part + 1 ? next : null;
   }
 
-  /// يحوّل قائمة LlmToolCall إلى صيغة OpenAI.
-  List<Map<String, dynamic>> _toolCallsToOpenAiJson(List<LlmToolCall> calls) {
-    return calls
-        .map(
-          (c) => {
-            'id': c.id,
-            'type': 'function',
-            'function': {'name': c.name, 'arguments': jsonEncode(c.arguments)},
-          },
-        )
-        .toList();
+  Future<List<Quotation>> _fetch(
+    QuotationSource source,
+    String tool,
+    Map<String, dynamic> arguments,
+  ) async {
+    try {
+      final result = await _servers[source]!.callTool(tool, arguments);
+      if (result.isError) return const [];
+      return QuotationExtractor.extract(
+        result: result,
+        toolName: tool,
+        source: source,
+        arguments: arguments,
+      ).quotations;
+    } on McpException catch (e) {
+      log('$e', name: 'Unified');
+      return const [];
+    }
   }
+}
+
+/// ما جُمع أثناء البحث عن سؤال واحد.
+class _Search {
+  _Search(this.category);
+
+  final String category;
+  final _quotations = <String, Quotation>{};
+  final _listings = <String, Quotation>{};
+  final _calls = <String>{};
+  final _searched = <MidadSection>{};
+  final _unavailable = <MidadSection>{};
+
+  bool isNewCall(String tool, Map<String, dynamic> arguments) =>
+      _calls.add('$tool ${jsonEncode(arguments)}');
+
+  void add(ExtractionResult extraction) {
+    final target = extraction.isListing ? _listings : _quotations;
+    for (final quotation in extraction.quotations) {
+      target.putIfAbsent(quotation.identity, () => quotation);
+    }
+  }
+
+  void markSearched(String tool, [Map<String, dynamic> args = const {}]) =>
+      _searched.addAll(
+        MidadSection.searchedBy(tool, category: category, arguments: args),
+      );
+
+  void markUnavailable(String tool, [Map<String, dynamic> args = const {}]) =>
+      _unavailable.addAll(
+        MidadSection.searchedBy(tool, category: category, arguments: args),
+      );
+
+  List<Quotation> get quotations =>
+      List.unmodifiable((_quotations.isEmpty ? _listings : _quotations).values);
+
+  /// هل يوجد ما يُقال للمستخدم: بحثٌ تمّ، ولو بلا نتيجة؟
+  bool get hasAnswer => _searched.isNotEmpty;
+
+  SearchReport get report => SearchReport(
+    searched: {..._searched},
+    unavailable: _unavailable.difference(_searched),
+    isRuling: category == 'fiqh',
+  );
 }

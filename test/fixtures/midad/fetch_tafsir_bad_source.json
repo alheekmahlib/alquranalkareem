@@ -1,0 +1,13 @@
+{
+ "jsonrpc": "2.0",
+ "id": 20,
+ "result": {
+  "content": [
+   {
+    "type": "text",
+    "text": "Error executing tool fetch_tafsir: 'tabari' is not a valid TafsirSource"
+   }
+  ],
+  "isError": true
+ }
+}

@@ -32,7 +32,7 @@ class AiBodyWidget extends StatelessWidget {
                 textColor: context.theme.colorScheme.inversePrimary,
               ),
             ),
-            // شريط اختيار النموذج (ModelSelectorWidget من ai_search).
+            // شريط السجل والمحادثة الجديدة.
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16.0),
               child: Row(
@@ -46,10 +46,6 @@ class AiBodyWidget extends StatelessWidget {
                     isCustomSvgColor: true,
                     svgPath: SvgPath.svgHomeHistory,
                     svgColor: context.theme.primaryColorLight,
-                  ),
-                  ModelSelectorWidget(
-                    textColor: context.theme.colorScheme.inversePrimary,
-                    backgroundColor: context.theme.primaryColorLight,
                   ),
                   CustomButton(
                     // tooltip: 'newChat'.tr,

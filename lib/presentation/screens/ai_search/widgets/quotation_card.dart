@@ -13,7 +13,7 @@ class QuotationCard extends StatelessWidget {
     super.key,
     required this.quotation,
     this.textColor,
-    this.enableStreaming = false,
+    this.canLoadNextPart = false,
   });
 
   /// النص المنقول من المصدر.
@@ -22,8 +22,8 @@ class QuotationCard extends StatelessWidget {
   /// لون النص الخارجي (يُورَّث من MessageBubble لدعم الوضع الليلي/الفاتح).
   final Color? textColor;
 
-  /// هل نُفعّل ظهور النص بالتدريج (streaming كلمة بكلمة)؟
-  final bool enableStreaming;
+  /// هل يُعرض زر الجزء التالي؟ يخفيه العارض إن كان الجزء معروضاً بعده.
+  final bool canLoadNextPart;
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +48,7 @@ class QuotationCard extends StatelessWidget {
               if (quotation.passageId != null &&
                   quotation.passageSource != null)
                 _buildFullTextButton(theme),
+              if (canLoadNextPart) _buildNextPartButton(theme),
               const Spacer(),
               if (quotation.bookSourceName != null &&
                   quotation.pageNumber != null)
@@ -61,9 +62,7 @@ class QuotationCard extends StatelessWidget {
             _buildAttribution(theme, accent),
           ],
           // نسبة المصدر العام (مركز تفسير / مكتبة الحكمة) في الأسفل.
-          // تُخفى للرواة لأن التسمية والنسبة تكفيان (تجنّب التكرار).
-          if (quotation.toolName != 'search_narrator' &&
-              quotation.sourceLabel != null &&
+          if (quotation.sourceLabel != null &&
               quotation.sourceLabel!.isNotEmpty) ...[
             const Gap(4),
             _buildSourceLabel(theme, accent),
@@ -96,6 +95,7 @@ class QuotationCard extends StatelessWidget {
       case QuotationType.fiqh:
       case QuotationType.aqeedah:
       case QuotationType.seerah:
+      case QuotationType.quranScience:
       case QuotationType.other:
         return base.withValues(alpha: 0.5);
     }
@@ -125,26 +125,26 @@ class QuotationCard extends StatelessWidget {
   (String, IconData) _typeLabel() {
     // تراجم الرواة: تسمية مخصصة بدل «قول لعالم».
     if (quotation.toolName == 'search_narrator') {
-      return ('مكتبة الحكمة', Icons.person_search);
+      return (MidadSection.narrators.labelKey.tr, Icons.person_search);
     }
-    switch (quotation.type) {
-      case QuotationType.ayah:
-        return ('quotationAyah'.tr, Icons.menu_book);
-      case QuotationType.hadith:
-        return ('quotationHadith'.tr, Icons.auto_stories);
-      case QuotationType.tafsir:
-        return ('quotationTafsir'.tr, Icons.library_books);
-      case QuotationType.scholar:
-        return ('quotationScholar'.tr, Icons.format_quote);
-      case QuotationType.fiqh:
-        return ('quotationFiqh'.tr, Icons.gavel);
-      case QuotationType.aqeedah:
-        return ('quotationAqeedah'.tr, Icons.shield);
-      case QuotationType.seerah:
-        return ('quotationSeerah'.tr, Icons.history_edu);
-      case QuotationType.other:
-        return ('quotationOther'.tr, Icons.bookmark_outline);
-    }
+    final icon = switch (quotation.type) {
+      QuotationType.ayah => Icons.menu_book,
+      QuotationType.hadith => Icons.auto_stories,
+      QuotationType.tafsir => Icons.library_books,
+      QuotationType.scholar => Icons.format_quote,
+      QuotationType.fiqh => Icons.gavel,
+      QuotationType.aqeedah => Icons.shield,
+      QuotationType.seerah => Icons.history_edu,
+      QuotationType.quranScience => Icons.school_outlined,
+      QuotationType.other => Icons.bookmark_outline,
+    };
+    final label = quotation.type.labelKey.tr;
+    if (quotation.totalParts == 1) return (label, icon);
+    final part = 'midadPartOf'.trParams({
+      'part': '${quotation.part}',
+      'total': '${quotation.totalParts}',
+    });
+    return ('$label ($part)', icon);
   }
 
   /// سطر النسبة في الأسفل (اسم الكتاب + المؤلف + المرجع).
@@ -180,7 +180,7 @@ class QuotationCard extends StatelessWidget {
     return Align(
       alignment: Alignment.centerLeft,
       child: Text(
-        'via ${quotation.sourceLabel}',
+        'midadProvidedBy'.trParams({'source': quotation.sourceLabel!}),
         textAlign: TextAlign.left,
         style: AppTextStyles.titleMedium(
           color: baseColor.withValues(alpha: 0.4),
@@ -244,9 +244,6 @@ class QuotationCard extends StatelessWidget {
     // العريض في سياق عربي/RTL فيُظهر العلامات حرفياً. النصوص المنقولة عربية
     // خالصة فلا تحتاج تنسيقاً أصلاً.
     final displayText = (fullText ?? quotation.text).replaceAll('**', '');
-    // عطّل streaming عند عرض النص الكامل (النص الطويل لا يحتاج streaming).
-    final useStreaming = enableStreaming && fullText == null;
-
     if (isAyah) {
       final style = AppTextStyles.titleMedium(
         fontFamily: 'uthmanic2',
@@ -257,14 +254,12 @@ class QuotationCard extends StatelessWidget {
       return Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(vertical: 6),
-        child: useStreaming
-            ? _buildStreamingText(displayText, style, align: TextAlign.center)
-            : Text(
-                displayText,
-                textAlign: TextAlign.center,
-                textDirection: TextDirection.rtl,
-                style: style,
-              ),
+        child: Text(
+          displayText,
+          textAlign: TextAlign.center,
+          textDirection: TextDirection.rtl,
+          style: style,
+        ),
       );
     }
     if (isHadith) {
@@ -276,14 +271,12 @@ class QuotationCard extends StatelessWidget {
       return Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(vertical: 2),
-        child: useStreaming
-            ? _buildStreamingText('«$displayText»', style)
-            : Text(
-                '«$displayText»',
-                textAlign: TextAlign.start,
-                textDirection: TextDirection.rtl,
-                style: style,
-              ),
+        child: Text(
+          '«$displayText»',
+          textAlign: TextAlign.start,
+          textDirection: TextDirection.rtl,
+          style: style,
+        ),
       );
     }
     final style = AppTextStyles.titleMedium(
@@ -293,128 +286,83 @@ class QuotationCard extends StatelessWidget {
     );
     return Container(
       width: double.infinity,
-      child: useStreaming
-          ? _buildStreamingText(displayText, style, align: TextAlign.justify)
-          : Text(
-              displayText,
-              textAlign: TextAlign.justify,
-              textDirection: TextDirection.rtl,
-              style: style,
-            ),
-    );
-  }
-
-  /// يبني النص بآلية streaming كلمة بكلمة (مثل ChatGPT).
-  /// markdownEnabled معطّل لأن النصوص المنقولة عربية خالصة لا تحتاج تنسيق Markdown،
-  /// وتفعيله يُفسّر علامات الحاشية [1] [2] كروابط ويعرضها كدوائر سوداء.
-  Widget _buildStreamingText(
-    String text,
-    TextStyle style, {
-    TextAlign align = TextAlign.start,
-  }) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: DefaultTextStyle(
+      child: Text(
+        displayText,
+        textAlign: TextAlign.justify,
+        textDirection: TextDirection.rtl,
         style: style,
-        textAlign: align,
-        child: StreamingTextMarkdown(
-          text: text.replaceAll('[', '(').replaceAll(']', ')'),
-          wordByWord: true,
-          chunkSize: 1,
-          latexEnabled: true,
-          markdownEnabled: true,
-          animationsEnabled: enableStreaming,
-          styleSheet: style,
-          latexStyle: style,
-          textDirection: TextDirection.rtl,
-          textAlign: align,
-          fadeInEnabled: false,
-        ),
       ),
     );
   }
 
-  /// زر "عرض النص الكامل" — reactive عبر Obx يقرأ حالة الجلب من الـ controller.
   Widget _buildFullTextButton(ThemeData theme) {
-    final baseColor = textColor ?? theme.canvasColor;
     final ctrl = AiSearchController.instance;
+    final id = quotation.passageId!;
+    final source = quotation.passageSource!;
+    return _buildFetchButton(
+      theme,
+      stateKey: ctrl.state.passageKey(source, id),
+      label: 'showFullText'.tr,
+      onPressed: () => ctrl.fetchFullPassage(source, id),
+    );
+  }
+
+  Widget _buildNextPartButton(ThemeData theme) => _buildFetchButton(
+    theme,
+    stateKey: quotation.identity,
+    label: 'midadNextPart'.trParams({
+      'part': '${quotation.part + 1}',
+      'total': '${quotation.totalParts}',
+    }),
+    onPressed: () => AiSearchController.instance.fetchNextPart(quotation),
+  );
+
+  /// زر يجلب نصاً ويعرض حالة الجلب المحفوظة تحت [stateKey].
+  Widget _buildFetchButton(
+    ThemeData theme, {
+    required String stateKey,
+    required String label,
+    required VoidCallback onPressed,
+  }) {
+    final color = (textColor ?? theme.canvasColor).withValues(alpha: 0.7);
     return Obx(() {
-      final pid = quotation.passageId!;
-      final source = quotation.passageSource!;
-      final fullText = ctrl.state.getFullText(source, pid);
-      // النص الكامل جُلب → لا زر.
-      if (fullText != null) return const SizedBox.shrink();
-      final isLoading = ctrl.state.isFetchingFullText(source, pid);
-      final failed = ctrl.state.hasFetchFailed(source, pid);
-
-      // جارٍ الجلب → مؤشر تحميل.
-      if (isLoading) {
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              width: 12,
-              height: 12,
-              child: CircularProgressIndicator(
-                strokeWidth: 1.5,
-                color: baseColor.withValues(alpha: 0.5),
-              ),
-            ),
-            const Gap(6),
-            Text(
-              'fetchingFullText'.tr,
-              style: AppTextStyles.titleMedium(
-                color: baseColor.withValues(alpha: 0.5),
-                fontSize: 11,
-              ),
-            ),
-          ],
-        );
+      final status = AiSearchController.instance.state.fullTextCache[stateKey];
+      final isLoading = status == 'loading';
+      final failed = status == 'failed';
+      // جُلب النص: لا حاجة للزر.
+      if (status != null && !isLoading && !failed) {
+        return const SizedBox.shrink();
       }
-
-      // فشل الجلب → زر إعادة المحاولة.
-      if (failed) {
-        return TextButton.icon(
-          onPressed: () => ctrl.fetchFullPassage(source, pid),
-          icon: Icon(
-            Icons.refresh,
-            size: 14,
-            color: baseColor.withValues(alpha: 0.6),
-          ),
-          label: Text(
-            'retry'.tr,
-            style: AppTextStyles.titleMedium(
-              color: baseColor.withValues(alpha: 0.6),
-              fontSize: 11,
-            ),
-          ),
-          style: TextButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            minimumSize: Size.zero,
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          ),
-        );
-      }
-
-      // الحالة الافتراضية → زر "عرض النص الكامل".
       return TextButton.icon(
-        onPressed: () => ctrl.fetchFullPassage(source, pid),
-        icon: Icon(
-          Icons.expand_more,
-          size: 16,
-          color: baseColor.withValues(alpha: 0.6),
-        ),
+        onPressed: isLoading ? null : onPressed,
+        icon: isLoading
+            ? SizedBox.square(
+                dimension: 12,
+                child: CircularProgressIndicator(
+                  strokeWidth: 1.5,
+                  color: color,
+                ),
+              )
+            : Icon(
+                failed ? Icons.refresh : Icons.expand_more,
+                size: 16,
+                color: color,
+              ),
         label: Text(
-          'showFullText'.tr,
+          isLoading
+              ? 'fetchingFullText'.tr
+              : failed
+              ? 'retry'.tr
+              : label,
           style: AppTextStyles.titleMedium(
-            color: baseColor.withValues(alpha: 0.6),
-            fontSize: 11,
+            color: color,
+            fontSize: 12,
             fontWeight: FontWeight.w600,
           ),
         ),
         style: TextButton.styleFrom(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-          minimumSize: Size.zero,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          minimumSize: const Size(0, 40),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         ),
       );
@@ -424,7 +372,7 @@ class QuotationCard extends StatelessWidget {
   /// زر "الانتقال للكتاب" — يفتح الكتاب في الصفحة الصحيحة.
   Widget _buildNavigateToBookButton(ThemeData theme) {
     return CustomButton(
-      onPressed: () => AiSearchController.instance.navigateQuotationToBook(
+      onPressed: () => AiSearchController.instance.openBookPage(
         quotation.bookSourceName!,
         quotation.pageNumber!,
       ),

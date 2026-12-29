@@ -47,14 +47,19 @@ void main() {
 
   test('requests fail clearly when the gateway URL is not configured', () {
     expect(
-      LlmService().chatCompletion(
+      LlmService(url: '').chatCompletion(
         messages: [
           {'role': 'user', 'content': 'سؤال'},
         ],
-        provider: LlmService.providers.first,
         mode: MidadMode.classify,
       ),
-      throwsA(isA<LlmException>()),
+      throwsA(
+        isA<LlmException>().having(
+          (e) => e.failure,
+          'failure',
+          LlmFailure.notConfigured,
+        ),
+      ),
     );
   });
 }

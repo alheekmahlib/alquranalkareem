@@ -229,10 +229,7 @@ class VectorSearchService {
       throw Exception('Metadata not found for section: $sectionId');
     }
 
-    final metaJson = json.decode(await metaFile.readAsString()) as List;
-    index.metadata = metaJson
-        .map((e) => SearchMetadata.fromJson(e as Map<String, dynamic>))
-        .toList();
+    index.metadata = await _readMetadata(metaFile.path);
 
     final binaryFile = File('${dir.path}/vectors_flat.bin');
     if (!await binaryFile.exists()) {
@@ -251,6 +248,16 @@ class VectorSearchService {
 
     index.binaryPath = binaryFile.path;
   }
+
+  /// Tens of thousands of entries: decode off the UI thread.
+  static Future<List<SearchMetadata>> _readMetadata(String path) =>
+      Isolate.run(() {
+        final entries = json.decode(File(path).readAsStringSync()) as List;
+        return [
+          for (final entry in entries)
+            SearchMetadata.fromJson(entry as Map<String, dynamic>),
+        ];
+      });
 
   // ── Search ──────────────────────────────────────────────────────────
 

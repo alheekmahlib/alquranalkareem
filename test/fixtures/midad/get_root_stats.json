@@ -1,0 +1,13 @@
+{
+ "jsonrpc": "2.0",
+ "id": 5,
+ "result": {
+  "content": [
+   {
+    "type": "text",
+    "text": "{\n  \"root\": \"صبر\",\n  \"found\": true,\n  \"occurrences\": 103,\n  \"surahs_count\": 45,\n  \"ayahs_count\": 93,\n  \"distinct_forms\": 35\n}"
+   }
+  ],
+  "isError": false
+ }
+}

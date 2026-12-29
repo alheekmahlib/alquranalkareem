@@ -1,785 +1,556 @@
 part of '../ai_search.dart';
 
-/// نتيجة استخراج الاقتباسات من مخرجات أداة MCP.
-///
-/// [quotations] = النصوص المنقولة كاملةً (تُعرض للمستخدم مباشرة، لا تمر عبر LLM).
-/// [llmSummary] = ملخص قصير آمن يُمرَّر للـ LLM بدل النص الكامل (يمنع إعادة الصياغة).
-/// [rawText] = النص الخام الكامل المنظَّف (للعرض المباشر عند الحاجة).
+/// ما استُخرج من نتيجة أداة MCP.
 class ExtractionResult {
+  /// النصوص المنقولة كاملةً (تُعرض للمستخدم مباشرة، لا تمر عبر LLM).
   final List<Quotation> quotations;
+
+  /// وصف قصير لما وُجد يُمرَّر للـ LLM بدل النصوص.
   final String llmSummary;
-  final String rawText;
+
+  /// فهرس مصادر لا جواب: يُعرض فقط إن لم يوجد غيره، لأن النموذج يطلبه
+  /// أحياناً ليعرف رمز تفسير ثم يجلب التفسير نفسه.
+  final bool isListing;
 
   const ExtractionResult({
-    required this.quotations,
+    this.quotations = const [],
     required this.llmSummary,
-    required this.rawText,
+    this.isListing = false,
   });
-
-  bool get isEmpty => quotations.isEmpty && rawText.trim().isEmpty;
 }
 
-/// يحوّل نتيجة أداة MCP إلى [ExtractionResult] آمن.
+/// يحوّل نتيجة أداة MCP إلى نصوص منقولة ووصف آمن للنموذج.
 ///
-/// **المبدأ الجوهري:** النصوص المنقولة من الكتب (أحاديث، آيات، تفاسير، أقوال
-/// العلماء) تُستخرج هنا مباشرةً من مخرجات MCP وتُخزَّن كـ [Quotation] منفصلة،
-/// ولا تُمرَّر للـ LLM إطلاقاً. الـ LLM يرى فقط [ExtractionResult.llmSummary] —
-/// ملخصاً قصيراً يصف ما وُجد دون أن يحوي النص الكامل. هذا يضمن نسخاً حرفياً
-/// بلا أي تحريف أو إعادة صياغة.
+/// **المبدأ الجوهري:** النصوص المنقولة من الكتب تُستخرج هنا مباشرةً من ردود
+/// MCP ولا تُمرَّر للـ LLM إطلاقاً، فيستحيل تحريفها أو إعادة صياغتها.
 ///
-/// يدعم مصدري الشكل:
-/// - **tafsir-mcp:** JSON منظَّم (حقول `text` و`attribution`/`source_attribution`).
-/// - **heekmah/seerah-mcp:** نص Markdown خام مقسَّم بـ `### النتيجة N`،
-///   النسبة في سطر `المصدر: ... | المؤلف: ... | المرجع: ...`.
-class QuotationExtractor {
-  /// يستخرج الاقتباسات + الملخص الآمن للـ LLM من مخرجات أداة MCP.
-  ///
-  /// [toolResult] = النص الخام المُعاد من `McpToolResult.text` (محتوى `content[].text`).
-  /// [toolName] = اسم الأداة (يحدّد كيفية الاستخراج).
-  /// [source] = الخادم المصدر (tafsir / heekmah / seerah).
+/// لكل أداة من أدوات خادم التفسير (JSON) مستخرج خاص، والأداة غير المعروفة
+/// لا تُعرض نتيجتها أبداً. أما خادما المكتبة فيعيدان Markdown مقسّماً بـ `###`.
+abstract final class QuotationExtractor {
+  /// خادم المكتبة يرتّب النتائج حسب الصلة، فنكتفي بالأعلى صلةً.
+  static const int _maxLibraryResults = 3;
+  static const int _maxAyahs = 10;
+  static const int _maxTafsirExcerpts = 5;
+
+  static const String _tafsirLabel = 'مركز تفسير (tafsir.net)';
+  static const String _libraryLabel = 'مكتبة الحكمة';
+  static const String _nothing = 'لا توجد نتائج.';
+
+  /// [arguments] وسائط الاستدعاء: بعض الردود لا تذكر الآية التي سُئل عنها.
+  /// [onlyType] يحصر نتائج المكتبة في قسم السؤال.
   static ExtractionResult extract({
-    required String toolResult,
+    required McpToolResult result,
     required String toolName,
-    required _McpSource source,
+    required QuotationSource source,
+    Map<String, dynamic> arguments = const {},
+    QuotationType? onlyType,
   }) {
-    if (toolResult.trim().isEmpty) {
-      return const ExtractionResult(
-        quotations: [],
-        llmSummary: 'لا توجد نتائج.',
-        rawText: '',
-      );
-    }
-
-    final normalized = toolResult.trim();
-    if (normalized.startsWith('لا توجد نتائج') ||
-        normalized.startsWith('لم يتم العثور') ||
-        normalized.startsWith('لم يُعثر على نتائج')) {
-      return const ExtractionResult(
-        quotations: [],
-        llmSummary: 'لا توجد نتائج.',
-        rawText: '',
-      );
-    }
-
-    // **هام:** لا نُطبّق _cleanRaw على كامل النص قبل فكّ JSON، لأن استبدال
-    // `\\n` بسطر فعلي يُفسد تسلسلات الهروب داخل نصوص JSON ويجعلها غير صالحة.
-    // بدلاً من ذلك، نفكّ JSON من النص الخام، ونُنظّف فقط القيم المستخرجة.
-    final List<Quotation> quotations;
-    switch (source) {
-      case _McpSource.tafsir:
-        quotations = _extractTafsir(toolResult, toolName);
-        break;
-      case _McpSource.heekmah:
-        quotations = _extractHeekmahStyle(_cleanRaw(toolResult), toolName);
-        break;
-      case _McpSource.seerah:
-        quotations = _extractHeekmahStyle(_cleanRaw(toolResult), toolName);
-        break;
-    }
-
-    // لو لم نتمكن من الاستخراج المنظَّم، اعتبر النص كله اقتباساً واحداً —
-    // **لكن فقط إذا لم يكن JSON خاماً** (JSON الخام لا يُفيد المستخدم كاقتباس).
-    if (quotations.isEmpty && toolResult.trim().isNotEmpty) {
-      final looksLikeJson =
-          toolResult.trimLeft().startsWith('{') ||
-          toolResult.trimLeft().startsWith('[');
-      if (looksLikeJson) {
-        // JSON لم نتمكن من فكّه — لا تعرضه كاقتباس. أخبر الـ LLM فقط.
-        return ExtractionResult(
-          quotations: const [],
-          llmSummary:
-              'وُجدت بيانات منسَّقة (JSON) لم يُمكن استخراج نصٍّ منها تلقائياً.',
-          rawText: toolResult,
-        );
-      }
-      final cleaned = _cleanRaw(toolResult);
+    if (source != QuotationSource.tafsir) {
+      final quotations = _library(result.text, toolName, source, onlyType);
       return ExtractionResult(
-        quotations: [
-          Quotation(
-            text: cleaned.trim(),
-            type: QuotationType.other,
-            attribution: null,
-            toolName: toolName,
-            sourceLabel: _sourceLabelFor(source),
-          ),
-        ],
-        llmSummary: _buildFallbackSummary(cleaned),
-        rawText: cleaned,
+        quotations: quotations,
+        llmSummary: _summary(quotations),
       );
     }
 
-    // أضف نسبة المصدر العام لكل اقتباس (للعرض فقط، لا تدخل في المنطق).
-    final sourceLabel = _sourceLabelFor(source);
-    final labeled = quotations
-        .map(
-          (q) => Quotation(
-            text: q.text,
-            type: q.type,
-            attribution: q.attribution,
-            toolName: q.toolName,
-            sourceLabel: sourceLabel,
-            passageId: q.passageId,
-            passageSource: q.passageId == null
-                ? null
-                : QuotationSource.values.byName(source.name),
-            bookSourceName: q.bookSourceName,
-            pageNumber: q.pageNumber,
-            footnotes: q.footnotes,
-          ),
-        )
-        .toList();
-
+    final objects = result.objects;
+    if (objects == null || objects.isEmpty) {
+      return const ExtractionResult(llmSummary: _nothing);
+    }
+    if (toolName.startsWith('list_')) return _listing(objects.first, toolName);
+    final quotations = _tafsir(objects, toolName, arguments);
     return ExtractionResult(
-      quotations: labeled,
-      llmSummary: _buildLlmSummary(labeled),
-      rawText: _cleanRaw(toolResult),
+      quotations: quotations,
+      llmSummary: quotations.isEmpty
+          ? _unavailableReason(objects.first) ?? _nothing
+          : _summary(quotations),
     );
   }
 
-  /// يحدّد نسبة المصدر العام (للعرض تحت النسبة التفصيلية).
-  /// لا تدخل في أي منطق بحث/استخراج — فقط للعرض في QuotationCard.
-  static String _sourceLabelFor(_McpSource source) {
-    switch (source) {
-      case _McpSource.tafsir:
-        return 'مركز تفسير (tafsir.net)';
-      case _McpSource.heekmah:
-      case _McpSource.seerah:
-        return 'مكتبة الحكمة';
-    }
-  }
+  // ─── خادم التفسير (JSON) ─────────────────────────────────────────
 
-  // ─── الاستخراج من خادم tafsir-mcp (JSON منظَّم) ───────────────────
-
-  /// يستخرج الاقتباسات من مخرجات tafsir-mcp.
-  ///
-  /// الأدوات تُعيد JSON بصور مختلفة:
-  /// - `fetch_ayah`: `{text, text_uthmani, ...}` (آية واحدة).
-  /// - `fetch_tafsir`: `{tafsirs: [{text, attribution, ...}]}`.
-  /// - `fetch_nuzool_reason`: نص سبب النزول.
-  /// - `search_quran_text`: `[{surah, ayah, text, snippet}]`.
-  /// - `search_in_tafsir`: `[{tafsir_excerpt, source_attribution, ...}]`.
-  /// - أدوات إحصاءات/إعراب: نصوص تقنية (ليست اقتباسات كتاب).
-  static List<Quotation> _extractTafsir(String text, String toolName) {
-    // محاولة فكّ JSON من النص الخام (دون _cleanRaw لتفادي إفساد تسلسلات الهروب).
-    final decoded = _tryDecodeJson(text);
-    if (decoded == null) {
-      // ليس JSON — ربما نص سبب نزول أو إحصاءات. عالجه كاقتباس واحد.
-      if (text.trim().isEmpty) return [];
-      return [
-        Quotation(
-          text: _cleanRaw(text),
-          type: _inferTafsirType(toolName),
-          attribution: null,
-          toolName: toolName,
-        ),
-      ];
-    }
-
-    final quotations = <Quotation>[];
-
-    // الحالة 1: fetch_ayah — آية واحدة في حقل `text`.
-    if (decoded is Map &&
-        (decoded.containsKey('text') || decoded.containsKey('text_uthmani')) &&
-        !decoded.containsKey('tafsirs')) {
-      final ayahText = (decoded['text_uthmani'] ?? decoded['text'] ?? '')
-          .toString();
-      if (ayahText.isNotEmpty) {
-        quotations.add(
-          Quotation(
-            text: _cleanRaw(ayahText),
-            type: QuotationType.ayah,
-            attribution: _formatSurahAyahRef(decoded),
-            toolName: toolName,
+  static List<Quotation> _tafsir(
+    List<Map<String, dynamic>> objects,
+    String tool,
+    Map<String, dynamic> arguments,
+  ) {
+    final first = objects.first;
+    return switch (tool) {
+      'fetch_ayah' => [
+        ?_ayah(first, tool),
+        ..._ayahSciences(first, tool, arguments),
+      ],
+      'search_quran_text' =>
+        objects
+            .take(_maxAyahs)
+            .map((item) => _ayah(item, tool))
+            .nonNulls
+            .toList(),
+      'fetch_tafsir' => _sources(
+        first['tafsirs'],
+        first,
+        tool,
+        QuotationType.tafsir,
+      ),
+      // أسباب النزول أقوال مروية عن الصحابة والتابعين.
+      'fetch_nuzool_reason' => _sources(
+        first['sources'],
+        first,
+        tool,
+        QuotationType.scholar,
+      ),
+      'search_in_tafsir' => [
+        for (final item in objects.take(_maxTafsirExcerpts))
+          ?_quote(
+            tool: tool,
+            type: QuotationType.tafsir,
+            text: item['tafsir_excerpt_clean'] ?? item['tafsir_excerpt'],
+            book: item['source_attribution'],
+            place: item,
           ),
-        );
-      }
-      return quotations;
-    }
-
-    // الحالة 2: fetch_tafsir — {tafsirs: [{text, text_display, attribution, footnotes}]}.
-    if (decoded is Map && decoded['tafsirs'] is List) {
-      for (final t in decoded['tafsirs'] as List) {
-        if (t is! Map) continue;
-        // أفضل نسخة للعرض: text_display (نظيف مع علامات حاشية مرقمة [N])،
-        // ثم text_clean (نظيف بلا حواشي)، ثم text (خام مع ¬...¥).
-        final tText =
-            (t['text_display'] ??
-                    t['text_clean'] ??
-                    t['text'] ??
-                    t['uthmanic_text'] ??
-                    '')
-                .toString();
-        final attribution = _cleanAttribution(
-          (t['attribution'] ?? '').toString(),
-        );
-        // استخرج الحواشي (فروق النسخ، التخريج) كقائمة نصوص مرقمة.
-        final footnotes = _extractFootnotes(t['footnotes']);
-        if (tText.trim().isNotEmpty) {
-          quotations.add(
-            Quotation(
-              text: _cleanRaw(tText),
-              type: QuotationType.tafsir,
-              attribution: attribution.isEmpty ? null : attribution,
-              toolName: toolName,
-              footnotes: footnotes,
-            ),
-          );
-        }
-      }
-      return quotations;
-    }
-
-    // الحالة 2-ب: fetch_nuzool_reason — {sources: [{text, attribution}]}.
-    // أسباب النزول تأتي بصيغة مشابهة للتفسير لكن تحت مفتاح `sources` بدل `tafsirs`.
-    if (decoded is Map && decoded['sources'] is List) {
-      for (final s in decoded['sources'] as List) {
-        if (s is! Map) continue;
-        final sText = (s['text'] ?? s['text_clean'] ?? s['text_display'] ?? '')
-            .toString();
-        final attribution = _cleanAttribution(
-          (s['attribution'] ?? '').toString(),
-        );
-        if (sText.trim().isNotEmpty) {
-          quotations.add(
-            Quotation(
-              text: _cleanRaw(sText),
-              // أسباب النزول = أقوال مروية عن الصحابة والتابعين.
-              type: QuotationType.scholar,
-              attribution: attribution.isEmpty ? null : attribution,
-              toolName: toolName,
-            ),
-          );
-        }
-      }
-      return quotations;
-    }
-
-    // الحالة 3: search_quran_text — [{surah, ayah, text, snippet}].
-    if (decoded is List &&
-        decoded.isNotEmpty &&
-        (decoded.first is Map) &&
-        (decoded.first as Map).containsKey('text')) {
-      for (final item in decoded) {
-        if (item is! Map) continue;
-        final ayahText = (item['text'] ?? '').toString();
-        if (ayahText.trim().isNotEmpty) {
-          quotations.add(
-            Quotation(
-              text: _cleanRaw(ayahText),
-              type: QuotationType.ayah,
-              attribution: _formatSurahAyahRef(item),
-              toolName: toolName,
-            ),
-          );
-        }
-      }
-      return quotations;
-    }
-
-    // الحالة 4: search_in_tafsir — [{tafsir_excerpt, source_attribution}].
-    if (decoded is List &&
-        decoded.isNotEmpty &&
-        (decoded.first is Map) &&
-        (decoded.first as Map).containsKey('tafsir_excerpt')) {
-      for (final item in decoded) {
-        if (item is! Map) continue;
-        final excerpt =
-            (item['tafsir_excerpt'] ??
-                    item['tafsir_excerpt_clean'] ??
-                    item['tafsir_excerpt_raw'] ??
-                    '')
-                .toString();
-        final attribution = _cleanAttribution(
-          (item['source_attribution'] ?? '').toString(),
-        );
-        if (excerpt.trim().isNotEmpty) {
-          quotations.add(
-            Quotation(
-              text: _cleanRaw(excerpt),
-              type: QuotationType.tafsir,
-              attribution: attribution.isEmpty ? null : attribution,
-              toolName: toolName,
-            ),
-          );
-        }
-      }
-      return quotations;
-    }
-
-    // الحالة 5: JSON عام غير معروف — لا تعرض JSON خام. أعد قائمة فارغة
-    // ليتمسك الـ fallback بمنع عرض JSON (انظر extract()).
-    return quotations;
+      ],
+      'analyze_word' => [
+        ?_facts(tool, {
+          'الكلمة': first['word'],
+          'المعنى': first['meaning'],
+          'الإعراب': first['irab'],
+          'الصرف': first['sarf'],
+          'الجذر': first['root'],
+          'تكرار الكلمة في القرآن': first['frequency'],
+          'تكرار الجذر في القرآن': first['root_repetition_count'],
+          'القراءات': _joined(
+            _maps(first['qeraat']).map((entry) => entry['content']),
+          ),
+        }, place: arguments),
+      ],
+      'get_qeraat_variants' => [
+        for (final entry in _maps(first['qeraat_entries']))
+          ?_quote(
+            tool: tool,
+            type: QuotationType.quranScience,
+            text: _joined([
+              if (_plain(entry['word']) case final String word) '«$word»',
+              for (final variant in _maps(entry['variants']))
+                '${_plain(variant['reader'])}: ${_plain(variant['reading'])}',
+              entry['note'],
+              entry['context_note'],
+            ]),
+            place: first,
+          ),
+      ],
+      'get_root_stats' when first['found'] != false => [
+        ?_facts(tool, {
+          'الجذر': first['root'],
+          'عدد المواضع': first['occurrences'],
+          'عدد السور': first['surahs_count'],
+          'عدد الآيات': first['ayahs_count'],
+          'عدد الصيغ': first['distinct_forms'],
+        }),
+      ],
+      'find_root_occurrences' => [
+        ?_quote(
+          tool: tool,
+          type: QuotationType.quranScience,
+          text: _joined([
+            if (_plain(arguments['root']) case final String root)
+              'مواضع الجذر «$root»:',
+            for (final item in objects)
+              '${surahReference(item['surah'], item['ayah'])}: ${item['word']}',
+          ]),
+        ),
+      ],
+      'fetch_surah_info' || 'get_surah_statistics' => _surah(first, tool),
+      'get_quran_overview' => [
+        ?_facts(tool, {
+          'عدد السور': first['total_surahs'],
+          'السور المكية': first['makki_surahs'],
+          'السور المدنية': first['madani_surahs'],
+          'عدد الآيات': first['total_ayahs'],
+          'عدد الكلمات': first['total_words'],
+          'عدد الجذور': first['total_unique_roots'],
+          'صفحات المصحف': first['mushaf_pages'],
+          'آيات لها سبب نزول': first['ayahs_with_nuzool_info'],
+        }),
+      ],
+      'get_page_fawaed' => [
+        ?_quote(
+          tool: tool,
+          type: QuotationType.tafsir,
+          text: _joined(first['items']),
+          book: 'المختصر في تفسير القرآن الكريم',
+          attributionTail: 'صفحة المصحف ${first['page']}',
+        ),
+      ],
+      _ => const [],
+    };
   }
 
-  // ─── الاستخراج من خادمي heekmah/seerah (Markdown خام) ─────────────
+  static Quotation? _ayah(Map<String, dynamic> item, String tool) => _quote(
+    tool: tool,
+    type: QuotationType.ayah,
+    text: item['text_uthmani'] ?? item['text'],
+    place: item,
+  );
 
-  /// يستخرج الاقتباسات من نص Markdown خام بصيغة heekmah/seerah.
-  ///
-  /// صيغة `search_*`:
-  /// ```
-  /// وجدت N نتيجة لـ "query"
-  ///
-  /// ### النتيجة 1 — معرّف 98594
-  /// <النص، التطابقات محاطة بـ <m>...</m>>
-  /// المصدر: ... | المؤلف: ... | المرجع: ... | القسم: ...
-  /// ```
-  ///
-  /// صيغة `fetch_passage`:
-  /// ```
-  /// ### القطعة رقم 98594 — الفقه
-  /// <النص الكامل>
-  /// المصدر: ... | المؤلف: ... | التصنيف: ... | المرجع: ...
-  /// ```
-  /// الحد الأقصى لعدد الاقتباسات المستخرجة من نتائج البحث (search_*).
-  ///
-  /// خادم MCP يرتّب نتائج البحث حسب الصلة، فالأولى هي الأكثر صلة. عرض 15 نتيجة
-  /// كلها يُغرق المستخدم بنصوص قد لا تكون متعلقة. نكتفي بأعلى النتائج صلةً.
-  /// (fetch_passage عادةً يُعيد قطعة واحدة فلا يتأثر بهذا الحد.)
-  static const int _maxSearchQuotations = 3;
+  /// علوم الآية التي يطلبها `include`، وأصحابها كما في فهرس الخادم.
+  static const _sciences = {
+    'irab': 'إعراب القرآن الكريم — إعراب الآيات',
+    'gharib':
+        'الميسر في غريب القرآن الكريم، مركز الدراسات القرآنية بمجمع الملك فهد '
+        '(1433هـ)',
+    'qiraat_ayah': 'الموسوعة القرآنية، إبراهيم بن إسماعيل الأبياري (ت. 1414هـ)',
+    'tadabbur': 'هدايات القرآن الكريم — مصحف التدبّر',
+    'tajweed': 'أحكام التجويد',
+  };
 
-  static List<Quotation> _extractHeekmahStyle(String text, String toolName) {
-    final quotations = <Quotation>[];
+  /// مصادر بديلة يعيدها الخادم في حقل العلم نفسه إن طُلبت برمزها.
+  static const _scienceAlternatives = {
+    'markaz_irab': (
+      'irab',
+      'إعراب القرآن الكريم، مركز تفسير للدراسات القرآنية',
+    ),
+    'gharib_siraj': (
+      'gharib',
+      'السراج في بيان غريب القرآن، محمد بن عبد العزيز الخضيري',
+    ),
+  };
 
-    // ارفض رسائل «لا توجد نتائج» — لا تعرضها كاقتباس للمستخدم.
-    // خادم MCP يُعيد رسائل صريحة مثل: «لا توجد نتائج مطابقة لـ ... في الفقه».
-    if (text.contains('لا توجد نتائج') ||
-        text.contains('لا توجد مطابقات') ||
-        text.contains('لم يتم العثور')) {
-      return [];
+  static Iterable<Quotation> _ayahSciences(
+    Map<String, dynamic> ayah,
+    String tool,
+    Map<String, dynamic> arguments,
+  ) sync* {
+    final books = {..._sciences};
+    for (final slug in arguments['include'] as List? ?? const []) {
+      if (_scienceAlternatives[slug] case (final field, final book)) {
+        books[field] = book;
+      }
     }
+    for (final MapEntry(key: field, value: book) in books.entries) {
+      final quotation = _quote(
+        tool: tool,
+        type: QuotationType.quranScience,
+        text: ayah[field],
+        book: book,
+        place: ayah,
+      );
+      if (quotation != null) yield quotation;
+    }
+  }
 
-    // قسّم النص على عناوين النتائج/القطع/الرواة.
-    // نطابق: "### النتيجة N" أو "### القطعة رقم N" أو "### الراوي N".
-    final sectionRegex = RegExp(
-      r'^###\s+(?:النتيجة\s+\d+|القطعة\s+رقم\s+\d+|الراوي\s+\d+).*$',
-      multiLine: true,
+  static List<Quotation> _sources(
+    Object? sources,
+    Map<String, dynamic> place,
+    String tool,
+    QuotationType type,
+  ) => [
+    for (final entry in _maps(sources))
+      ?_quote(
+        tool: tool,
+        type: type,
+        // text_display نظيف وعلامات حواشيه مرقمة؛ أما text ففيه الحواشي
+        // داخل النص.
+        text: entry['text_display'] ?? entry['text_clean'] ?? entry['text'],
+        book: entry['attribution'],
+        place: place,
+        slug: entry['source'],
+        part: entry['part'],
+        totalParts: entry['total_parts'],
+        footnotes: [
+          for (final note in _maps(entry['footnotes']))
+            if (_plain(note['text']) case final String text)
+              [?_plain(note['marker']), text].join(' '),
+        ],
+      ),
+  ];
+
+  static List<Quotation> _surah(Map<String, dynamic> info, String tool) {
+    final surah = info['surah_no'];
+    final statistics = info['statistics'] as Map? ?? const {};
+    final place = {'surah': surah};
+    Quotation? section(String title, Object? text) => _quote(
+      tool: tool,
+      type: QuotationType.quranScience,
+      text: _plain(text),
+      book: title,
+      place: place,
     );
-    final matches = sectionRegex.allMatches(text);
-
-    // لو لم نجد أقساماً، ربما النتيجة كلها قطعة واحدة (مثل fetch_passage لمقطع واحد).
-    if (matches.isEmpty) {
-      final parsed = _parseHeekmahBlock(text, toolName);
-      if (parsed != null) return [parsed];
-      return [];
-    }
-
-    // قسّم النص إلى كتل حسب مواضع العناوين.
-    final startIndices = matches.map((m) => m.start).toList();
-    // هل هذا بحث (search_*) أم جلب مقطع (fetch_passage)؟
-    // search_* يُعيد عدة نتائج مرتبة حسب الصلة — نأخذ أعلى N فقط.
-    // fetch_passage عادةً يُعيد قطعة واحدة فنأخذها كلها.
-    final isSearch = toolName.startsWith('search_');
-    final limit = isSearch
-        ? startIndices.length.clamp(0, _maxSearchQuotations)
-        : startIndices.length;
-
-    for (int i = 0; i < limit; i++) {
-      final start = startIndices[i];
-      final end = i + 1 < startIndices.length
-          ? startIndices[i + 1]
-          : text.length;
-      final block = text.substring(start, end);
-      final parsed = _parseHeekmahBlock(block, toolName);
-      if (parsed != null) quotations.add(parsed);
-    }
-
-    return quotations;
+    return [
+      ?_facts(tool, {
+        'السورة': _joined(info['names'], '، ') ?? info['name'],
+        'النزول': info['revelation_type'],
+        'ترتيب النزول': info['revelation_order'],
+        'عدد الآيات': info['ayah_count'],
+        'عدد الكلمات': info['word_count'] ?? statistics['wordCount'],
+        'عدد الحروف': info['char_count'] ?? statistics['charCount'],
+        'المقصد': info['objectives'],
+      }, place: place),
+      ?section('التعريف بالسورة', info['intro_ar'] ?? info['names_info']),
+      ?section('النزول', info['nuzool_info']),
+      ?section('الفضائل', info['virtues']),
+    ];
   }
 
-  /// يحلّل كتلة واحدة (نتيجة/قطعة) من نص heekmah/seerah.
-  ///
-  /// يتوقع: سطر عنوان `### ...`، ثم نص، ثم سطر `المصدر: ... | المؤلف: ...`.
-  static Quotation? _parseHeekmahBlock(String block, String toolName) {
-    final lines = block.split('\n');
+  static ExtractionResult _listing(Map<String, dynamic> index, String tool) {
+    final items = [
+      for (final key in const [
+        'items',
+        'sources',
+        'tafsir_sources',
+        'science_sources',
+      ])
+        for (final item in _maps(index[key]))
+          if (item['covered'] != false) item,
+    ];
+    final quotation = _quote(
+      tool: tool,
+      type: QuotationType.quranScience,
+      text: _joined(items.map((item) => item['attribution'] ?? item['name'])),
+      attributionTail: 'المصادر المتاحة',
+    );
+    return ExtractionResult(
+      quotations: [?quotation],
+      isListing: true,
+      llmSummary: items.isEmpty
+          ? _nothing
+          : 'المصادر المتاحة (الرمز: الاسم): '
+                '${items.map((i) => '${i['slug']}: ${i['name']}').join('، ')}. '
+                'لم يُعرض للمستخدم نص بعد: اجلب النص المطلوب بالرمز المناسب.',
+    );
+  }
 
-    // ابحث عن سطر "المصدر: ..." (النسبة).
-    // ندعم شكلين: «المصدر: ...» (أقسام heekmah) و «**المصدر:** ...» (الرواة).
-    String? source, author, reference, section;
-    int? metaLineIndex;
-    for (int i = 0; i < lines.length; i++) {
-      final line = lines[i].trim();
-      // انزع علامات Markdown المؤكِّدة (**) لمطابقة موحَّدة.
-      final cleanLine = line.replaceAll('**', '');
-      if (cleanLine.startsWith('المصدر:') || cleanLine.startsWith('المصدر :')) {
-        metaLineIndex = i;
-        // حلّل الحقول المفصولة بـ |.
-        final parts = cleanLine.split('|');
-        for (final p in parts) {
-          final kv = p.split(':');
-          if (kv.length < 2) continue;
-          final key = kv[0].trim();
-          final value = kv.sublist(1).join(':').trim();
-          switch (key) {
-            case 'المصدر':
-              source = value;
-              break;
-            case 'المؤلف':
-              author = value;
-              break;
-            case 'المرجع':
-              reference = value;
-              break;
-            case 'القسم':
-            case 'التصنيف':
-              section = value;
-              break;
-          }
-        }
-        break;
-      }
-    }
+  /// سبب غياب النص كما ذكره الخادم (مثل: لم يثبت سبب نزول لهذه الآية).
+  static String? _unavailableReason(Map<String, dynamic> object) => [
+    ..._maps(object['sources']),
+    ..._maps(object['tafsirs']),
+  ].map((entry) => _plain(entry['reason'])).nonNulls.firstOrNull;
 
-    // استخرج نص الكتلة: كل ما بعد سطر العنوان وحتى سطر المصدر (أو نهاية الكتلة).
-    // نتخطى سطر العنوان (###) وأي سطور فارغة بعده مباشرة.
-    int textStart = 0;
-    for (int i = 0; i < lines.length; i++) {
-      if (lines[i].trim().startsWith('###')) {
-        textStart = i + 1;
-        break;
-      }
-    }
-    // تخطَّ الأسطر الفارغة في البداية.
-    while (textStart < lines.length && lines[textStart].trim().isEmpty) {
-      textStart++;
-    }
+  // ─── خادما المكتبة (Markdown) ────────────────────────────────────
 
-    final textEnd = metaLineIndex ?? lines.length;
-    final textLines = lines.sublist(textStart, textEnd);
-    // نظّف علامات التطابق <m>...</m> واحتفظ بالنص.
-    var body = textLines.join('\n').trim();
-    body = _stripMatchMarkers(body);
+  static final _blockStart = RegExp(
+    r'^(?=###\s+(?:النتيجة|القطعة|الراوي)\s)',
+    multiLine: true,
+  );
 
+  /// صيغة كل نتيجة: سطر `### … معرّف N`، ثم النص، ثم سطر
+  /// `المصدر: … | المؤلف: … | المرجع: … | القسم: …`.
+  static List<Quotation> _library(
+    String text,
+    String tool,
+    QuotationSource source,
+    QuotationType? onlyType,
+  ) {
+    // بلا عناوين فهي رسالة من الخادم (لا توجد نتائج…) لا نص من كتاب.
+    final blocks = text
+        .split(_blockStart)
+        .where((block) => block.startsWith('###'));
+    return blocks
+        .map((block) => _libraryBlock(block, tool, source))
+        .nonNulls
+        .where((quotation) => onlyType == null || quotation.type == onlyType)
+        .take(tool.startsWith('search_') ? _maxLibraryResults : blocks.length)
+        .toList();
+  }
+
+  static Quotation? _libraryBlock(
+    String block,
+    String tool,
+    QuotationSource source,
+  ) {
+    final lines = block
+        .replaceAll('**', '')
+        .replaceFirst(RegExp(r'\n-{3,}\s*$'), '')
+        .trimRight()
+        .split('\n');
+    final metaIndex = lines.lastIndexWhere(
+      (line) => line.trim().startsWith('المصدر:'),
+    );
+    final meta = <String, String>{
+      if (metaIndex > 0)
+        for (final field in lines[metaIndex].split('|'))
+          if (field.indexOf(':') case final int colon when colon > 0)
+            field.substring(0, colon).trim(): field.substring(colon + 1).trim(),
+    };
+    final body = _clean(
+      lines.sublist(1, metaIndex > 0 ? metaIndex : lines.length).join('\n'),
+    );
     if (body.isEmpty) return null;
 
-    // استخرج المعرّف الرقمي من سطر العنوان: «### النتيجة N — معرّف XXXXX».
-    // **استثناء:** لا تستخرج passageId لتراجم الرواة (search_narrator) —
-    // المعرّف هناك هو id الراوي في جدول narrators، لا رقم مقطع في passages.
-    // لو مرّرناه كـ passageId، سيحاول fetch_passage جلب مقطع سيرة بنفس الرقم
-    // (نصٌّ مختلف تماماً عن بيانات الراوي). بيانات الراوي كاملة في النص أصلاً.
-    int? passageId;
-    if (toolName != 'search_narrator') {
-      for (final line in lines) {
-        final m = RegExp(r'معرّف\s*(\d+)').firstMatch(line);
-        if (m != null) {
-          passageId = int.tryParse(m.group(1)!);
-          break;
-        }
-      }
-    }
-
-    // استخرج رقم الصفحة من المرجع: «... — ص 181» أو «... ص181».
-    int? pageNumber;
-    if (reference != null && reference.isNotEmpty) {
-      final pageMatch = RegExp(r'ص\s*\.?\s*(\d+)').firstMatch(reference);
-      if (pageMatch != null) {
-        pageNumber = int.tryParse(pageMatch.group(1)!);
-      }
-    }
-
-    // ابنِ نسبة المصدر: "اسم الكتاب — المؤلف" أو ما يتوفر.
-    final attribution = _buildHeekmahAttribution(
-      source: source,
-      author: author,
-      reference: reference,
+    final isNarrator = tool == 'search_narrator';
+    final book = _cleanAttribution(meta['المصدر'] ?? '');
+    final page = int.tryParse(
+      RegExp(r'ص\s*\.?\s*(\d+)').firstMatch(meta['المرجع'] ?? '')?.group(1) ??
+          '',
     );
-
+    // معرّف الراوي رقمه في جدول الرواة لا رقم مقطع، فلا يُجلب به نص.
+    final passageId = isNarrator
+        ? null
+        : int.tryParse(
+            RegExp(
+                  r'(?:معرّف|القطعة رقم)\s*(\d+)',
+                ).firstMatch(lines.first)?.group(1) ??
+                '',
+          );
+    final attribution = [
+      if (book.isNotEmpty) book,
+      if (_cleanAttribution(meta['المؤلف'] ?? '') case final author
+          when author.isNotEmpty)
+        author,
+      if (page != null) 'ص $page',
+    ].join(' — ');
     return Quotation(
       text: body,
-      type: _inferHeekmahType(section, toolName),
-      attribution: attribution,
-      toolName: toolName,
+      type: isNarrator
+          ? QuotationType.scholar
+          : _librarySection(meta['القسم'] ?? meta['التصنيف'] ?? tool),
+      attribution: attribution.isEmpty ? null : attribution,
+      toolName: tool,
+      sourceLabel: _libraryLabel,
       passageId: passageId,
-      // اسم الكتاب ورقم الصفحة للتنقل للكتاب (مطابقة مع BooksController).
-      bookSourceName: source,
-      pageNumber: pageNumber,
+      passageSource: passageId == null ? null : source,
+      bookSourceName: book.isEmpty ? null : book,
+      pageNumber: page,
     );
+  }
+
+  static QuotationType _librarySection(String section) {
+    bool has(String ar, String en) =>
+        section.contains(ar) || section.contains(en);
+    if (has('حديث', 'hadith')) return QuotationType.hadith;
+    if (has('فقه', 'fiqh')) return QuotationType.fiqh;
+    if (has('عقيد', 'aqeedah')) return QuotationType.aqeedah;
+    if (has('سير', 'seerah') || section.contains('تاريخ')) {
+      return QuotationType.seerah;
+    }
+    return QuotationType.other;
   }
 
   // ─── مساعدات ─────────────────────────────────────────────────────
 
-  /// يستخرج الحواشي (فروق النسخ، التخريج) من حقل footnotes في tafsir-mcp.
-  ///
-  /// كل حاشية في MCP بصيغة: `{index: 1, marker: "[1]", text: "...", type: "..."}`
-  /// نُعيد قائمة نصوص مرقمة جاهزة للعرض: `["[1] كذا في (ب)...", "[2] في (ب)..."]`
-  static List<String> _extractFootnotes(dynamic footnotesField) {
-    if (footnotesField is! List || footnotesField.isEmpty) return const [];
-    final result = <String>[];
-    for (final fn in footnotesField) {
-      if (fn is! Map) continue;
-      final marker = (fn['marker'] ?? '').toString();
-      final text = (fn['text'] ?? '').toString().trim();
-      if (text.isNotEmpty) {
-        // ادمج المعرّف مع النص: "[1] كذا في (ب)..."
-        result.add(marker.isEmpty ? text : '$marker $text');
-      }
-    }
-    return result;
+  static Iterable<Map<String, dynamic>> _maps(Object? value) =>
+      value is List ? value.whereType<Map<String, dynamic>>() : const [];
+
+  /// نص نظيف، أو null إن خلت القيمة أو كانت بنية لا نعرف عرضها.
+  static String? _plain(Object? value) {
+    if (value is! String && value is! num) return null;
+    final text = _clean('$value');
+    return text.isEmpty ? null : text;
   }
 
-  /// ينظّف نص النسبة (attribution) من البيانات غير المرغوبة.
-  ///
-  /// يحذف: الروابط (http/https)، أسماء التطبيقات/القواعد الملتصقة، المسافات الزائدة.
-  /// النسبة الناتجة يجب أن تكون: «اسم الكتاب + المؤلف» فقط.
-  static String _cleanAttribution(String s) {
-    if (s.trim().isEmpty) return '';
-    var v = s.trim();
-    // احذف الروابط.
-    v = v.replaceAll(RegExp(r'https?://\S+'), '').trim();
-    // احذف أسماء تطبيقات/قواعد معروفة إن تسللت (تظهر في بيانات خام أحياناً).
-    const appNames = [
-      'القرآن الكريم - مكتبة الحكمة',
-      'مكتبة الحكمة',
-      'قاعدة بيانات مركز تفسير',
-      'قاعدة بيانات مكتبة الحكمة',
-      'tafsir.net',
-      'alheekmah-mcp',
-    ];
-    for (final name in appNames) {
-      v = v.replaceAll(name, '').trim();
-    }
-    // احذف فواصل/شرطات زائدة في الأطراف بعد الحذف.
-    // ملاحظة: الشرطة - يجب أن تكون في نهاية مجموعة الأحرف كي لا تُفسَّر كنطاق.
-    v = v.replaceAll(RegExp(r'^[—–\|\s-]+'), '').trim();
-    v = v.replaceAll(RegExp(r'[—–\|\s-]+$'), '').trim();
-    return v;
+  static String? _joined(Object? values, [String separator = '\n']) {
+    if (values is! Iterable) return null;
+    final text = values.map(_plain).nonNulls.join(separator);
+    return text.isEmpty ? null : text;
   }
 
-  /// ينظّف النص الخام من MCP: يحوّل `\n` الحرفية لأسطر، يحذف رموزاً تقنية معروفة.
-  ///
-  /// **هام:** لا يحذف الأحرف اللاتينية ولا يُحرّف النص — التنظيف محدود وآمن.
-  static String _cleanRaw(String text) {
-    var cleaned = text;
-    // رموز تقنية من tafsir-mcp.
-    const techPatterns = [
-      'accordingtov2searchbyroot',
-      'according_to_v2_search_by_root',
-    ];
-    for (final pattern in techPatterns) {
-      cleaned = cleaned.replaceAll(pattern, '');
-    }
-    // احذف رموز جهاز النقد (apparatus criticus) إن تسلّلت من text_raw.
-    // text_display/text_clean لا يحويانها، لكن text_raw قد يُستخدم كـ fallback.
-    // نحذف الرموز فقط؛ نص الحاشية يُعرض منفصلاً عبر حقل footnotes.
-    cleaned = cleaned.replaceAll('¥', '').replaceAll('¬', '');
-    // حوّل رموز الأسطر الجديدة الحرفية لأسطر فعلية.
-    cleaned = cleaned.replaceAll('\\n', '\n');
-    // اقلب تسلسل الأسطر الفارغة الزائد.
-    cleaned = cleaned.replaceAll(RegExp(r'\n{3,}'), '\n\n');
-    return cleaned.trim();
-  }
+  /// بطاقة حقائق: سطر «الاسم: القيمة» لكل حقل حاضر. الأسماء جزء من محتوى
+  /// عربي كأسماء حقول الراوي التي يرسلها الخادم، لا من نصوص الواجهة.
+  static Quotation? _facts(
+    String tool,
+    Map<String, Object?> facts, {
+    Map<String, dynamic> place = const {},
+  }) => _quote(
+    tool: tool,
+    type: QuotationType.quranScience,
+    text: _joined([
+      for (final MapEntry(:key, :value) in facts.entries)
+        if (_plain(value) case final String text) '$key: $text',
+    ]),
+    place: place,
+  );
 
-  /// يحاول فكّ JSON من نص. يرجع null عند الفشل (النص ليس JSON).
-  static dynamic _tryDecodeJson(String text) {
-    final trimmed = text.trim();
-    if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) return null;
-    try {
-      return jsonDecode(trimmed);
-    } catch (_) {
-      // ربما JSON محاط بنص — حاول استخراج أول { ... } أو [ ... ].
-      final objMatch = RegExp(r'\{[\s\S]*\}').firstMatch(trimmed);
-      if (objMatch != null) {
-        try {
-          return jsonDecode(objMatch.group(0)!);
-        } catch (_) {}
-      }
-      final arrMatch = RegExp(r'\[[\s\S]*\]').firstMatch(trimmed);
-      if (arrMatch != null) {
-        try {
-          return jsonDecode(arrMatch.group(0)!);
-        } catch (_) {}
-      }
-      return null;
-    }
-  }
-
-  /// يبني نسبة "السورة:الآية" من كائن نتيجة tafsir-mcp.
-  static String? _formatSurahAyahRef(Map<dynamic, dynamic> decoded) {
-    final surah = decoded['surah'];
-    final ayah = decoded['ayah'];
-    if (surah == null || ayah == null) return null;
-    return 'سورة رقم $surah — آية $ayah';
-  }
-
-  /// يستنتج نوع الاقتباس من اسم أداة tafsir.
-  static QuotationType _inferTafsirType(String toolName) {
-    switch (toolName) {
-      case 'fetch_ayah':
-      case 'search_quran_text':
-      case 'get_qeraat_variants':
-        return QuotationType.ayah;
-      case 'fetch_tafsir':
-      case 'search_in_tafsir':
-        return QuotationType.tafsir;
-      case 'fetch_nuzool_reason':
-        return QuotationType.scholar; // أسباب النزول = أقوال مروية.
-      default:
-        return QuotationType.other; // إحصاءات، إعراب، إلخ.
-    }
-  }
-
-  /// يستنتج نوع الاقتباس من قسم/تصنيف heekmah.
-  static QuotationType _inferHeekmahType(String? section, String toolName) {
-    // search_narrator = ترجمة راوٍ (معلومات عن شخص).
-    if (toolName == 'search_narrator') return QuotationType.scholar;
-    final s = section?.toLowerCase() ?? '';
-    if (s.contains('حديث')) return QuotationType.hadith;
-    if (s.contains('فقه')) return QuotationType.fiqh;
-    if (s.contains('عقيد')) return QuotationType.aqeedah;
-    if (s.contains('سير') || s.contains('تاريخ')) return QuotationType.seerah;
-    // استنتاج من اسم الأداة كـ fallback.
-    if (toolName.contains('hadith')) return QuotationType.hadith;
-    if (toolName.contains('fiqh')) return QuotationType.fiqh;
-    if (toolName.contains('aqeedah')) return QuotationType.aqeedah;
-    if (toolName.contains('seerah')) return QuotationType.seerah;
-    return QuotationType.other;
-  }
-
-  /// يبني نسبة مصدر مختصرة لـ heekmah من الحقول المتوفرة.
-  ///
-  /// صيغة heekmah النموذجية:
-  /// `المصدر: كتاب المجموع شرح المهذب | المؤلف: النووي | المرجع: كتاب المجموع... — ص 317 | القسم: الفقه`
-  /// نُنتج: «المجموع شرح المهذب — النووي — ص 317» (بدون تكرار، وبدون «كتاب» الزائدة).
-  static String? _buildHeekmahAttribution({
-    String? source,
-    String? author,
-    String? reference,
+  static Quotation? _quote({
+    required String tool,
+    required QuotationType type,
+    required Object? text,
+    Object? book,
+    Map<String, dynamic> place = const {},
+    String? attributionTail,
+    Object? slug,
+    Object? part,
+    Object? totalParts,
+    List<String> footnotes = const [],
   }) {
-    final cleanSource = _cleanAttribution(source ?? '');
-    final cleanAuthor = _cleanAttribution(author ?? '');
-    final cleanReference = _cleanAttribution(reference ?? '');
-
-    // المرجع عادةً يكرر المصدر + يضيف رقم صفحة. استخرج رقم الصفحة فقط إن تكرر المصدر.
-    String? pageNumber;
-    if (cleanReference.isNotEmpty &&
-        cleanSource.isNotEmpty &&
-        cleanReference.contains(cleanSource)) {
-      final tail = cleanReference.substring(cleanSource.length).trim();
-      final pageMatch = RegExp(r'ص\s*\.?\s*(\d+)').firstMatch(tail);
-      if (pageMatch != null) {
-        pageNumber = 'ص ${pageMatch.group(1)}';
-      }
-    }
-
-    // ابنِ النسبة: «المصدر — المؤلف — ص N».
-    final parts = <String>[];
-    if (cleanSource.isNotEmpty) parts.add(cleanSource);
-    if (cleanAuthor.isNotEmpty) parts.add(cleanAuthor);
-    if (pageNumber != null) {
-      parts.add(pageNumber);
-    } else if (cleanReference.isNotEmpty &&
-        cleanSource.isNotEmpty &&
-        !cleanReference.contains(cleanSource)) {
-      parts.add(cleanReference);
-    } else if (cleanReference.isNotEmpty && cleanSource.isEmpty) {
-      parts.add(cleanReference);
-    }
-
-    final attribution = parts.join(' — ').trim();
-    return attribution.isEmpty ? null : attribution;
-  }
-
-  /// يحذف علامات التطابق <m>...</m> ويبقي النص داخلها.
-  static String _stripMatchMarkers(String text) {
-    return text.replaceAll('</m>', '').replaceAll(RegExp(r'<m>'), '');
-  }
-
-  /// يبني ملخصاً آمناً للـ LLM يصف ما وُجد دون ذكر النص الكامل.
-  ///
-  /// مثال: "وجدت 3 نصوص: حديث (المصدر: صحيح البخاري)، تفسير (السعد)، آية قرآنية."
-  /// الـ LLM يرى هذا فقط فيعرف أن النصوص موجودة، لكنه لا يستطيع تحريفها.
-  static String _buildLlmSummary(List<Quotation> quotations) {
-    if (quotations.isEmpty) return 'لا توجد نتائج.';
-
-    // **هام:** لتراجم الرواة (search_narrator)، استخرج أسماء الرواة الفعلية
-    // من نص الاقتباس ليكون الملخص دقيقاً — يمنع الـ LLM من اختلاق أسماء
-    // من ذاكرته بدلاً من ذكر الأسماء الفعلية الموجودة في النتائج.
-    final isNarratorSearch =
-        quotations.isNotEmpty &&
-        quotations.every((q) => q.toolName == 'search_narrator');
-
-    if (isNarratorSearch) {
-      final names = <String>[];
-      for (final q in quotations) {
-        // استخرج اسم الراوي من سطر "**الاسم:** XXX".
-        final nameMatch = RegExp(r'\*\*الاسم:\*\*\s*(.+)').firstMatch(q.text);
-        if (nameMatch != null) {
-          final name = nameMatch.group(1)!.split('\n').first.trim();
-          if (name.isNotEmpty) names.add(name);
-        }
-      }
-      final buffer = StringBuffer();
-      if (names.isNotEmpty) {
-        buffer.write(
-          'تم العثور على ${names.length} راوٍ: ${names.take(5).join('، ')}',
-        );
-        if (names.length > 5) buffer.write('…');
-        buffer.write('. ');
-      } else {
-        buffer.write('تم العثور على ${quotations.length} ترجمة راوٍ. ');
-      }
-      buffer.write(
-        'البيانات الكاملة (الاسم، الشهرة، الرتبة، الكنية، الميلاد، '
-        'الوفاة، الطلاب، الشيوخ، أقوال العلماء) تُعرض للمستخدم منفصلة. '
-        'لا تنسخها ولا تكررها. لا تضف أي معلومات من عندك عن الراوي — '
-        'اكتب فقط جملة قصيرة جداً (سطر واحد) تشير لأن النتائج معروضة أدناه.',
-      );
-      return buffer.toString();
-    }
-
-    final buffer = StringBuffer();
-    buffer.write('تم العثور على ${quotations.length} ');
-
-    // وصفت النتائج بحسب النوع.
-    final typeCounts = <QuotationType, int>{};
-    for (final q in quotations) {
-      typeCounts[q.type] = (typeCounts[q.type] ?? 0) + 1;
-    }
-    final typeNames = <QuotationType, String>{
-      QuotationType.ayah: 'آية قرآنية',
-      QuotationType.hadith: 'حديث',
-      QuotationType.tafsir: 'تفسير',
-      QuotationType.scholar: 'قول لعالم',
-      QuotationType.fiqh: 'نص فقهي',
-      QuotationType.aqeedah: 'نص عقدي',
-      QuotationType.seerah: 'نص سيري',
-      QuotationType.other: 'نص',
-    };
-    final typeParts = <String>[];
-    typeCounts.forEach((type, count) {
-      final name = typeNames[type] ?? 'نص';
-      typeParts.add(count == 1 ? name : '$name ($count)');
-    });
-    buffer.write(typeParts.join('، '));
-    buffer.write('.');
-
-    // اذكر المصادر المتوفرة (للـ LLM ليكتب مقدمة دقيقة).
-    final sources = quotations
-        .map((q) => q.attribution)
-        .whereType<String>()
-        .where((s) => s.trim().isNotEmpty)
-        .toSet();
-    if (sources.isNotEmpty) {
-      buffer.write(' المصادر: ');
-      buffer.write(sources.take(4).join('، '));
-      buffer.write('.');
-    }
-
-    // تلميحات حرجة للـ LLM.
-    buffer.write(
-      ' النصوص الكاملة تُعرض للمستخدم منفصلة، لا تنسخها ولا تذكرها حرفياً؛ '
-      'اكتب فقط مقدمة قصيرة تربط السؤال بهذه النتائج.',
+    final body = _plain(text);
+    if (body == null) return null;
+    final surah = place['surah'];
+    final ayah = place['ayah'];
+    final bookName = _cleanAttribution(book is String ? book : '');
+    final attribution = [
+      if (bookName.isNotEmpty) bookName,
+      ?surahReference(surah, ayah),
+      ?attributionTail,
+    ].join(' — ');
+    return Quotation(
+      text: body,
+      type: type,
+      attribution: attribution.isEmpty ? null : attribution,
+      toolName: tool,
+      sourceLabel: _tafsirLabel,
+      bookSourceName: bookName.isEmpty ? null : bookName,
+      footnotes: footnotes,
+      surah: surah is int ? surah : null,
+      ayah: ayah is int ? ayah : null,
+      sourceSlug: slug is String ? slug : null,
+      part: part is int ? part : 1,
+      totalParts: totalParts is int ? totalParts : 1,
     );
-    return buffer.toString();
   }
 
-  /// ملخص احتياطي حين فشل الاستخراج المنظَّم.
-  static String _buildFallbackSummary(String rawText) {
-    final length = rawText.length;
-    final preview = rawText.length > 120
-        ? '${rawText.substring(0, 120)}…'
-        : rawText;
-    return 'وُجد نص ($length حرف). النص الكامل يُعرض للمستخدم منفصلاً. '
-        'لمحة: "$preview". '
-        'لا تنسخ النص، فقط اكتب مقدمة قصيرة تربط السؤال به.';
+  /// يحذف من النسبة الروابط وأسماء التطبيقات والقواعد؛ يبقى الكتاب والمؤلف.
+  static String _cleanAttribution(String value) => value
+      .replaceAll(RegExp(r'https?://\S+'), '')
+      .replaceAll(
+        RegExp(
+          'القرآن الكريم - مكتبة الحكمة|قاعدة بيانات (?:مركز تفسير|مكتبة الحكمة)'
+          '|مكتبة الحكمة|tafsir\\.net|alheekmah-mcp',
+        ),
+        '',
+      )
+      .replaceAll(RegExp(r'^[—–|\s-]+|[—–|\s-]+$'), '');
+
+  /// ينزع رموز الخادم التقنية ولا يمس ألفاظ النص.
+  static String _clean(String text) => text
+      .replaceAll(RegExp(r'</?m>|\uFEFF'), '')
+      .replaceAll(RegExp(r'<br\s*/?>'), '\n')
+      .replaceAll(RegExp(r'\r\n?'), '\n')
+      .replaceAll(r'\n', '\n')
+      // حاشية داخل النص: ¬الحاشية¥، وقد يقص الخادم النص قبل إغلاقها.
+      .replaceAllMapped(
+        RegExp(r'\s*¬([^¥]*)(?:¥|$)'),
+        (match) => ' [${match.group(1)}]',
+      )
+      // عنوان فرعي في القراءات: ---{عند الوصل}---
+      .replaceAllMapped(
+        RegExp(r'-{3,}\{([^}\n]+)\}-{3,}'),
+        (match) => '${match.group(1)}:',
+      )
+      .replaceAll(RegExp(r'\n{3,}'), '\n\n')
+      .trim();
+
+  /// يصف ما وُجد دون نصوصه. مواضع الآيات تُذكر لأن النموذج قد يحتاجها
+  /// ليجلب تفسير آية عثر عليها بالبحث.
+  static String _summary(List<Quotation> quotations) {
+    if (quotations.isEmpty) return _nothing;
+    final places = {
+      for (final quotation in quotations)
+        if (quotation.surah != null && quotation.ayah != null)
+          '${quotation.surah}:${quotation.ayah}',
+    };
+    final books = {
+      for (final quotation in quotations) ?quotation.bookSourceName,
+    };
+    final narrators = [
+      for (final quotation in quotations)
+        if (quotation.toolName == 'search_narrator')
+          ?RegExp(r'الاسم:\s*(.+)').firstMatch(quotation.text)?.group(1),
+    ];
+    return [
+      'عُثر على ${quotations.length} من النصوص، وستُعرض للمستخدم كاملة.',
+      if (places.isNotEmpty) 'الآيات (سورة:آية): ${places.join('، ')}.',
+      if (books.isNotEmpty) 'المصادر: ${books.take(4).join('، ')}.',
+      if (narrators.isNotEmpty) 'الرواة: ${narrators.join('، ')}.',
+      'لا تستدعِ أداة أخرى إلا إن كان السؤال يحتاج نصاً لم يُجلب.',
+    ].join(' ');
   }
 }

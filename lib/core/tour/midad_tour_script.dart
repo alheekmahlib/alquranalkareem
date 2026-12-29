@@ -25,22 +25,19 @@ enum MidadTourStop {
   /// وضع المساعد الذكي: لا تدخل الجولة محطاته إلا باتصال بالإنترنت.
   assistantChips,
 
-  /// منتقي النموذج: لا يدخل الجولة إلا باتصال وبمزودين مُعدّين في البناء.
-  modelSelector,
   closing,
 }
 
 /// هل تُعرض المحطة في وضع المساعد الذكي؟ البطاقة الختامية ليست منه: تُعرض
 /// في الوضع الذي انتهت عنده الجولة ثم يعيد onTourEnd وضع المستخدم.
 bool midadTourIsOnAssistant(MidadTourStop stop) => switch (stop) {
-  MidadTourStop.assistantChips || MidadTourStop.modelSelector => true,
+  MidadTourStop.assistantChips => true,
   _ => false,
 };
 
 /// محطات الجولة الكاملة بحسب حالة الشاشة لحظة بدئها، بترتيب سيرها.
 List<MidadTourStop> midadTourStopsFor({
   required bool online,
-  required bool hasProviders,
   required bool semanticEmpty,
   required bool assistantFresh,
 }) => [
@@ -48,7 +45,6 @@ List<MidadTourStop> midadTourStopsFor({
     if (switch (stop) {
       MidadTourStop.suggestionChips => semanticEmpty,
       MidadTourStop.assistantChips => online && assistantFresh,
-      MidadTourStop.modelSelector => online && hasProviders,
       _ => true,
     })
       stop,
@@ -64,7 +60,6 @@ const Map<MidadTourStop, String> _featureNameTitleKeys = {
   MidadTourStop.inputField: 'askMidad',
   MidadTourStop.sectionFilter: 'sections',
   MidadTourStop.assistantChips: 'assistantMode',
-  MidadTourStop.modelSelector: 'selectModel',
   MidadTourStop.closing: 'mushafTourClosingTitle',
 };
 
@@ -86,7 +81,7 @@ String _textKeyPrefix(MidadTourStop stop) {
 /// في ai_search_results.dart، و[floatingMenu] على مقبض القائمة العائمة في
 /// floating_menu_widget.dart، و[suggestionChips] و[sharedCard] و[sectionCard]
 /// في حالة التحميل بحسب الوضع في ai_search_results.dart، و[inputField]
-/// و[sendButton] و[sectionFilter] و[modelSelector] في input_bar_widget.dart،
+/// و[sendButton] و[sectionFilter] في input_bar_widget.dart،
 /// و[assistantChips] في unified_assistant_view.dart.
 abstract final class MidadTourKeys {
   static const modeToggle = ValueKey<String>('midad_tour.mode_toggle');
@@ -100,7 +95,6 @@ abstract final class MidadTourKeys {
   static const sendButton = ValueKey<String>('midad_tour.send_button');
   static const sectionFilter = ValueKey<String>('midad_tour.section_filter');
   static const assistantChips = ValueKey<String>('midad_tour.assistant_chips');
-  static const modelSelector = ValueKey<String>('midad_tour.model_selector');
   static const sharedCard = ValueKey<String>('midad_tour.shared_card');
   static const sectionCard = ValueKey<String>('midad_tour.section_card');
 }
@@ -115,7 +109,6 @@ const Map<MidadTourStop, Key> _plainKeys = {
   MidadTourStop.sendButton: MidadTourKeys.sendButton,
   MidadTourStop.sectionFilter: MidadTourKeys.sectionFilter,
   MidadTourStop.assistantChips: MidadTourKeys.assistantChips,
-  MidadTourStop.modelSelector: MidadTourKeys.modelSelector,
 };
 
 const Map<MidadTourStop, IconData> _icons = {
@@ -129,7 +122,6 @@ const Map<MidadTourStop, IconData> _icons = {
   MidadTourStop.sendButton: Icons.send,
   MidadTourStop.sectionFilter: Icons.tune,
   MidadTourStop.assistantChips: Icons.smart_toy_outlined,
-  MidadTourStop.modelSelector: Icons.auto_awesome,
   MidadTourStop.closing: Icons.task_alt,
 };
 
@@ -217,9 +209,6 @@ abstract interface class MidadTourHooks {
 
   /// هل محادثة المساعد فارغة (اقتراحات الترحيب ظاهرة)؟
   bool get isMidadAssistantFresh;
-
-  /// هل مزوّدو LLM مُعدّون في هذا البناء؟ يفصل محطة منتقي النموذج.
-  bool get hasMidadProviders;
 }
 
 /// يتولى الجولةُ وضعَ مداد نيابةً عن المستخدم ثم يعيده إليه، على نمط
@@ -264,12 +253,10 @@ class MidadTourScript {
     required this.hooks,
     required this.style,
     required bool online,
-    required bool hasProviders,
     required bool semanticEmpty,
     required bool assistantFresh,
   }) : stops = midadTourStopsFor(
          online: online,
-         hasProviders: hasProviders,
          semanticEmpty: semanticEmpty,
          assistantFresh: assistantFresh,
        );
@@ -377,8 +364,6 @@ enum MidadAssistantTourStop {
   /// اقتراحات الترحيب: اتصال ومحادثة فارغة.
   assistantChips,
 
-  /// منتقي النموذج: اتصال ومزودون مُعدّون في البناء.
-  modelSelector,
   closing,
 }
 
@@ -386,14 +371,12 @@ enum MidadAssistantTourStop {
 List<MidadAssistantTourStop> midadAssistantTourStopsFor({
   required bool online,
   required bool assistantFresh,
-  required bool hasProviders,
 }) => [
   for (final stop in MidadAssistantTourStop.values)
     if (switch (stop) {
       MidadAssistantTourStop.inputField ||
       MidadAssistantTourStop.sendButton => online,
       MidadAssistantTourStop.assistantChips => online && assistantFresh,
-      MidadAssistantTourStop.modelSelector => online && hasProviders,
       _ => true,
     })
       stop,
@@ -410,7 +393,6 @@ const Map<MidadAssistantTourStop, String> _assistantTitleKeys = {
   MidadAssistantTourStop.inputField: 'askMidad',
   MidadAssistantTourStop.sendButton: 'midadTourSendButtonTitle',
   MidadAssistantTourStop.assistantChips: 'assistantMode',
-  MidadAssistantTourStop.modelSelector: 'selectModel',
   MidadAssistantTourStop.closing: 'mushafTourClosingTitle',
 };
 
@@ -419,7 +401,6 @@ const Map<MidadAssistantTourStop, String> _assistantDescKeys = {
   MidadAssistantTourStop.newChat: 'midadTourNewChatDesc',
   MidadAssistantTourStop.history: 'midadTourHistoryDesc',
   MidadAssistantTourStop.assistantChips: 'midadTourAssistantChipsDesc',
-  MidadAssistantTourStop.modelSelector: 'midadTourModelSelectorDesc',
   MidadAssistantTourStop.closing: 'midadTourClosingDesc',
 };
 
@@ -441,7 +422,6 @@ const Map<MidadAssistantTourStop, Key> _assistantPlainKeys = {
   MidadAssistantTourStop.inputField: MidadTourKeys.inputField,
   MidadAssistantTourStop.sendButton: MidadTourKeys.sendButton,
   MidadAssistantTourStop.assistantChips: MidadTourKeys.assistantChips,
-  MidadAssistantTourStop.modelSelector: MidadTourKeys.modelSelector,
 };
 
 const Map<MidadAssistantTourStop, IconData> _assistantIcons = {
@@ -452,7 +432,6 @@ const Map<MidadAssistantTourStop, IconData> _assistantIcons = {
   MidadAssistantTourStop.inputField: Icons.edit_outlined,
   MidadAssistantTourStop.sendButton: Icons.send,
   MidadAssistantTourStop.assistantChips: Icons.smart_toy_outlined,
-  MidadAssistantTourStop.modelSelector: Icons.auto_awesome,
   MidadAssistantTourStop.closing: Icons.task_alt,
 };
 
@@ -467,11 +446,9 @@ class MidadAssistantTourScript {
     required this.style,
     required bool online,
     required bool assistantFresh,
-    required bool hasProviders,
   }) : stops = midadAssistantTourStopsFor(
          online: online,
          assistantFresh: assistantFresh,
-         hasProviders: hasProviders,
        );
 
   final SpotlightTourController tour;

@@ -10,7 +10,6 @@ void main() {
         messages: [
           {'role': 'user', 'content': 'ما حكم الصلاة في الثوب النجس؟'},
         ],
-        provider: LlmService.providers.first,
         mode: MidadMode.classify,
       );
       expect(result.content.trim(), 'fiqh');
@@ -35,7 +34,6 @@ void main() {
             },
           },
         ],
-        provider: LlmService.providers.first,
       );
       expect(result.hasToolCalls, isFalse);
       expect(result.content, isEmpty);
@@ -47,9 +45,6 @@ void main() {
   test(
     'live gateway supports tool calls through the Flutter client',
     () async {
-      final provider = LlmService.providers.firstWhere(
-        (p) => p.id == 'zai-glm-4-5-flash',
-      );
       final result = await LlmService().chatCompletion(
         messages: [
           {'role': 'user', 'content': 'ابحث في القرآن عن كلمة الصبر.'},
@@ -70,7 +65,6 @@ void main() {
             },
           },
         ],
-        provider: provider,
         forceToolUse: true,
       );
       expect(result.hasToolCalls, isTrue);
@@ -83,9 +77,6 @@ void main() {
     'live assistant retrieves a sourced Quran quotation',
     () async {
       final state = AiSearchState();
-      state.selectedProvider.value = LlmService.providers.firstWhere(
-        (p) => p.id == 'zai-glm-4-5-flash',
-      );
       const query = 'اعرض نص الآية الأولى من سورة الفاتحة';
       state.addAssistantUserMessage(query);
       try {

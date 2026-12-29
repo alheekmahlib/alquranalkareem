@@ -30,9 +30,6 @@ class _FakeHooks implements MidadTourHooks {
   bool isMidadAssistantFresh = true;
 
   @override
-  bool hasMidadProviders = true;
-
-  @override
   Future<void> awaitMidadReady() async {}
 
   @override
@@ -74,7 +71,6 @@ void main() {
       hooks: hooks,
       style: const TourStepStyle(),
       online: hooks.isMidadOnline,
-      hasProviders: hooks.hasMidadProviders,
       semanticEmpty: hooks.isMidadSemanticEmpty,
       assistantFresh: hooks.isMidadAssistantFresh,
     );
@@ -102,7 +98,6 @@ void main() {
       style: const TourStepStyle(),
       online: hooks.isMidadOnline,
       assistantFresh: hooks.isMidadAssistantFresh,
-      hasProviders: hooks.hasMidadProviders,
     );
     tour.onStepChanged = script.onStepChanged;
     return script;
@@ -132,7 +127,6 @@ void main() {
     expect(midadTourTitleKey(MidadTourStop.inputField), 'askMidad');
     expect(midadTourTitleKey(MidadTourStop.sectionFilter), 'sections');
     expect(midadTourTitleKey(MidadTourStop.assistantChips), 'assistantMode');
-    expect(midadTourTitleKey(MidadTourStop.modelSelector), 'selectModel');
     // The closing card's title is the same for every tour.
     expect(midadTourTitleKey(MidadTourStop.closing), 'mushafTourClosingTitle');
   });
@@ -199,10 +193,6 @@ void main() {
       targetOf(MidadTourStop.assistantChips),
       same(MidadTourKeys.assistantChips),
     );
-    expect(
-      targetOf(MidadTourStop.modelSelector),
-      same(MidadTourKeys.modelSelector),
-    );
 
     Key? downloadTargetOf(MidadDownloadTourStop stop) => downloadScriptFor()
         .steps[MidadDownloadTourStop.values.indexOf(stop)]
@@ -236,10 +226,7 @@ void main() {
   });
 
   test('exactly the assistant stops are classified', () {
-    const assistantStops = {
-      MidadTourStop.assistantChips,
-      MidadTourStop.modelSelector,
-    };
+    const assistantStops = {MidadTourStop.assistantChips};
     for (final stop in MidadTourStop.values) {
       expect(
         midadTourIsOnAssistant(stop),
@@ -250,25 +237,12 @@ void main() {
   });
 
   test('conditional stops follow the screen state at start', () {
-    // بلا اتصال: تسقط محطتا المساعد وتبقى البطاقة الختامية.
+    // بلا اتصال: تسقط محطة المساعد وتبقى البطاقة الختامية.
     hooks.isMidadOnline = false;
     expect(
       scriptFor().stops,
       MidadTourStop.values
-          .where(
-            (s) =>
-                s != MidadTourStop.assistantChips &&
-                s != MidadTourStop.modelSelector,
-          )
-          .toList(),
-    );
-
-    // اتصال بلا مزودين: تسقط محطة منتقي النموذج وحدها.
-    hooks = _FakeHooks()..hasMidadProviders = false;
-    expect(
-      scriptFor().stops,
-      MidadTourStop.values
-          .where((s) => s != MidadTourStop.modelSelector)
+          .where((s) => s != MidadTourStop.assistantChips)
           .toList(),
     );
 
@@ -386,15 +360,10 @@ void main() {
 
   test('walking back from the assistant stops returns to semantic', () {
     final script = scriptFor();
-    startAt(script, MidadTourStop.modelSelector);
+    startAt(script, MidadTourStop.assistantChips);
     expect(hooks.isMidasAssistantMode, isTrue);
 
-    // قبل منتقي النموذج محطة مساعد أخرى: لا تغيير.
-    tour.previous();
-    expect(tour.index, script.stops.indexOf(MidadTourStop.assistantChips));
-    expect(hooks.isMidasAssistantMode, isTrue);
-
-    // وما قبلها محطة دلالية: عودة إلى الدلالي.
+    // ما قبلها محطة دلالية: عودة إلى الدلالي.
     tour.previous();
     expect(tour.index, script.stops.indexOf(MidadTourStop.sectionFilter));
     expect(hooks.isMidasAssistantMode, isFalse);
@@ -441,10 +410,6 @@ void main() {
       'midadAssistantTourSendButtonDesc',
     );
     expect(
-      midadAssistantTourDescKey(MidadAssistantTourStop.modelSelector),
-      'midadTourModelSelectorDesc',
-    );
-    expect(
       midadAssistantTourTitleKey(MidadAssistantTourStop.closing),
       'mushafTourClosingTitle',
     );
@@ -473,15 +438,6 @@ void main() {
           .where((s) => s != MidadAssistantTourStop.assistantChips)
           .toList(),
     );
-
-    // بلا مزودين: تسقط محطة منتقي النموذج.
-    hooks = _FakeHooks()..hasMidadProviders = false;
-    expect(
-      assistantScriptFor().stops,
-      MidadAssistantTourStop.values
-          .where((s) => s != MidadAssistantTourStop.modelSelector)
-          .toList(),
-    );
   });
 
   test('assistant tour targets and never touches the mode', () {
@@ -503,10 +459,6 @@ void main() {
     expect(
       targetOf(MidadAssistantTourStop.assistantChips),
       same(MidadTourKeys.assistantChips),
-    );
-    expect(
-      targetOf(MidadAssistantTourStop.modelSelector),
-      same(MidadTourKeys.modelSelector),
     );
 
     // الجولة كلها لا تبدّل الوضع ولا تنتظر تفاعلاً.

@@ -49,9 +49,6 @@ class AiSearchState {
 
   // ─── حالة المساعد الذكي (tafsir-mcp) ──────────────────────────────
 
-  /// المزود/النموذج المختار حالياً (يُحفظ في GetStorage).
-  final Rx<LlmProvider> selectedProvider = LlmService.defaultProvider.obs;
-
   /// سجل رسائل محادثة المساعد المعروض في الواجهة.
   final RxList<ChatMessage> assistantMessages = <ChatMessage>[].obs;
 
@@ -75,7 +72,7 @@ class AiSearchState {
   final RxBool hasInputText = false.obs;
 
   // ─── حالة جلب النص الكامل للاقتباسات ──────────────────────────────
-  // مفاتيح RxMap = passageId. القيم:
+  // المفتاح: passageKey، أو Quotation.identity لجلب الجزء التالي. القيم:
   //   'loading'  → الجلب جارٍ الآن.
   //   'failed'   → فشل الجلب (لإعادة المحاولة).
   //   النص الكامل → نجح الجلب (يُعرض بدل snippet).
@@ -110,13 +107,16 @@ class AiSearchState {
   void addAssistantMessage(
     String text, {
     List<Quotation> quotations = const [],
+    SearchReport? report,
   }) {
-    streamingMessageContent.value = text;
+    // رسالة البحث تُعرض كاملة فوراً: لا يكتبها أحد كلمةً كلمة.
+    streamingMessageContent.value = report == null ? text : '';
     assistantMessages.add(
       ChatMessage(
         role: ChatRole.assistant,
         content: text,
         quotations: quotations,
+        report: report,
       ),
     );
   }
@@ -147,7 +147,7 @@ class AiSearchState {
   /// **تقليم context window:** نُبقي آخر [_maxHistoryMessages] رسالة فقط
   /// (تقريباً آخر 3 أزوار سؤال/جواب) لمنع نموّ الـ context بلا حدّ،
   /// ولتفادي خطأ 413 (payload too large) مع المحادثات الطويلة.
-  /// الاقتباسات [ChatMessage.quotations] لا تُرسل للنموذج إطلاقاً (هي منفصلة).
+  /// نصوص [ChatMessage.quotations] لا تُرسل للنموذج إطلاقاً، بل مواضع آياتها.
   static const int _maxHistoryMessages = 6;
 
   List<Map<String, dynamic>> assistantMessagesToOpenAi() {
@@ -160,17 +160,26 @@ class AiSearchState {
         .map(
           (m) => {
             'role': m.isUser ? 'user' : 'assistant',
-            'content': m.content,
+            'content': [m.content, ?_ayahPlaces(m)].join('\n'),
           },
         )
         .toList();
+  }
+
+  /// مواضع الآيات المعروضة، ليفهم النموذج سؤال متابعة مثل «فسّر الأولى».
+  static String? _ayahPlaces(ChatMessage message) {
+    final places = {
+      for (final q in message.quotations)
+        if (q.surah != null && q.ayah != null) '${q.surah}:${q.ayah}',
+    };
+    return places.isEmpty ? null : 'الآيات (سورة:آية): ${places.join('، ')}';
   }
 
   void loadEnabledSections() {
     try {
       final box = GetStorage();
       final saved = box.read(_enabledSectionsKey);
-      print('[AiSearch] Raw saved sections: $saved (${saved.runtimeType})');
+      log('[AiSearch] Raw saved sections: $saved (${saved.runtimeType})');
       if (saved != null) {
         final List<String> list;
         if (saved is List) {
@@ -179,12 +188,12 @@ class AiSearchState {
           list = <String>[];
         }
         enabledSections.addAll(list);
-        print('[AiSearch] Loaded enabled sections: $list');
+        log('[AiSearch] Loaded enabled sections: $list');
       } else {
-        print('[AiSearch] No saved sections found');
+        log('[AiSearch] No saved sections found');
       }
     } catch (e) {
-      print('[AiSearch] loadEnabledSections error: $e');
+      log('[AiSearch] loadEnabledSections error: $e');
     }
   }
 
@@ -193,9 +202,9 @@ class AiSearchState {
       final box = GetStorage();
       final list = enabledSections.toList();
       box.write(_enabledSectionsKey, list);
-      print('[AiSearch] Saved enabled sections: $list');
+      log('[AiSearch] Saved enabled sections: $list');
     } catch (e) {
-      print('[AiSearch] saveEnabledSections error: $e');
+      log('[AiSearch] saveEnabledSections error: $e');
     }
   }
 

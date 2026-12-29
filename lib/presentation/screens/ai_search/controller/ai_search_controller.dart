@@ -10,12 +10,13 @@ class AiSearchController extends GetxController {
   final _embeddingService = EmbeddingService();
   final _bm25Service = BM25Service();
   final _chatHistoryService = ChatHistoryService();
-  final _unifiedOrchestrator = UnifiedOrchestrator();
+  final _unifiedOrchestrator = UnifiedOrchestrator(ayahText: _mushafText);
 
   /// متحكم التمرير لقائمة رسائل المساعد الموحَّد.
   final ScrollController assistantScrollController = ScrollController();
   bool _isProcessing = false;
   int _conversationGeneration = 0;
+  int _seenMessages = 0;
   String? _assistantHistoryId;
   String? _assistantHistoryTitle;
 
@@ -48,10 +49,13 @@ class AiSearchController extends GetxController {
     ensureInitialized();
     // زامن حالة "هل يوجد نص؟" مع حقل الإدخال ليُعيد بناء زر الإرسال.
     state.searchTextEditing.addListener(_syncInputText);
-    // مرّر قائمة رسائل المساعد للأسفل تلقائياً.
-    ever<dynamic>(state.assistantMessages, (_) => _scrollAssistantToBottom());
-    // استعد المزود المحفوظ (إن كان لا يزال له مفتاح).
-    _restoreSelectedProvider();
+    // مرّر قائمة رسائل المساعد للأسفل مع كل رسالة، إلا النصوص المنقولة:
+    // تبدأ قراءتها من رسالة البحث أعلاها لا من آخرها.
+    ever<List<ChatMessage>>(state.assistantMessages, (messages) {
+      final isNew = messages.length > _seenMessages;
+      _seenMessages = messages.length;
+      if (isNew && messages.last.quotations.isEmpty) _scrollAssistantToBottom();
+    });
     // استعد الوضع المحفوظ (دلالي ↔ مساعد).
     _restoreMidasMode();
     // احفظ الوضع تلقائياً عند تغييره.
@@ -104,30 +108,16 @@ class AiSearchController extends GetxController {
     } catch (_) {}
   }
 
-  static const _selectedProviderKey = 'ai_search_selected_provider';
-
-  /// استعادة المزود المحفوظ من GetStorage، إن كان له مفتاح.
-  void _restoreSelectedProvider() {
-    try {
-      final savedId = GetStorage().read<String>(_selectedProviderKey);
-      if (savedId != null) {
-        final match = LlmService.providers
-            .where((p) => p.id == savedId && p.hasKey)
-            .firstOrNull;
-        if (match != null) {
-          state.selectedProvider.value = match;
-        }
-      }
-    } catch (_) {}
-  }
-
-  /// المزودون المتاحون عند إعداد وسيط مداد.
-  List<LlmProvider> get availableProviders => LlmService.availableProviders;
-
-  /// يختار مزوّداً/نموذجاً ويحفظ الاختيار في GetStorage.
-  void selectProvider(LlmProvider provider) {
-    state.selectedProvider.value = provider;
-    GetStorage().write(_selectedProviderKey, provider.id);
+  /// نص الآية المشكول من المصحف المضمّن، أو null إن لم يُحمَّل بعد أو كان
+  /// القارئ على رواية غير حفص (عدّ آياتها يختلف عن عدّ الخادم).
+  static String? _mushafText(int surah, int ayah) {
+    final quran = QuranCtrl.instance;
+    if (!quran.isHafs) return null;
+    return quran.surahs
+        .firstWhereOrNull((s) => s.surahNumber == surah)
+        ?.ayahs
+        .firstWhereOrNull((a) => a.ayahNumber == ayah)
+        ?.text;
   }
 
   void _syncInputText() {
@@ -154,7 +144,7 @@ class AiSearchController extends GetxController {
       // Check shared model exists
       final sharedDownloaded = await _downloadService.isSharedDownloaded();
       state.isSharedLoaded.value = sharedDownloaded;
-      print('[AiSearch] Shared downloaded: $sharedDownloaded');
+      log('[AiSearch] Shared downloaded: $sharedDownloaded');
 
       // Check which sections exist on disk (NO loading into memory)
       bool hadSavedPrefs = state.enabledSections.isNotEmpty;
@@ -167,7 +157,7 @@ class AiSearchController extends GetxController {
         if (!hadSavedPrefs && isReady) {
           state.enabledSections.add(section.id);
         }
-        print(
+        log(
           '[AiSearch] ${section.id} on disk: $downloaded, binary: $hasBinary',
         );
       }
@@ -176,12 +166,12 @@ class AiSearchController extends GetxController {
       // DO NOT load anything into memory here — everything is lazy.
       // ONNX model, metadata, and BM25 are loaded only when search is performed.
     } catch (e) {
-      print('[AiSearch] _initCheck error: $e');
+      log('[AiSearch] _initCheck error: $e');
     } finally {
       isInitialized.value = true;
-      print('[AiSearch] Init complete (lazy — nothing loaded yet)');
+      log('[AiSearch] Init complete (lazy — nothing loaded yet)');
       for (final s in SearchSection.all) {
-        print('[AiSearch] ${s.id}: state=${state.isSectionLoaded(s.id).value}');
+        log('[AiSearch] ${s.id}: state=${state.isSectionLoaded(s.id).value}');
       }
     }
   }
@@ -337,7 +327,7 @@ class AiSearchController extends GetxController {
     state.currentQuery.value = query;
 
     if (!state.hasAnySectionLoaded) {
-      state.errorMessage.value = 'لم يتم تحميل أي قسم بعد';
+      state.errorMessage.value = 'midadNoSectionLoaded'.tr;
       return;
     }
 
@@ -346,38 +336,16 @@ class AiSearchController extends GetxController {
     state.clearResults();
 
     try {
-      // Lazy init: load ONNX model only when first search is performed
-      if (!_embeddingService.isReady) {
-        print('[AiSearch] Lazy-init embedding service...');
-        try {
-          await _embeddingService.init();
-          print('[AiSearch] Embedding service initialized successfully');
-        } catch (e, stack) {
-          print('[AiSearch] Embedding init failed: $e');
-          print('[AiSearch] Stack: $stack');
-          state.errorMessage.value = 'فشل تحميل نموذج البحث: $e';
-          state.isSearching.value = false;
-          return;
-        }
-      }
-
-      // Get embedding
-      List<double> embedding;
-      if (_embeddingService.isReady) {
-        print('[AiSearch] Using real embedding');
-        try {
-          embedding = await _embeddingService.embed(query);
-          print('[AiSearch] Embedding generated: ${embedding.length} dims');
-        } catch (e, stack) {
-          print('[AiSearch] Embedding failed: $e');
-          print('[AiSearch] Stack: $stack');
-          state.errorMessage.value = 'فشل معالجة البحث: $e';
-          state.isSearching.value = false;
-          return;
-        }
-      } else {
-        print('[AiSearch] Embedding not ready, using pseudo embedding');
-        embedding = _pseudoEmbedding(query);
+      // Lazy init: load ONNX model only when first search is performed.
+      // init() returns without being ready when the runtime rejects the model.
+      final List<double> embedding;
+      try {
+        await _embeddingService.init();
+        embedding = await _embeddingService.embed(query);
+      } catch (e, stack) {
+        log('Embedding failed: $e\n$stack', name: 'AiSearch');
+        state.errorMessage.value = 'midadSearchModelError'.tr;
+        return;
       }
 
       final failedSections = <String>[];
@@ -388,13 +356,14 @@ class AiSearchController extends GetxController {
         if (!state.isSectionEnabled(section.id)) continue;
         if (!state.isSectionLoaded(section.id).value) continue;
 
+        state.searchingCategory.value = section.id;
         try {
           // Load this section's metadata
           if (!_searchService.isSectionLoaded(section.id)) {
-            print('[AiSearch] Loading section: ${section.id}');
+            log('[AiSearch] Loading section: ${section.id}');
             await _searchService.loadSection(section.id);
           }
-          print(
+          log(
             '[AiSearch] Searching section: ${section.id} (${_searchService.sectionChunkCount(section.id)} chunks)',
           );
 
@@ -403,20 +372,15 @@ class AiSearchController extends GetxController {
           // BM25 for small sections only
           const bm25Threshold = 10000;
           final chunkCount = _searchService.sectionChunkCount(section.id);
-          bool bm25Loaded = false;
-
           if (chunkCount <= bm25Threshold) {
-            if (!_bm25Service.isSectionLoaded(section.id)) {
-              try {
-                await _bm25Service.loadSection(section.id);
-                bm25Loaded = true;
-              } catch (e) {
-                print('[AiSearch] BM25 load failed for ${section.id}: $e');
-              }
+            try {
+              await _bm25Service.loadSection(section.id);
+            } catch (e) {
+              log('BM25 load failed for ${section.id}: $e', name: 'AiSearch');
             }
           }
 
-          if (bm25Loaded && _bm25Service.sectionDocCount(section.id) > 0) {
+          if (_bm25Service.sectionDocCount(section.id) > 0) {
             final bm25Scores = _bm25Service.score(section.id, query);
             final normalizedBm25 = _bm25Service.normalize(bm25Scores);
 
@@ -441,66 +405,34 @@ class AiSearchController extends GetxController {
           );
         } catch (e, stack) {
           failedSections.add(section.titleAr);
-          print('[AiSearch] Search failed for ${section.id}: $e');
-          print('[AiSearch] Stack: $stack');
+          log('[AiSearch] Search failed for ${section.id}: $e');
+          log('[AiSearch] Stack: $stack');
         } finally {
           // UNLOAD after search to free memory for next section
           _searchService.unloadSection(section.id);
           _bm25Service.unloadSection(section.id);
-          print('[AiSearch] Unloaded section: ${section.id}');
+          log('[AiSearch] Unloaded section: ${section.id}');
         }
       }
 
       if (failedSections.isNotEmpty) {
-        state.errorMessage.value =
-            'تعذر البحث في: ${failedSections.join('، ')}. حاول مجدداً.';
+        state.errorMessage.value = 'midadSectionsFailed'.trParams({
+          'sections': SearchReport.joinNames(failedSections),
+        });
       }
 
-      // Progressive display
-      for (final section in SearchSection.all) {
-        if (state.sectionResults(section.id).isNotEmpty) {
-          state.searchingCategory.value = section.id;
-          await Future.delayed(const Duration(milliseconds: 300));
-        }
-      }
       state.searchingCategory.value = '';
       state.startStreaming();
 
       // Auto-save to chat history
       await _saveToHistory(query);
     } catch (e) {
-      state.errorMessage.value = 'فشل البحث: $e';
+      state.errorMessage.value = 'midadSearchFailed'.tr;
       log('AI Search failed: $e', name: 'AiSearch');
     } finally {
+      state.searchingCategory.value = '';
       state.isSearching.value = false;
     }
-  }
-
-  List<double> _pseudoEmbedding(String query) {
-    const dim = 384;
-    final seed = query.hashCode;
-    final random = _SeededRandom(seed);
-    final embedding = List.generate(dim, (_) => random.nextDouble() * 2 - 1);
-    double norm = 0;
-    for (final v in embedding) {
-      norm += v * v;
-    }
-    norm = _sqrt(norm);
-    if (norm > 0) {
-      for (int i = 0; i < dim; i++) {
-        embedding[i] /= norm;
-      }
-    }
-    return embedding;
-  }
-
-  double _sqrt(double x) {
-    if (x <= 0) return 0;
-    double guess = x / 2;
-    for (int i = 0; i < 10; i++) {
-      guess = (guess + x / guess) / 2;
-    }
-    return guess;
   }
 
   // ─── Chat History ──────────────────────────────────────────────
@@ -528,8 +460,8 @@ class AiSearchController extends GetxController {
       );
       await _chatHistoryService.saveEntry(entry);
     } catch (e) {
-      state.errorMessage.value = 'تعذر حفظ البحث في السجل.';
-      print('[AiSearch] Failed to save history: $e');
+      state.errorMessage.value = 'midadHistorySaveFailed'.tr;
+      log('[AiSearch] Failed to save history: $e');
     }
   }
 
@@ -582,7 +514,7 @@ class AiSearchController extends GetxController {
         try {
           await ctrl.downloadSection(section);
         } catch (e) {
-          print('[AiSearch] Download all failed at ${section.id}: $e');
+          log('[AiSearch] Download all failed at ${section.id}: $e');
         }
       }
     }
@@ -590,7 +522,6 @@ class AiSearchController extends GetxController {
 
   // ─── المساعد الذكي (tafsir-mcp) ──────────────────────────────────
 
-  /// يرسل رسالة المستخدم إلى المساعد الذكي ويبدأ دورة المعالجة.
   /// يرسل رسالة المستخدم إلى المساعد الموحَّد (tafsir-mcp + alheekmah-mcp).
   ///
   /// المساعد الموحَّد يصنّف السؤال مسبقاً ويختار الأدوات المناسبة من كلا الخادمين.
@@ -606,14 +537,12 @@ class AiSearchController extends GetxController {
     state.searchTextEditing.clear();
     state.hasInputText.value = false;
 
-    // اعرض تنويهاً بعد 10 ثوانٍ إن لم تصل الإجابة بعد (بعض النماذج تتأخر).
+    // اعرض تنويهاً بعد 10 ثوانٍ إن لم تصل الإجابة بعد (البحث في الكتب قد يطول).
     final slowNoticeTimer = Timer(const Duration(seconds: 10), () {
       final ctx = Get.context;
       if (ctx != null && state.isAssistantThinking.value) {
         ctx.showCustomErrorSnackBar(
-          'slowModelNotice'.trParams({
-            'model': state.selectedProvider.value.displayName,
-          }),
+          'slowAnswerNotice'.tr,
           isDone: false,
           durationInSeconds: 7,
         );
@@ -625,17 +554,6 @@ class AiSearchController extends GetxController {
         userText: text,
         state: state,
         isCurrent: () => generation == _conversationGeneration,
-        onFallback: (fallback) {
-          if (generation != _conversationGeneration) return;
-          selectProvider(fallback);
-          final ctx = Get.context;
-          if (ctx != null) {
-            ctx.showCustomErrorSnackBar(
-              'fallbackNotice'.trParams({'model': fallback.displayName}),
-              isDone: true,
-            );
-          }
-        },
       );
       // احفظ المحادثة في السجل بعد اكتمال الإجابة.
       if (generation == _conversationGeneration) {
@@ -695,7 +613,7 @@ class AiSearchController extends GetxController {
 
   /// ينسّق الإجابة (مع السؤال والاقتباسات) للنسخ/المشاركة — Markdown خام قابل للقراءة.
   ///
-  /// الترتيب مطابق لترتيب العرض في الواجهة: السؤال → مقدمة المساعد → الاقتباسات
+  /// الترتيب مطابق لترتيب العرض في الواجهة: السؤال → رسالة البحث → الاقتباسات
   /// (بنفس ترتيبها) → تذييل التطبيق.
   String _formatAnswerForExport(
     String answer,
@@ -720,11 +638,12 @@ class AiSearchController extends GetxController {
         buffer.writeln('📖 ${q.attribution}');
         buffer.writeln();
       }
-      // النص المنقول حرفياً.
+      // النص المنقول حرفياً مع حواشيه.
       buffer.writeln(q.text);
+      q.footnotes.forEach(buffer.writeln);
       // النوع كتلميح.
       buffer.writeln();
-      buffer.writeln('(${_quotationTypeLabel(q.type)})');
+      buffer.writeln('(${q.type.labelKey.tr})');
     }
 
     buffer.writeln();
@@ -734,28 +653,6 @@ class AiSearchController extends GetxController {
       '${ApiConstants.appUrl}',
     );
     return buffer.toString();
-  }
-
-  /// يعيد تسمية عربية لنوع الاقتباس (للنسخ/المشاركة).
-  String _quotationTypeLabel(QuotationType type) {
-    switch (type) {
-      case QuotationType.ayah:
-        return 'آية قرآنية';
-      case QuotationType.hadith:
-        return 'حديث نبوي';
-      case QuotationType.tafsir:
-        return 'تفسير';
-      case QuotationType.scholar:
-        return 'قول لعالم';
-      case QuotationType.fiqh:
-        return 'نص فقهي';
-      case QuotationType.aqeedah:
-        return 'نص عقدي';
-      case QuotationType.seerah:
-        return 'سيرة وتاريخ';
-      case QuotationType.other:
-        return 'نص منقول';
-    }
   }
 
   /// يجلب النص الكامل لقطعة من خادم MCP (عبر fetch_passage).
@@ -777,66 +674,78 @@ class AiSearchController extends GetxController {
     if (generation != _conversationGeneration) return null;
     if (fullText != null && fullText.trim().isNotEmpty) {
       state.fullTextCache[key] = fullText;
-      _updateQuotationText(source, passageId, fullText);
+      _replaceQuotation(
+        (q) => q.passageId == passageId && q.passageSource == source,
+        (q) => [q.withFullText(fullText)],
+      );
     } else {
       state.fullTextCache[key] = 'failed';
     }
     return fullText;
   }
 
-  /// يطابق اسم الكتاب من MCP مع BooksController وينتقل للصفحة الصحيحة.
-  /// يعيد استخدام نفس منطق البحث المحلي (streaming_result_card.dart).
-  void navigateQuotationToBook(String sourceName, int pageNumber) {
-    final book = _findBookBySourceName(sourceName);
-    if (book == null) {
+  /// يجلب الجزء التالي من تفسير طويل ويضعه بعد [quotation] في رسالته.
+  Future<void> fetchNextPart(Quotation quotation) async {
+    final generation = _conversationGeneration;
+    final key = quotation.identity;
+    if (state.fullTextCache[key] == 'loading') return;
+    state.fullTextCache[key] = 'loading';
+    final next = await _unifiedOrchestrator.fetchNextPart(quotation);
+    if (generation != _conversationGeneration) return;
+    if (next == null) {
+      state.fullTextCache[key] = 'failed';
+      return;
+    }
+    state.fullTextCache.remove(key);
+    _replaceQuotation((q) => identical(q, quotation), (q) => [q, next]);
+  }
+
+  /// يفتح كتاب المكتبة المطابق لاسم المصدر عند صفحته، ويعرض تحميله إن لزم.
+  ///
+  /// أرقام كتب مصادر البحث ليست أرقام المكتبة، فالمطابقة بالعنوان الكامل
+  /// وتُرفض عند الالتباس ([LocalSearchBookResolver]).
+  Future<void> openBookPage(String sourceName, int? pageNumber) async {
+    final booksCtrl = BooksController.instance;
+    if (booksCtrl.state.booksInfo.isEmpty) await booksCtrl.fetchBooks();
+    final match = LocalSearchBookResolver.resolve(
+      sourceName,
+      booksCtrl.state.booksInfo,
+    );
+    if (match == null ||
+        pageNumber == null ||
+        pageNumber < 1 ||
+        (match.book.pageTotal > 0 && pageNumber > match.book.pageTotal)) {
       Get.snackbar(
-        'الكتاب غير متاح',
-        'لم يتم العثور على الكتاب «$sourceName» في مكتبة الكتب.',
+        'midadBookUnavailable'.tr,
+        'midadBookUnavailableDesc'.tr,
         snackPosition: SnackPosition.BOTTOM,
       );
       return;
     }
-
-    final booksCtrl = BooksController.instance;
-    final bookNumber = book.bookNumber;
-    if (booksCtrl.isBookDownloaded(bookNumber)) {
-      booksCtrl.moveToBookPageByNumber(pageNumber - 1, bookNumber);
+    if (booksCtrl.isBookDownloaded(match.book.bookNumber)) {
+      booksCtrl.moveToBookPageByNumber(pageNumber - 1, match.book.bookNumber);
     } else {
-      _showBookDownloadDialog(bookNumber, pageNumber);
+      _showBookDownloadDialog(match, pageNumber);
     }
   }
 
-  /// يبحث عن كتاب في BooksController بمطابقة اسم المصدر من MCP.
-  static Book? _findBookBySourceName(String sourceName) {
-    final books = BooksController.instance.state.booksList;
-    String clean(String s) {
-      var v = s.trim();
-      if (v.startsWith('كتاب ')) v = v.substring(6).trim();
-      return v;
-    }
-
-    final cleaned = clean(sourceName);
-    var match = books.firstWhereOrNull((b) => clean(b.bookFullName) == cleaned);
-    if (match != null) return match;
-    match = books.firstWhereOrNull((b) => clean(b.bookName) == cleaned);
-    if (match != null) return match;
-    match = books.firstWhereOrNull(
-      (b) => clean(b.bookFullName).contains(cleaned),
-    );
-    if (match != null) return match;
-    match = books.firstWhereOrNull((b) => clean(b.bookName).contains(cleaned));
-    return match;
-  }
-
-  /// dialog تحميل الكتاب ثم الانتقال — نسخة من streaming_result_card.dart.
-  void _showBookDownloadDialog(int bookNumber, int pageNumber) {
+  /// يعرض تحميل الكتاب ثم يفتحه عند اكتماله ما دام الحوار مفتوحاً.
+  void _showBookDownloadDialog(LocalSearchBookMatch match, int pageNumber) {
     final context = Get.context;
     if (context == null) return;
     final booksCtrl = BooksController.instance;
-    final book = booksCtrl.state.booksList.firstWhereOrNull(
-      (b) => b.bookNumber == bookNumber,
-    );
-    if (book == null) return;
+    final book = match.book;
+    final bookNumber = book.bookNumber;
+    Worker? downloadedWorker;
+    var dialogOpen = true;
+
+    void openDownloadedBook() {
+      if (!dialogOpen || !booksCtrl.isBookDownloaded(bookNumber)) return;
+      downloadedWorker?.dispose();
+      dialogOpen = false;
+      Get.back();
+      booksCtrl.moveToBookPageByNumber(pageNumber - 1, bookNumber);
+    }
 
     Get.dialog(
       Obx(
@@ -851,7 +760,7 @@ class AiSearchController extends GetxController {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                TitleWidget(title: book.bookName, horizontalPadding: 0.0),
+                TitleWidget(title: book.bookFullName, horizontalPadding: 0.0),
                 const Gap(12),
                 Text(
                   'please_download_book_first'.tr,
@@ -863,6 +772,7 @@ class AiSearchController extends GetxController {
                   ),
                 ),
                 const Gap(16),
+                // Download button + progress bar
                 Stack(
                   alignment: Alignment.center,
                   children: [
@@ -873,35 +783,17 @@ class AiSearchController extends GetxController {
                             booksCtrl.state.downloading[bookNumber] == true
                             ? () {}
                             : () async {
-                                // ابحث عن urlType الصحيح للمجموعة التي ينتمي
-                                // لها الكتاب (urlType ≠ type في بعض المجموعات،
-                                // مثل tafsir → tafsir_books_v2).
-                                final collection = booksCtrl.state.booksInfo
-                                    .firstWhereOrNull(
-                                      (c) => c.type == book.bookType,
-                                    );
-                                final urlType =
-                                    collection?.bookUrlType ?? book.bookType;
-                                await booksCtrl
-                                    .downloadBook(
-                                      bookNumber,
-                                      book.bookType,
-                                      urlType,
-                                    )
-                                    .then((_) async {
-                                      Get.back();
-                                      await booksCtrl.moveToBookPageByNumber(
-                                        pageNumber - 1,
-                                        bookNumber,
-                                      );
-                                    });
-                                if (booksCtrl.isBookDownloaded(bookNumber)) {
-                                  Get.back();
-                                  await booksCtrl.moveToBookPageByNumber(
-                                    pageNumber - 1,
-                                    bookNumber,
-                                  );
-                                }
+                                downloadedWorker?.dispose();
+                                downloadedWorker = ever(
+                                  booksCtrl.state.downloaded,
+                                  (_) => openDownloadedBook(),
+                                );
+                                await booksCtrl.downloadBook(
+                                  bookNumber,
+                                  book.bookType,
+                                  match.collection.bookUrlType,
+                                );
+                                openDownloadedBook();
                               },
                         height: 44,
                         width: Get.width,
@@ -918,7 +810,7 @@ class AiSearchController extends GetxController {
                         backgroundColor: context.theme.colorScheme.surface,
                         svgColor: context.theme.colorScheme.secondaryContainer,
                         downloadProgress:
-                            '${(booksCtrl.state.downloadProgress[bookNumber] ?? 0).round()}',
+                            '${booksCtrl.state.downloadProgress[bookNumber] ?? 0}',
                         isDownloading:
                             booksCtrl.state.downloading[bookNumber] == true,
                         title: booksCtrl.state.downloading[bookNumber] == true
@@ -938,51 +830,26 @@ class AiSearchController extends GetxController {
           ),
         ),
       ),
-    );
+    ).whenComplete(() {
+      dialogOpen = false;
+      downloadedWorker?.dispose();
+    });
   }
 
-  /// يُحدّث نص اقتباس (حسب passageId) في كل الرسائل بالبحث عنه.
-  /// ضروري لانعكاس النص الكامل على النسخ/المشاركة بعد جلبه.
-  void _updateQuotationText(
-    QuotationSource source,
-    int passageId,
-    String newText,
+  /// يستبدل اقتباساً في رسائل المحادثة، لينعكس ما جُلب على العرض والنسخ
+  /// والمشاركة والسجل.
+  void _replaceQuotation(
+    bool Function(Quotation) matches,
+    List<Quotation> Function(Quotation) replacement,
   ) {
     final messages = state.assistantMessages;
-    for (int mi = 0; mi < messages.length; mi++) {
-      final msg = messages[mi];
-      if (msg.quotations.isEmpty) continue;
-      bool changed = false;
-      final newQuotations = <Quotation>[];
-      for (final q in msg.quotations) {
-        if (q.passageId == passageId && q.passageSource == source) {
-          // استبدل النص بالكامل، وأزل passageId (لا حاجة لزر النص الكامل بعد الجلب).
-          // نُبقي bookSourceName/pageNumber ليبقى زر الانتقال للكتاب متاحاً.
-          newQuotations.add(
-            Quotation(
-              text: newText,
-              type: q.type,
-              attribution: q.attribution,
-              toolName: q.toolName,
-              sourceLabel: q.sourceLabel,
-              bookSourceName: q.bookSourceName,
-              pageNumber: q.pageNumber,
-              footnotes: q.footnotes,
-            ),
-          );
-          changed = true;
-        } else {
-          newQuotations.add(q);
-        }
-      }
-      if (changed) {
-        messages[mi] = ChatMessage(
-          role: msg.role,
-          content: msg.content,
-          toolName: msg.toolName,
-          quotations: newQuotations,
-        );
-      }
+    for (var i = 0; i < messages.length; i++) {
+      final message = messages[i];
+      if (!message.quotations.any(matches)) continue;
+      messages[i] = message.withQuotations([
+        for (final q in message.quotations)
+          if (matches(q)) ...replacement(q) else q,
+      ]);
     }
   }
 
@@ -1001,8 +868,8 @@ class AiSearchController extends GetxController {
       );
       await _chatHistoryService.saveEntry(entry);
     } catch (e) {
-      state.assistantError.value = 'تعذر حفظ المحادثة في السجل.';
-      print('[AiSearch] Failed to save assistant history: $e');
+      state.assistantError.value = 'midadHistorySaveFailed'.tr;
+      log('[AiSearch] Failed to save assistant history: $e');
     }
   }
 
@@ -1058,16 +925,5 @@ class AiSearchController extends GetxController {
     state.searchTextEditing.dispose();
     assistantScrollController.dispose();
     super.onClose();
-  }
-}
-
-class _SeededRandom {
-  int _state;
-  _SeededRandom(int seed) : _state = seed == 0 ? 1 : seed;
-  double nextDouble() {
-    _state ^= _state << 13;
-    _state ^= _state >> 17;
-    _state ^= _state << 5;
-    return (_state & 0x7FFFFFFF) / 0x7FFFFFFF;
   }
 }

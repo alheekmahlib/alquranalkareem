@@ -1,0 +1,13 @@
+{
+ "jsonrpc": "2.0",
+ "id": 5,
+ "result": {
+  "content": [
+   {
+    "type": "text",
+    "text": "{\n  \"surah\": 2,\n  \"ayah\": 2,\n  \"sources\": [\n    {\n      \"source\": \"nuzool\",\n      \"attribution\": \"أسباب النزول — الواحدي ولباب النقول للسيوطي\",\n      \"available\": false,\n      \"reason\": \"لم يثبت سبب نزول لهذه الآية في أسباب النزول\",\n      \"coverage_kind\": \"sparse\",\n      \"surah\": 2,\n      \"ayah\": 2\n    }\n  ]\n}"
+   }
+  ],
+  "isError": false
+ }
+}

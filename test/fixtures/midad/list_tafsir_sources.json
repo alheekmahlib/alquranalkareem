@@ -1,0 +1,13 @@
+{
+ "jsonrpc": "2.0",
+ "id": 18,
+ "result": {
+  "content": [
+   {
+    "type": "text",
+    "text": "{\n  \"total\": 28,\n  \"by_language\": {\n    \"ar\": 22,\n    \"bn\": 3,\n    \"en\": 2,\n    \"ru\": 1\n  },\n  \"by_coverage_kind\": {\n    \"full\": 16,\n    \"near_full\": 2,\n    \"sparse\": 10\n  },\n  \"full_count\": 16,\n  \"near_full_count\": 2,\n  \"sparse_count\": 10,\n  \"items\": [\n    {\n      \"slug\": \"tabary\",\n      \"source_id\": 1,\n      \"source_class\": \"tafsir\",\n      \"content_type\": \"tafsir\",\n      \"name\": \"تفسير الإمام الطبري (جامع البيان)\",\n      \"name_ar\": \"تفسير الإمام الطبري (جامع البيان)\",\n      \"attribution\": \"تفسير الإمام الطبري (جامع البيان)، أبو جعفر الطبري (ت. 310هـ)\",\n      \"language\": \"ar\",\n      \"coverage\": \"full\",\n      \"coverage_kind\": \"full\",\n      \"coverage_note\": \"كامل القرآن (6236 آية)\",\n      \"covered_ayahs\": 6236,\n      \"total_ayahs\": 6236\n    },\n    {\n      \"slug\": \"katheer\",\n      \"source_id\": 2,\n      \"source_class\": \"tafsir\",\n      \"content_type\": \"tafsir\",\n      \"name\": \"تفسير ابن كثير\",\n      \"name_ar\": \"تفسير ابن كثير\",\n      \"attribution\": \"تفسير ابن كثير، أبو الفداء إسماعيل بن كثير (ت. 774هـ)\",\n      \"language\": \"ar\",\n      \"coverage\": \"full\",\n      \"coverage_kind\": \"full\",\n      \"coverage_note\": \"كامل القرآن (6236 آية)\",\n      \"covered_ayahs\": 6236,\n      \"total_ayahs\": 6236\n    },\n    {\n      \"slug\": \"baghawy\",\n      \"source_id\": 3,\n      \"source_class\": \"tafsir\",\n      \"content_type\": \"tafsir\",\n      \"name\": \"تفسير البغوي (معالم التنزيل)\",\n      \"name_ar\": \"تفسير البغوي (معالم التنزيل)\",\n      \"attribution\": \"تفسير البغوي (معالم التنزيل)، الحسين بن مسعود البغوي (ت. 510هـ)\",\n      \"language\": \"ar\",\n      \"coverage\": \"full\",\n      \"coverage_kind\": \"full\",\n      \"coverage_note\": \"كامل القرآن (6236 آية)\",\n      \"covered_ayahs\": 6236,\n      \"total_ayahs\": 6236\n    }\n  ]\n}"
+   }
+  ],
+  "isError": false
+ }
+}

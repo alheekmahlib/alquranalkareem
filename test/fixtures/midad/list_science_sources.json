@@ -1,0 +1,13 @@
+{
+ "jsonrpc": "2.0",
+ "id": 16,
+ "result": {
+  "content": [
+   {
+    "type": "text",
+    "text": "{\n  \"total\": 8,\n  \"by_language\": {\n    \"ar\": 8\n  },\n  \"by_coverage_kind\": {\n    \"full\": 2,\n    \"near_full\": 1,\n    \"sparse\": 5\n  },\n  \"full_count\": 2,\n  \"near_full_count\": 1,\n  \"sparse_count\": 5,\n  \"items\": [\n    {\n      \"slug\": \"irab\",\n      \"source_id\": 25,\n      \"source_class\": \"science\",\n      \"content_type\": \"irab\",\n      \"name\": \"إعراب القرآن الكريم (الآيات)\",\n      \"name_ar\": \"إعراب القرآن الكريم (الآيات)\",\n      \"attribution\": \"إعراب القرآن الكريم — إعراب الآيات\",\n      \"language\": \"ar\",\n      \"coverage\": \"full\",\n      \"coverage_kind\": \"full\",\n      \"coverage_note\": \"إعراب كامل القرآن (6236 آية)\",\n      \"covered_ayahs\": 6236,\n      \"total_ayahs\": 6236,\n      \"usage_hint\": \"Use fetch_ayah(include=[\\\"irab\\\"]) for this source.\",\n      \"tool_hint\": \"Use fetch_ayah(include=[\\\"irab\\\"]) for this source.\"\n    },\n    {\n      \"slug\": \"nuzool\",\n      \"source_id\": 26,\n      \"source_class\": \"science\",\n      \"content_type\": \"asbab_nuzool\",\n      \"name\": \"أسباب النزول\",\n      \"name_ar\": \"أسباب النزول\",\n      \"attribution\": \"أسباب النزول — الواحدي ولباب النقول للسيوطي\",\n      \"language\": \"ar\",\n      \"coverage\": \"sparse\",\n      \"coverage_kind\": \"sparse\",\n      \"coverage_note\": \"أسباب نزول 201 آية\",\n      \"covered_ayahs\": 201,\n      \"total_ayahs\": 6236,\n      \"usage_hint\": \"Use fetch_nuzool_reason(sources=[\\\"nuzool\\\"]) for this source.\",\n      \"tool_hint\": \"Use fetch_nuzool_reason(sources=[\\\"nuzool\\\"]) for this source.\"\n    },\n    {\n      \"slug\": \"markaz_irab\",\n      \"source_id\": 27,\n      \"source_class\": \"science\",\n      \"content_type\": \"irab\",\n      \"name\": \"إعراب القرآن الكريم (مركز تفسير)\",\n      \"name_ar\": \"إعراب القرآن الكريم (مركز تفسير)\",\n      \"attribution\": \"إعراب القرآن الكريم، مركز تفسير للدراسات القرآنية\",\n      \"language\": \"ar\",\n      \"coverage\": \"full\",\n      \"coverage_kind\": \"full\",\n      \"coverage_note\": \"إعراب كامل القرآن (6236 آية)\",\n      \"covered_ayahs\": 6236,\n      \"total_ayahs\": 6236,\n      \"usage_hint\": \"Use fetch_ayah(include=[\\\"markaz_irab\\\"]) for this source.\",\n      \"tool_hint\": \"Use fetch_ayah(include=[\\\"markaz_irab\\\"]) for this source.\"\n    }\n  ]\n}"
+   }
+  ],
+  "isError": false
+ }
+}
