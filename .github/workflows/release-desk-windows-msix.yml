@@ -1,0 +1,84 @@
+# Written by Release Desk. Builds the Windows app as a Microsoft Store MSIX on a
+# GitHub runner and keeps it as the release-desk-msix artifact. Release Desk
+# downloads it, and you upload it in Partner Center. The Store signs it.
+# Needs the msix package and msix_config in pubspec.yaml. It uses no store
+# credential. When the app has a Dart define file, Release Desk puts it in the
+# repository secret RELEASE_DESK_DART_DEFINES before each build.
+name: Release Desk Windows MSIX
+run-name: Release Desk Windows MSIX ${{ inputs.version }} (${{ inputs.build }}) ${{ inputs.release_desk_id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version (x.y.z); the package gets x.y.z.0
+        required: true
+      build:
+        description: Build number
+        required: true
+      dart_defines:
+        description: Pass the Dart define file in RELEASE_DESK_DART_DEFINES to flutter build (true or false)
+        required: false
+        default: "false"
+      release_desk_id:
+        description: Set by Release Desk to find this run
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          path: app
+
+      - name: Check out alheekmahlib/spotlight_tour
+        uses: actions/checkout@v4
+        with:
+          repository: alheekmahlib/spotlight_tour
+          path: "spotlight_tour"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.1
+          cache: true
+
+      - name: Get packages
+        run: flutter pub get
+
+      - name: Write the Dart define file
+        if: inputs.dart_defines == 'true'
+        env:
+          DART_DEFINES: ${{ secrets.RELEASE_DESK_DART_DEFINES }}
+        run: |
+          if (-not $env:DART_DEFINES) { Write-Output "::error::Missing GitHub secret: RELEASE_DESK_DART_DEFINES"; exit 1 }
+          [IO.File]::WriteAllText("$env:RUNNER_TEMP/dart-defines.json", $env:DART_DEFINES)
+
+      - name: Build the Windows app
+        run: |
+          $defines = @()
+          if ("${{ inputs.dart_defines }}" -eq "true") { $defines += "--dart-define-from-file=$env:RUNNER_TEMP/dart-defines.json" }
+          flutter build windows --release --build-name "${{ inputs.version }}" --build-number "${{ inputs.build }}" @defines
+
+      - name: Package the MSIX
+        run: |
+          New-Item -ItemType Directory -Force release-desk-msix | Out-Null
+          dart run msix:create --store --build-windows false --version "${{ inputs.version }}.0" --output-path release-desk-msix --output-name release-desk
+
+      - name: Keep the MSIX
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-desk-msix
+          path: app/release-desk-msix/release-desk.msix
+          if-no-files-found: error
+          retention-days: 3
