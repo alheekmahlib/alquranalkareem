@@ -145,6 +145,27 @@ void main() {
     }
   });
 
+  test('a whole hadith shows its book and number, with nothing to fetch', () {
+    final quotation = midadExtract(
+      'search_hadith',
+      source: QuotationSource.heekmah,
+    ).first;
+    expect(quotation.type, QuotationType.hadith);
+    final text = quotation.text.replaceAll(RegExp('[\u064B-\u0652]'), '');
+    expect(text, startsWith('باب بر الوالدين\nحدثنا هشام بن عمار'));
+    expect(text, contains('هما جنتك ونارك'));
+    expect(
+      quotation.attribution,
+      'سنن ابن ماجه — ابن ماجه — كتاب الأدب، حديث رقم 3662',
+    );
+    expect(quotation.passageId, isNull);
+    expect(quotation.pageNumber, isNull);
+    expect(
+      quotation.sourceLabel,
+      'برنامج جوامع الكلم (إسلام ويب) — مكتبة الحكمة',
+    );
+  });
+
   test('checked library hits are all shown, unchecked ones are few', () {
     int shown(int? limit) => midadExtract(
       'search_all_sections',
@@ -192,6 +213,30 @@ void main() {
     expect(quotations, isNotEmpty);
     expect(quotations.first.passageId, isNull);
     expect(quotations.first.text, contains('الاسم:'));
+  });
+
+  test('biographies come with their book, credit and a full text to fetch', () {
+    final [narrator, long, short, ...] = midadExtract(
+      'search_narrator',
+      fixture: 'search_narrator_bios',
+      source: QuotationSource.seerah,
+      limit: 10,
+    );
+    expect(narrator.passageId, isNull);
+    expect(narrator.sourceLabel, 'مكتبة الحكمة');
+
+    expect(long.type, QuotationType.scholar);
+    expect(long.text, endsWith('…'));
+    expect(long.passageId, 20344300);
+    expect(long.passageSource, QuotationSource.seerah);
+    expect(
+      long.attribution,
+      startsWith('تهذيب الكمال في أسماء الرجال — المزي — 11/'),
+    );
+    expect(long.sourceLabel, contains('OpenITI (CC BY-NC-SA 4.0)'));
+    // صفحة المطبوع لا تفتح كتاب المكتبة، فترقيمها مختلف.
+    expect(long.pageNumber, isNull);
+    expect(short.bookSourceName, 'ميزان الاعتدال في نقد الرجال');
   });
 
   test('a server message without results is not quoted as a book', () {

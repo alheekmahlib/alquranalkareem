@@ -354,14 +354,16 @@ abstract final class QuotationExtractor {
     );
     if (body.isEmpty) return null;
 
-    final isNarrator = tool == 'search_narrator';
+    // ترد مع الراوي تراجمه من كتب الرجال، وهي نصوص كتب لا بيانات راوٍ.
+    final isNarrator = lines.first.contains('الراوي');
     final book = _cleanAttribution(meta['المصدر'] ?? '');
     final page = int.tryParse(
       RegExp(r'ص\s*\.?\s*(\d+)').firstMatch(meta['المرجع'] ?? '')?.group(1) ??
           '',
     );
-    // معرّف الراوي رقمه في جدول الرواة لا رقم مقطع، فلا يُجلب به نص.
-    final passageId = isNarrator
+    // معرّف الراوي رقمه في جدول الرواة لا رقم مقطع، فلا يُجلب به نص. والحديث
+    // الكامل يعلّمه الخادم «نص كامل» فلا بقية له تُجلب.
+    final passageId = isNarrator || lines.first.contains('نص كامل')
         ? null
         : int.tryParse(
             RegExp(
@@ -374,7 +376,12 @@ abstract final class QuotationExtractor {
       if (_cleanAttribution(meta['المؤلف'] ?? '') case final author
           when author.isNotEmpty)
         author,
-      if (page != null) 'ص $page',
+      // الحديث يُنسب إلى كتابه ورقمه لا إلى صفحة.
+      if (page != null)
+        'ص $page'
+      else if (_cleanAttribution(meta['المرجع'] ?? '') case final reference
+          when reference.isNotEmpty)
+        reference,
     ].join(' — ');
     return Quotation(
       text: body,
@@ -383,7 +390,12 @@ abstract final class QuotationExtractor {
           : _librarySection(meta['القسم'] ?? meta['التصنيف'] ?? tool),
       attribution: attribution.isEmpty ? null : attribution,
       toolName: tool,
-      sourceLabel: _libraryLabel,
+      sourceLabel: [
+        if (_cleanAttribution(meta['النص من'] ?? '') case final origin
+            when origin.isNotEmpty)
+          origin,
+        _libraryLabel,
+      ].join(' — '),
       passageId: passageId,
       passageSource: passageId == null ? null : source,
       bookSourceName: book.isEmpty ? null : book,
@@ -394,6 +406,7 @@ abstract final class QuotationExtractor {
   static QuotationType _librarySection(String section) {
     bool has(String ar, String en) =>
         section.contains(ar) || section.contains(en);
+    if (has('تراجم', 'narrators')) return QuotationType.scholar;
     if (has('حديث', 'hadith')) return QuotationType.hadith;
     if (has('فقه', 'fiqh')) return QuotationType.fiqh;
     if (has('عقيد', 'aqeedah')) return QuotationType.aqeedah;
