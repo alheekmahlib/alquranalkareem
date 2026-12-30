@@ -32,34 +32,6 @@ class MessageBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     if (message.isAssistant) return _buildAssistantAnswer(context);
 
-    // if (ctrl.state.isAssistantThinking.value) {
-    //   return IgnorePointer(
-    //     child: Obx(() {
-    //       // يظهر فقط عند التفكير (وليس أثناء استدعاء أداة — تلك لها مؤشرها الخاص).
-    //       return Column(
-    //         mainAxisSize: MainAxisSize.min,
-    //         children: [
-    //           AnimatedDrawingWidget(
-    //             svgPath: SvgPath.svgHomeMidadIcon,
-    //             height: 80,
-    //             width: 160,
-    //             isRepeat: true,
-    //             duration: 3,
-    //             customColor: iconColor ?? context.theme.canvasColor,
-    //           ),
-    //           const Gap(16),
-    //           Text(
-    //             'thinking'.tr,
-    //             style: AppTextStyles.titleMedium(
-    //               fontSize: 18,
-    //               color: textColor ?? context.theme.colorScheme.surface,
-    //             ),
-    //           ),
-    //         ],
-    //       );
-    //     }),
-    //   );
-    // }
     return _buildUserQuestion(context);
   }
 
@@ -100,10 +72,8 @@ class MessageBubble extends StatelessWidget {
 
   /// إجابة المساعد — بدون فقاعة، كامل العرض، مع Markdown + أزرار نسخ/مشاركة.
   ///
-  /// تعرض مقدمة المساعد (نص الـ LLM) متبوعةً ببطاقات الاقتباسات المنقولة من MCP
-  /// (تُعرض كاملةً كما جاءت من المصدر، دون تمريرها عبر LLM، لضمان نسخ حرفي بلا تحريف).
-  ///
-  /// الاقتباسات تظهر تدريجياً (fade-in) بعد انتهاء streaming المقدمة، بأسلوب ChatGPT.
+  /// تعرض رسالة البحث ثم النصوص المنقولة كاملةً كما جاءت من مصادرها. الردود
+  /// الثابتة (بلا [ChatMessage.report]) والمحادثات القديمة تعرض نصها أولاً.
   Widget _buildAssistantAnswer(BuildContext context) {
     final theme = context.theme;
     final ctrl = AiSearchController.instance;
@@ -119,10 +89,9 @@ class MessageBubble extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // نص مقدمة المساعد بتنسيق Markdown + محاكاة streaming (كلمة بكلمة).
           // الرسالة الأخيرة الحيّة: حركة streaming مرة واحدة فقط؛ البقية (والسجل): فورية.
           // highlightBuilder يطبّق خط المصحف (uthmanic2) على الآيات المحاطة بـ backticks.
-          if (message.content.trim().isNotEmpty)
+          if (message.report == null && message.content.trim().isNotEmpty)
             Directionality(
               textDirection: TextDirection.rtl,
               child: DefaultTextStyle(
@@ -152,15 +121,7 @@ class MessageBubble extends StatelessWidget {
                 ),
               ),
             ),
-          // بطاقات الاقتباسات المنقولة من MCP (نصوص الكتب كاملةً كما هي).
-          // streaming مقترن بحداثة الرسالة (shouldStream): مرة واحدة للرسالة الحيّة فقط.
-          ...message.quotations.map(
-            (q) => QuotationCard(
-              quotation: q,
-              textColor: textColor,
-              enableStreaming: shouldStream,
-            ),
-          ),
+          _QuotedTexts(message: message, textColor: textColor),
           context.hDivider(
             width: Get.width * 0.5,
             color:
@@ -179,7 +140,6 @@ class MessageBubble extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
         children: [
           // زر النسخ.
           _iconActionButton(
@@ -204,6 +164,14 @@ class MessageBubble extends StatelessWidget {
               message.quotations,
             ),
           ),
+          if (message.report != null)
+            Expanded(
+              child: AnswerRating(
+                message: message,
+                question: associatedQuestion,
+                color: textColor,
+              ),
+            ),
         ],
       ),
     );
@@ -261,6 +229,62 @@ class MessageBubble extends StatelessWidget {
           color: textColor ?? theme.canvasColor,
         ),
       ),
+    );
+  }
+}
+
+/// رسالة البحث وبطاقات النصوص، مع الانتقال من اسم الكتاب إلى أول نص منه.
+class _QuotedTexts extends StatefulWidget {
+  const _QuotedTexts({required this.message, this.textColor});
+
+  final ChatMessage message;
+  final Color? textColor;
+
+  @override
+  State<_QuotedTexts> createState() => _QuotedTextsState();
+}
+
+class _QuotedTextsState extends State<_QuotedTexts> {
+  final _cardKeys = <String, GlobalKey>{};
+
+  void _scrollTo(Quotation quotation) {
+    final card = _cardKeys[quotation.identity]?.currentContext;
+    if (card == null) return;
+    Scrollable.ensureVisible(
+      card,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOut,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final quotations = widget.message.quotations;
+    final shown = {for (final quotation in quotations) quotation.identity};
+    // السجل القديم قد يكرر النص نفسه، والمفتاح العام لا يتكرر.
+    final keyed = <String>{};
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (widget.message.report case final report?)
+          SearchReportView(
+            report: report,
+            quotations: quotations,
+            textColor: widget.textColor,
+            onBookTap: _scrollTo,
+          ),
+        for (final quotation in quotations)
+          QuotationCard(
+            key: keyed.add(quotation.identity)
+                ? _cardKeys.putIfAbsent(quotation.identity, GlobalKey.new)
+                : null,
+            quotation: quotation,
+            textColor: widget.textColor,
+            canLoadNextPart:
+                quotation.hasNextPart &&
+                !shown.contains(quotation.nextIdentity),
+          ),
+      ],
     );
   }
 }

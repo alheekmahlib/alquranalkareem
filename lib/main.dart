@@ -176,8 +176,6 @@ Future<void> initializeApp() async {
         final state = AiSearchController.instance.state;
         return state.isAssistantEmpty && state.assistantError.value.isEmpty;
       },
-      hasMidadProviders: () =>
-          AiSearchController.instance.availableProviders.isNotEmpty,
       // جولات المكتبة الإسلامية: قائمة الكتب وصفحة الكتاب والقارئ.
       hasBooksLastRead: () =>
           BooksController.instance.state.lastReadPage.isNotEmpty,

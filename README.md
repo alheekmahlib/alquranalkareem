@@ -110,7 +110,7 @@ The flagship section. Open the Quran page, tap the mic, and recite — the app v
 
 ### 🤖 AI Assistant & Smart Search
 
-- **Natural-language Quran search** — ask questions and get answers grounded in the Quran, powered by a unified LLM layer (OpenRouter / Zai / Mistral — configurable).
+- **Natural-language Quran search** — ask a question and get the matching texts quoted from the Quran, tafsir and library books, with a note of where Midad searched. The language model only picks the searches; it never writes an answer.
 - **Hybrid retrieval** — combines classic keyword search (BM25), vector embeddings, and MCP knowledge services (tafsir & seerah) for accurate, referenced results.
 - **Chat history** — your conversations are saved locally for later reference.
 - Model calls go through the Midad gateway (a Cloudflare Worker that keeps the provider keys server-side); the app ships no API keys. See [Environment Configuration](#-environment-configuration).
@@ -255,7 +255,7 @@ flutter run --dart-define-from-file=.midad.local.json
 
 | Variable | Purpose |
 | --- | --- |
-| `MIDAD_GATEWAY_URL` | Midad gateway (Cloudflare Worker) — holds the Z.ai / Mistral / OpenRouter keys as Worker secrets |
+| `MIDAD_GATEWAY_URL` | Midad gateway (Cloudflare Worker) — chooses the model and holds the provider keys as Worker secrets |
 | `HEEKMAH_MCP_ENDPOINT` | Islamic sections search (Hadith, Fiqh, Aqeedah) |
 | `SEERAH_MCP_ENDPOINT` | Seerah & history search |
 

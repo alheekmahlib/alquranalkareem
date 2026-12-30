@@ -84,7 +84,7 @@ class QuranHome extends StatelessWidget {
                               isNotification: false,
                               tabBarController:
                                   quranCtrl.state.tabBarController,
-                              // في وضع AI: اعرض AssistantView + ModelSelector بدل QuranSearch.
+                              // في وضع AI: اعرض AssistantView بدل QuranSearch.
                               bodyChild: Obx(() {
                                 if (searchCtrl.state.isAiMode.value) {
                                   return AiBodyWidget();

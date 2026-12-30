@@ -123,13 +123,13 @@ class _StreamingResultCard extends StatelessWidget {
                       // زر "الانتقال للكتاب" منفصل (لا يستخدم الضغط المباشر على النص).
                       if (!isPending && meta.details['book_number'] != null)
                         CustomButton(
-                          onPressed: () => _navigateToSource(context, meta),
+                          onPressed: () => _navigateToSource(meta),
                           height: 25,
                           width: 130,
                           isCustomSvgColor: true,
                           svgPath: SvgPath.svgBooksOpenBook,
                           svgColor: context.theme.colorScheme.surface,
-                          title: 'الانتقال للكتاب',
+                          title: 'navigateToBook'.tr,
                           textStyle: AppTextStyles.titleMedium(
                             color: context.theme.colorScheme.surface,
                             fontSize: 12,
@@ -208,10 +208,7 @@ class _StreamingResultCard extends StatelessWidget {
     );
   }
 
-  Future<void> _navigateToSource(
-    BuildContext context,
-    SearchMetadata meta,
-  ) async {
+  Future<void> _navigateToSource(SearchMetadata meta) async {
     final quranCtrl = QuranController.instance;
     quranCtrl.state.tabBarController.close();
 
@@ -224,143 +221,10 @@ class _StreamingResultCard extends StatelessWidget {
       return;
     }
 
-    // The index's book_number belongs to its own database. Resolve the
-    // complete title against the library before opening or downloading it.
-    final booksCtrl = BooksController.instance;
-    if (booksCtrl.state.booksInfo.isEmpty) {
-      await booksCtrl.fetchBooks();
-      if (!context.mounted) return;
-    }
-    final match = LocalSearchBookResolver.resolve(
-      meta.source,
-      booksCtrl.state.booksInfo,
-    );
     final pageNumber = meta.details['page_number'];
-    if (match == null ||
-        pageNumber is! int ||
-        pageNumber < 1 ||
-        (match.book.pageTotal > 0 && pageNumber > match.book.pageTotal)) {
-      Get.snackbar(
-        'الكتاب غير متاح',
-        'تعذر تحديد الكتاب وموضعه في المكتبة بدقة.',
-        snackPosition: SnackPosition.BOTTOM,
-      );
-      return;
-    }
-
-    final bookNumber = match.book.bookNumber;
-    if (booksCtrl.isBookDownloaded(bookNumber)) {
-      booksCtrl.moveToBookPageByNumber(pageNumber - 1, bookNumber);
-    } else {
-      _showBookDownloadDialog(context, match, pageNumber);
-    }
-  }
-
-  void _showBookDownloadDialog(
-    BuildContext context,
-    LocalSearchBookMatch match,
-    int pageNumber,
-  ) {
-    final booksCtrl = BooksController.instance;
-    final book = match.book;
-    final bookNumber = book.bookNumber;
-    Worker? downloadedWorker;
-    var dialogOpen = true;
-
-    void openDownloadedBook() {
-      if (!dialogOpen || !booksCtrl.isBookDownloaded(bookNumber)) return;
-      downloadedWorker?.dispose();
-      dialogOpen = false;
-      Get.back();
-      booksCtrl.moveToBookPageByNumber(pageNumber - 1, bookNumber);
-    }
-
-    Get.dialog(
-      Obx(
-        () => Dialog(
-          backgroundColor: context.theme.colorScheme.primaryContainer,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                TitleWidget(title: book.bookFullName, horizontalPadding: 0.0),
-                const Gap(12),
-                Text(
-                  'please_download_book_first'.tr,
-                  style: AppTextStyles.titleMedium(
-                    fontSize: 14,
-                    color: context.theme.colorScheme.inversePrimary.withValues(
-                      alpha: 0.6,
-                    ),
-                  ),
-                ),
-                const Gap(16),
-                // Download button + progress bar
-                Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    SizedBox(
-                      width: double.infinity,
-                      child: ContainerButton(
-                        onPressed:
-                            booksCtrl.state.downloading[bookNumber] == true
-                            ? () {}
-                            : () async {
-                                downloadedWorker?.dispose();
-                                downloadedWorker = ever(
-                                  booksCtrl.state.downloaded,
-                                  (_) => openDownloadedBook(),
-                                );
-                                await booksCtrl.downloadBook(
-                                  bookNumber,
-                                  book.bookType,
-                                  match.collection.bookUrlType,
-                                );
-                                openDownloadedBook();
-                              },
-                        height: 44,
-                        width: Get.width,
-                        verticalPadding: 0.0,
-                        horizontalPadding: 0.0,
-                        isTitleCentered: true,
-                        progressBackgroundColor: context
-                            .theme
-                            .colorScheme
-                            .primary
-                            .withValues(alpha: 0.2),
-                        progressColor: context.theme.colorScheme.primary,
-                        svgPath: SvgPath.svgAudioDownload,
-                        backgroundColor: context.theme.colorScheme.surface,
-                        svgColor: context.theme.colorScheme.secondaryContainer,
-                        downloadProgress:
-                            '${booksCtrl.state.downloadProgress[bookNumber] ?? 0}',
-                        isDownloading:
-                            booksCtrl.state.downloading[bookNumber] == true,
-                        title: booksCtrl.state.downloading[bookNumber] == true
-                            ? 'downloading'.tr
-                            : 'download'.tr,
-                      ),
-                    ),
-                  ],
-                ),
-                const Gap(16),
-                TextButton(
-                  onPressed: () => Get.back(),
-                  child: Text('cancel'.tr, style: AppTextStyles.titleSmall()),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    ).whenComplete(() {
-      dialogOpen = false;
-      downloadedWorker?.dispose();
-    });
+    await AiSearchController.instance.openBookPage(
+      meta.source,
+      pageNumber is int ? pageNumber : null,
+    );
   }
 }

@@ -154,19 +154,15 @@ class InputBarWidget extends StatelessWidget {
                           ),
                         ),
                       ),
-                    // العنصر الجانبي: مؤشر الأداة/اختيار النموذج (مساعد) أو فلتر (دلالي).
-                    if (isAssistant)
+                    // العنصر الجانبي: مؤشر البحث (مساعد) أو فلتر الأقسام (دلالي).
+                    if (!isAssistant)
+                      SectionFilterWidget(key: MidadTourKeys.sectionFilter)
+                    else if (ctrl.state.currentToolName.value.isNotEmpty)
                       Expanded(
-                        child: ctrl.state.currentToolName.value.isNotEmpty
-                            ? ToolCallIndicator(
-                                toolName: ctrl.state.currentToolName.value,
-                              )
-                            : ModelSelectorWidget(
-                                key: MidadTourKeys.modelSelector,
-                              ),
-                      )
-                    else
-                      SectionFilterWidget(key: MidadTourKeys.sectionFilter),
+                        child: ToolCallIndicator(
+                          toolName: ctrl.state.currentToolName.value,
+                        ),
+                      ),
                   ],
                 );
               }),

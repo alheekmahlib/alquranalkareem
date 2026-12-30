@@ -1,0 +1,46 @@
+{
+ "jsonrpc": "2.0",
+ "id": 10,
+ "result": {
+  "content": [
+   {
+    "type": "text",
+    "text": "{\n  \"surah\": 2,\n  \"ayah\": 45,\n  \"word_no\": 2,\n  \"word\": \"بالصبر\",\n  \"total_occurrences_in_quran\": 4\n}"
+   },
+   {
+    "type": "text",
+    "text": "{\n  \"surah\": 2,\n  \"ayah\": 61,\n  \"word_no\": 5,\n  \"word\": \"نصبر\",\n  \"total_occurrences_in_quran\": 1\n}"
+   },
+   {
+    "type": "text",
+    "text": "{\n  \"surah\": 2,\n  \"ayah\": 153,\n  \"word_no\": 5,\n  \"word\": \"بالصبر\",\n  \"total_occurrences_in_quran\": 4\n}"
+   }
+  ],
+  "structuredContent": {
+   "result": [
+    {
+     "surah": 2,
+     "ayah": 45,
+     "word_no": 2,
+     "word": "بالصبر",
+     "total_occurrences_in_quran": 4
+    },
+    {
+     "surah": 2,
+     "ayah": 61,
+     "word_no": 5,
+     "word": "نصبر",
+     "total_occurrences_in_quran": 1
+    },
+    {
+     "surah": 2,
+     "ayah": 153,
+     "word_no": 5,
+     "word": "بالصبر",
+     "total_occurrences_in_quran": 4
+    }
+   ]
+  },
+  "isError": false
+ }
+}

@@ -25,37 +25,33 @@ class BM25Service {
     final dir = await _getSectionDir(sectionId);
     final bm25File = File('${dir.path}/bm25_index.json');
 
-    final index = _indexes[sectionId] ??= _BM25Index();
-
     if (!await bm25File.exists()) {
       // No BM25 for this section — mark as loaded (embedding-only)
-      index._loaded = true;
+      _indexes[sectionId] = _BM25Index().._loaded = true;
       return;
     }
 
-    final jsonStr = await bm25File.readAsString();
-    final data = json.decode(jsonStr) as Map<String, dynamic>;
+    _indexes[sectionId] = await _readIndex(bm25File.path);
+  }
 
-    final idfRaw = data['idf'] as Map<String, dynamic>;
-    index._idf = idfRaw.map((k, v) => MapEntry(k, (v as num).toDouble()));
-    index._avgdl = (data['avgdl'] as num).toDouble();
-
-    final docsRaw = data['docs'] as List;
-    index._docTokens = [];
-    index._docLengths = [];
-
-    for (final doc in docsRaw) {
-      final docMap = doc as Map<String, dynamic>;
-      final tokens = docMap['t'] as Map<String, dynamic>;
-      final dl = docMap['d'] as int;
+  /// Decode off the UI thread.
+  static Future<_BM25Index> _readIndex(String path) => Isolate.run(() {
+    final data =
+        json.decode(File(path).readAsStringSync()) as Map<String, dynamic>;
+    final index = _BM25Index()
+      .._idf = (data['idf'] as Map<String, dynamic>).map(
+        (k, v) => MapEntry(k, (v as num).toDouble()),
+      )
+      .._avgdl = (data['avgdl'] as num).toDouble();
+    for (final doc in data['docs'] as List) {
+      final tokens = (doc as Map<String, dynamic>)['t'] as Map<String, dynamic>;
       index._docTokens.add(
         tokens.map((k, v) => MapEntry(k, (v as num).toInt())),
       );
-      index._docLengths.add(dl);
+      index._docLengths.add(doc['d'] as int);
     }
-
-    index._loaded = true;
-  }
+    return index.._loaded = true;
+  });
 
   /// Unload a section's BM25 index
   void unloadSection(String sectionId) {

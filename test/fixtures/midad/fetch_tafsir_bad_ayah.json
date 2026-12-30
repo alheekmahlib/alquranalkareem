@@ -1,0 +1,13 @@
+{
+ "jsonrpc": "2.0",
+ "id": 7,
+ "result": {
+  "content": [
+   {
+    "type": "text",
+    "text": "Error executing tool fetch_tafsir: 1 validation error for AyahReference\n  Value error, السورة 2 تحتوي على 286 آية فقط، الرقم المُدخل 300 خارج النطاق. [type=value_error, input_value={'surah': 2, 'ayah': 300}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.13/v/value_error"
+   }
+  ],
+  "isError": true
+ }
+}

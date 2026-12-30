@@ -1,0 +1,13 @@
+{
+ "jsonrpc": "2.0",
+ "id": 14,
+ "result": {
+  "content": [
+   {
+    "type": "text",
+    "text": "{\n  \"total_surahs\": 114,\n  \"total_ayahs\": 6236,\n  \"total_words\": 77432,\n  \"total_unique_roots\": 1891,\n  \"makki_surahs\": 86,\n  \"madani_surahs\": 28,\n  \"mushaf_pages\": 604,\n  \"ayahs_with_nuzool_info\": 201\n}"
+   }
+  ],
+  "isError": false
+ }
+}

@@ -88,7 +88,6 @@ class AppTour extends GetxController
     bool Function()? isMidadSharedLoaded,
     bool Function()? isMidadSemanticEmpty,
     bool Function()? isMidadAssistantFresh,
-    bool Function()? hasMidadProviders,
     bool Function()? hasBooksLastRead,
     bool Function()? hasVisibleBooksGrid,
     double Function()? booksListScrollOffset,
@@ -131,7 +130,6 @@ class AppTour extends GetxController
        _isMidadSharedLoaded = isMidadSharedLoaded,
        _isMidadSemanticEmpty = isMidadSemanticEmpty,
        _isMidadAssistantFresh = isMidadAssistantFresh,
-       _hasMidadProviders = hasMidadProviders,
        _hasBooksLastRead = hasBooksLastRead,
        _hasVisibleBooksGrid = hasVisibleBooksGrid,
        _booksListScrollOffset = booksListScrollOffset,
@@ -183,7 +181,6 @@ class AppTour extends GetxController
   final bool Function()? _isMidadSharedLoaded;
   final bool Function()? _isMidadSemanticEmpty;
   final bool Function()? _isMidadAssistantFresh;
-  final bool Function()? _hasMidadProviders;
   final bool Function()? _hasBooksLastRead;
   final bool Function()? _hasVisibleBooksGrid;
   final double Function()? _booksListScrollOffset;
@@ -252,9 +249,6 @@ class AppTour extends GetxController
 
   @override
   bool get isMidadAssistantFresh => _isMidadAssistantFresh?.call() ?? true;
-
-  @override
-  bool get hasMidadProviders => _hasMidadProviders?.call() ?? false;
 
   // ---- BooksTourHooks: ما ينفّذه السيناريو في التطبيق ----------------
 
@@ -675,7 +669,6 @@ class AppTour extends GetxController
       hooks: this,
       style: _tourStyle(),
       online: isMidadOnline,
-      hasProviders: hasMidadProviders,
       semanticEmpty: isMidadSemanticEmpty,
       assistantFresh: isMidadAssistantFresh,
     );
@@ -710,7 +703,6 @@ class AppTour extends GetxController
       style: _tourStyle(),
       online: isMidadOnline,
       assistantFresh: isMidadAssistantFresh,
-      hasProviders: hasMidadProviders,
     );
     tour
       ..onStepChanged = script.onStepChanged
