@@ -2107,5 +2107,13 @@
   "streamOnlyModeDescription": "Çalma, dosya kaydedilmeden internet üzerinden hemen başlar.",
   "saveAyahsOnMobileData": "Mobil veriyle dinlerken kaydet",
   "surahAyahsNotDownloaded": "Bu surenin ayetleri tam olarak indirilmemiş. İndirin; çalma otomatik başlayacaktır.",
-  "playNowWithoutDownload": "İndirmeden şimdi çal"
+  "playNowWithoutDownload": "İndirmeden şimdi çal",
+  "midadUpgradeTitle": "Midad aramasının yeni sürümü",
+  "midadUpgradeDesc": "Sonuçlar sorunuza daha yakın. Yükseltme bitene kadar mevcut aramanız çalışmaya devam eder.",
+  "midadUpgradeSizes": "İndirme: @download. Ardından eski dosyalar (@delete) silinir.",
+  "midadUpgradeAction": "Yükselt",
+  "midadCheckingDownload": "Dosya kontrol ediliyor...",
+  "midadDownloadNoSpace": "Dosya kaydedilemedi. Yeterli alan olduğundan emin olup tekrar deneyin.",
+  "midadDownloadDamaged": "Dosya bozuk geldi ve kullanılmadı. Tekrar deneyin.",
+  "midadDownloadStopped": "İndirme durdu. Bağlantınızı kontrol edip devam etmek için tekrar deneyin."
 }

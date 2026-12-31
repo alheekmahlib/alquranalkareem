@@ -2109,5 +2109,13 @@
   "streamOnlyModeDescription": "Pemutaran langsung dimulai dari internet tanpa menyimpan berkas.",
   "saveAyahsOnMobileData": "Simpan saat mendengarkan dengan data seluler",
   "surahAyahsNotDownloaded": "Ayat surah ini belum terunduh lengkap. Unduh agar pemutaran dimulai otomatis.",
-  "playNowWithoutDownload": "Putar sekarang tanpa mengunduh"
+  "playNowWithoutDownload": "Putar sekarang tanpa mengunduh",
+  "midadUpgradeTitle": "Versi baru pencarian Midad",
+  "midadUpgradeDesc": "Hasil lebih dekat dengan pertanyaan Anda. Pencarian saat ini tetap berfungsi sampai pembaruan selesai.",
+  "midadUpgradeSizes": "Unduhan @download. Setelah itu berkas lama (@delete) dihapus.",
+  "midadUpgradeAction": "Perbarui",
+  "midadCheckingDownload": "Memeriksa berkas...",
+  "midadDownloadNoSpace": "Berkas tidak dapat disimpan. Pastikan ruang cukup lalu coba lagi.",
+  "midadDownloadDamaged": "Berkas yang diterima rusak dan tidak digunakan. Coba lagi.",
+  "midadDownloadStopped": "Unduhan terhenti. Periksa koneksi lalu coba lagi untuk melanjutkan."
 }

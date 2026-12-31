@@ -19,6 +19,7 @@ export MIDAD_LIBRARY=…   # مجلد كتب المكتبة ‎<رقم>.json م�
 | الأقسام | `python build_section.py aqeedah hadith fiqh seerah` | دقيقتان |
 | الفحص | `python verify.py ../../assets/json/collections_v2.json` | دقيقة |
 | القياس | `python measure.py --gate` | دقيقة |
+| ملفات الإصدار | `python release.py` ثم `dart format` على الملف المكتوب | دقيقة |
 | بيانات اختبار التطبيق | `python fixture.py ../../test/fixtures/midad` ثم `python fixture.py --full .work/parity` | نصف دقيقة |
 
 الصيغة لكل قسم `text` (النص وحده) أو `title` (العنوان ثم النص) أو `both` (وسط المتجهين)، ويقارنها `choose.py` بأسئلة الضبط وحدها. المخرجات في `.work/out`، ولا تُحفظ في git.
@@ -29,7 +30,16 @@ export MIDAD_LIBRARY=…   # مجلد كتب المكتبة ‎<رقم>.json م�
 - `library.py` و`source.py`: قراءة الكتب والأحاديث. `chunking.py`: التقطيع عند العناوين والجمل.
 - `section.py`: صيغة الملف والبحث المرجعي فيه. نسخة Dart يجب أن تعطي النتائج نفسها.
 - `fixture.py`: قسم صغير بنتائجه لاختبارات Dart، ونتائج الأسئلة كلها لاختبار المطابقة الكامل `test/midad_offline_parity_test.dart`.
+- `release.py`: يضغط المخرجات، ويكتب أسماءها ووسومها وأحجامها وبصماتها في `services/search_files.dart`. لا يرفع شيئًا.
 - `questions/`: أسئلة القياس. كُتبت آليًا وراجعها صاحب التطبيق، وكذلك المرادفات في `stem.py`.
+
+## تجربة التنزيل محليًا
+
+اعرض الملفات بترتيب `<الوسم>/<الاسم>.gz` من خادم محلي، ثم شغّل التطبيق عليه:
+
+```bash
+flutter run --dart-define=MIDAD_FILES=http://127.0.0.1:8765
+```
 
 ## المصادر والرخص
 

@@ -123,100 +123,6 @@ class VectorSearchService {
     return File('${dir.path}/vectors_flat.bin').exists();
   }
 
-  /// Convert NPZ → flat binary. Called ONCE per section during download.
-  Future<void> convertNpzToBinary(String sectionId) async {
-    final dir = await _getSectionDir(sectionId);
-    final npzFile = File('${dir.path}/vectors_int8.npz');
-    final binaryFile = File('${dir.path}/vectors_flat.bin');
-
-    if (await binaryFile.exists()) return;
-    if (!await npzFile.exists()) {
-      throw Exception('NPZ not found for: $sectionId');
-    }
-
-    print('[VectorSearch] Converting NPZ → binary for $sectionId...');
-
-    final npzBytes = await npzFile.readAsBytes();
-    final archive = ZipDecoder().decodeBytes(npzBytes);
-
-    Int8List? vectorsData;
-    int? vectorCount;
-    int? dimension;
-    Uint16List? scalesUint16;
-
-    for (final file in archive) {
-      if (!file.isFile) continue;
-      if (file.name == 'vectors.npy') {
-        final result = _parseNpyInt8(file.content);
-        vectorCount = result['count'] as int;
-        dimension = result['dim'] as int;
-        vectorsData = result['data'] as Int8List;
-      } else if (file.name == 'scales.npy') {
-        scalesUint16 = _parseNpyFloat16AsUint16(file.content);
-      }
-    }
-
-    if (vectorsData == null || vectorCount == null) {
-      throw Exception('Invalid NPZ for: $sectionId');
-    }
-    dimension ??= 384;
-
-    final raf = await binaryFile.open(mode: FileMode.write);
-
-    try {
-      final header = ByteData(16);
-      header.setInt32(0, vectorCount, Endian.little);
-      header.setInt32(4, dimension, Endian.little);
-      header.setInt32(8, 0, Endian.little);
-      header.setInt32(12, 0, Endian.little);
-      await raf.writeFrom(header.buffer.asUint8List());
-
-      // Write vectors in 1 MB chunks
-      const writeChunk = 1024 * 1024;
-      int written = 0;
-      final totalVecBytes = vectorCount * dimension;
-      while (written < totalVecBytes) {
-        final end = min(written + writeChunk, totalVecBytes);
-        await raf.writeFrom(
-          vectorsData.buffer.asUint8List(
-            vectorsData.offsetInBytes + written,
-            end - written,
-          ),
-        );
-        written = end;
-      }
-
-      // Scales
-      if (scalesUint16 != null) {
-        final scaleBytes = Uint8List(scalesUint16.length * 2);
-        final bd = ByteData.sublistView(scaleBytes);
-        for (int i = 0; i < scalesUint16.length; i++) {
-          bd.setUint16(i * 2, scalesUint16[i], Endian.little);
-        }
-        await raf.writeFrom(scaleBytes);
-      } else {
-        final defaultScale = Uint8List(vectorCount * 2);
-        final bd = ByteData.sublistView(defaultScale);
-        for (int i = 0; i < vectorCount; i++) {
-          bd.setUint16(i * 2, 0x3C00, Endian.little);
-        }
-        await raf.writeFrom(defaultScale);
-      }
-      await raf.flush();
-    } finally {
-      await raf.close();
-    }
-
-    try {
-      await npzFile.delete();
-    } catch (_) {}
-
-    print(
-      '[VectorSearch] Converted $sectionId: $vectorCount vectors × $dimension = '
-      '${(await binaryFile.length() / 1024 / 1024).toStringAsFixed(1)} MB',
-    );
-  }
-
   /// Load section — lightweight: metadata + binary header only.
   Future<void> loadSection(String sectionId) async {
     if (_sections[sectionId]?.isLoaded ?? false) return;
@@ -465,30 +371,6 @@ class VectorSearchService {
 
   void unloadSection(String sectionId) {
     _sections.remove(sectionId);
-  }
-
-  // ── NPY parsing (used only during conversion) ───────────────────────
-
-  Map<String, dynamic> _parseNpyInt8(Uint8List bytes) {
-    int offset = 8;
-    final headerLen = bytes[offset] | (bytes[offset + 1] << 8);
-    offset += 2 + headerLen;
-    final count = (bytes.length - offset) ~/ 384;
-    const dim = 384;
-    final data = Int8List.view(
-      bytes.buffer,
-      bytes.offsetInBytes + offset,
-      count * dim,
-    );
-    return {'count': count, 'dim': dim, 'data': data};
-  }
-
-  Uint16List _parseNpyFloat16AsUint16(Uint8List bytes) {
-    int offset = 8;
-    final headerLen = bytes[offset] | (bytes[offset + 1] << 8);
-    offset += 2 + headerLen;
-    final count = (bytes.length - offset) ~/ 2;
-    return Uint16List.view(bytes.buffer, bytes.offsetInBytes + offset, count);
   }
 
   static double _float16ToDouble(int bits) {

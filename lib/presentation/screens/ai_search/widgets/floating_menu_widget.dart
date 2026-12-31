@@ -42,10 +42,23 @@ class FloatingMenuWidget extends StatelessWidget {
       panelChild: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          ...SearchSection.all.map(
-            (section) => SectionDownloadCard(
-              section: section,
-              onDownload: () => ctrl.downloadSection(section),
+          Obx(() {
+            if (ctrl.state.outdatedSections.isNotEmpty) {
+              return UpgradeCard(ctrl: ctrl);
+            }
+            if (ctrl.state.isSharedLoaded.value) return const SizedBox.shrink();
+            return SharedDownloadCard(onDownload: ctrl.downloadShared);
+          }),
+          DownloadErrorText(state: ctrl.state),
+          Obx(
+            () => Column(
+              children: [
+                for (final section in ctrl.state.listedSections)
+                  SectionDownloadCard(
+                    section: section,
+                    onDownload: () => ctrl.downloadSection(section),
+                  ),
+              ],
             ),
           ),
           const Gap(12),
@@ -53,16 +66,15 @@ class FloatingMenuWidget extends StatelessWidget {
           Obx(() {
             if (!ctrl.state.isSharedLoaded.value)
               return const SizedBox.shrink();
-            final hasUndownloaded = SearchSection.all.any((s) {
-              return !ctrl.state.isSectionLoaded(s.id).value;
-            });
-            if (!hasUndownloaded) return const SizedBox.shrink();
+            if (ctrl.state.missingSections.isEmpty) {
+              return const SizedBox.shrink();
+            }
             return Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4.0),
               child: SizedBox(
                 width: double.infinity,
                 child: TextButton.icon(
-                  onPressed: () => ctrl.downloadAllSections(ctrl),
+                  onPressed: ctrl.downloadAllSections,
                   icon: Icon(
                     Icons.download_rounded,
                     size: 18,

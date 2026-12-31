@@ -2131,5 +2131,13 @@
   "streamOnlyModeDescription": "يبدأ التشغيل فورًا من الإنترنت دون حفظ أي ملفات.",
   "saveAyahsOnMobileData": "الحفظ أثناء الاستماع عبر بيانات الجوال",
   "surahAyahsNotDownloaded": "آيات هذه السورة غير محمّلة بالكامل. حمّلها ليبدأ التشغيل تلقائيًا بعد اكتمال التحميل.",
-  "playNowWithoutDownload": "تشغيل الآن دون تحميل"
+  "playNowWithoutDownload": "تشغيل الآن دون تحميل",
+  "midadUpgradeTitle": "إصدار جديد من بحث مداد",
+  "midadUpgradeDesc": "نتائج أقرب إلى سؤالك. يبقى بحثك الحالي يعمل حتى تكتمل الترقية.",
+  "midadUpgradeSizes": "التنزيل @download. تُحذف بعده الملفات القديمة (@delete).",
+  "midadUpgradeAction": "ترقية",
+  "midadCheckingDownload": "جارِ التحقق من الملف...",
+  "midadDownloadNoSpace": "تعذّرت كتابة الملف. تأكد من وجود مساحة كافية ثم حاول مرة أخرى.",
+  "midadDownloadDamaged": "وصل الملف تالفًا فلم يُستعمل. حاول مرة أخرى.",
+  "midadDownloadStopped": "توقف التنزيل. تحقق من الاتصال ثم حاول مرة أخرى، وسيُكمل من حيث توقف."
 }

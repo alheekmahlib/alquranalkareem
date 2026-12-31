@@ -2115,5 +2115,13 @@
   "streamOnlyModeDescription": "La reproducción empieza al instante desde internet sin guardar archivos.",
   "saveAyahsOnMobileData": "Guardar al escuchar con datos móviles",
   "surahAyahsNotDownloaded": "Las aleyas de esta sura no están descargadas por completo. Descárgalas y la reproducción empezará automáticamente.",
-  "playNowWithoutDownload": "Reproducir ahora sin descargar"
+  "playNowWithoutDownload": "Reproducir ahora sin descargar",
+  "midadUpgradeTitle": "Nueva versión de la búsqueda de Midad",
+  "midadUpgradeDesc": "Resultados más cercanos a tu pregunta. Tu búsqueda actual sigue funcionando hasta que termine la actualización.",
+  "midadUpgradeSizes": "Descarga: @download. Después se eliminan los archivos antiguos (@delete).",
+  "midadUpgradeAction": "Actualizar",
+  "midadCheckingDownload": "Comprobando el archivo...",
+  "midadDownloadNoSpace": "No se pudo guardar el archivo. Comprueba que haya espacio suficiente e inténtalo de nuevo.",
+  "midadDownloadDamaged": "El archivo llegó dañado y no se usó. Inténtalo de nuevo.",
+  "midadDownloadStopped": "La descarga se detuvo. Comprueba la conexión e inténtalo de nuevo para continuar."
 }

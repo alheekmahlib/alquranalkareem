@@ -63,7 +63,7 @@ class SectionFilterWidget extends StatelessWidget {
             ),
           ),
           isDense: true,
-          items: SearchSection.all.map((section) {
+          items: ctrl.state.listedSections.map((section) {
             return DropdownItem<String>(
               value: section.id,
               enabled: ctrl.state.isSectionLoaded(section.id).value,
@@ -123,7 +123,7 @@ class SectionFilterWidget extends StatelessWidget {
                             const Gap(10),
                             Expanded(
                               child: Text(
-                                section.titleAr.tr,
+                                section.title,
                                 style: TextStyle(
                                   fontSize: 14,
                                   color: isLoaded
@@ -135,7 +135,9 @@ class SectionFilterWidget extends StatelessWidget {
                             ),
                             if (!isLoaded)
                               Text(
-                                section.sizeLabel,
+                                formatMegabytes(
+                                  section.file?.downloadBytes ?? 0,
+                                ),
                                 style: TextStyle(
                                   fontSize: 11,
                                   color: context.theme.colorScheme.surface

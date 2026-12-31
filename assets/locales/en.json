@@ -2137,5 +2137,13 @@
   "streamOnlyModeDescription": "Playback starts right away from the internet without saving any files.",
   "saveAyahsOnMobileData": "Save while listening on mobile data",
   "surahAyahsNotDownloaded": "This surah's ayahs are not fully downloaded. Download them and playback will start automatically.",
-  "playNowWithoutDownload": "Play now without downloading"
+  "playNowWithoutDownload": "Play now without downloading",
+  "midadUpgradeTitle": "New version of Midad search",
+  "midadUpgradeDesc": "Results closer to your question. Your current search keeps working until the upgrade is done.",
+  "midadUpgradeSizes": "Download @download. The old files (@delete) are deleted afterwards.",
+  "midadUpgradeAction": "Upgrade",
+  "midadCheckingDownload": "Checking the file...",
+  "midadDownloadNoSpace": "The file could not be saved. Make sure there is enough space and try again.",
+  "midadDownloadDamaged": "The file arrived damaged and was not used. Try again.",
+  "midadDownloadStopped": "The download stopped. Check your connection and try again to continue."
 }

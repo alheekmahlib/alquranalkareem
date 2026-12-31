@@ -2115,5 +2115,13 @@
   "streamOnlyModeDescription": "تلاوت کوئی فائل محفوظ کیے بغیر انٹرنیٹ سے فوراً شروع ہوتی ہے۔",
   "saveAyahsOnMobileData": "موبائل ڈیٹا پر سنتے وقت محفوظ کریں",
   "surahAyahsNotDownloaded": "اس سورت کی آیات مکمل ڈاؤن لوڈ نہیں ہیں۔ ڈاؤن لوڈ کریں، تلاوت خودبخود شروع ہو جائے گی۔",
-  "playNowWithoutDownload": "ڈاؤن لوڈ کیے بغیر ابھی چلائیں"
+  "playNowWithoutDownload": "ڈاؤن لوڈ کیے بغیر ابھی چلائیں",
+  "midadUpgradeTitle": "مداد تلاش کا نیا ورژن",
+  "midadUpgradeDesc": "نتائج آپ کے سوال سے زیادہ قریب۔ اپ گریڈ مکمل ہونے تک موجودہ تلاش کام کرتی رہے گی۔",
+  "midadUpgradeSizes": "ڈاؤن لوڈ @download۔ اس کے بعد پرانی فائلیں (@delete) حذف ہو جائیں گی۔",
+  "midadUpgradeAction": "اپ گریڈ کریں",
+  "midadCheckingDownload": "فائل کی جانچ ہو رہی ہے...",
+  "midadDownloadNoSpace": "فائل محفوظ نہیں ہو سکی۔ یقینی بنائیں کہ جگہ کافی ہے اور دوبارہ کوشش کریں۔",
+  "midadDownloadDamaged": "فائل خراب حالت میں ملی، اس لیے استعمال نہیں ہوئی۔ دوبارہ کوشش کریں۔",
+  "midadDownloadStopped": "ڈاؤن لوڈ رک گیا۔ کنکشن دیکھ کر دوبارہ کوشش کریں، وہیں سے جاری رہے گا۔"
 }

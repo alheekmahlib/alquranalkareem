@@ -100,6 +100,7 @@ class AiSearchResults extends StatelessWidget {
       children: [
         Column(
           children: [
+            _buildUpgradeOffer(),
             Expanded(child: Center(child: _buildContent(context, ctrl))),
             Obx(() {
               // شريط الإدخال يظهر فقط عند تحميل قسم محلي.
@@ -116,6 +117,26 @@ class AiSearchResults extends StatelessWidget {
         FloatingMenuWidget(ctrl: ctrl),
       ],
     );
+  }
+
+  Widget _buildUpgradeOffer() {
+    return Obx(() {
+      if (!ctrl.state.isUpgradeOffered) return const SizedBox.shrink();
+      return ConstrainedBox(
+        // لوحة المفاتيح والخط المكبّر لا يتركان لها إلا بعض الشاشة، فتُمرَّر.
+        constraints: BoxConstraints(maxHeight: Get.height * 0.4),
+        child: SingleChildScrollView(
+          // تحت مقبض القائمة العائمة في موضعه الأول.
+          padding: const EdgeInsets.fromLTRB(16, 48, 16, 0),
+          child: Column(
+            children: [
+              UpgradeCard(ctrl: ctrl, canSkip: true),
+              DownloadErrorText(state: ctrl.state),
+            ],
+          ),
+        ),
+      );
+    });
   }
 
   /// وضع المساعد الموحَّد — يجمع القرآن وعلومه والأقسام الشرعية.
@@ -342,11 +363,12 @@ class AiSearchResults extends StatelessWidget {
                   textAlign: TextAlign.center,
                 ),
               ),
+            DownloadErrorText(state: ctrl.state),
             // Section cards
-            ...SearchSection.all.map(
+            ...ctrl.state.listedSections.map(
               (section) => SectionDownloadCard(
                 // هدف جولة التحميل على البطاقة الأولى وحدها.
-                cardKey: identical(section, SearchSection.all.first)
+                cardKey: identical(section, ctrl.state.listedSections.first)
                     ? MidadTourKeys.sectionCard
                     : null,
                 section: section,
@@ -358,16 +380,15 @@ class AiSearchResults extends StatelessWidget {
             Obx(() {
               if (!ctrl.state.isSharedLoaded.value)
                 return const SizedBox.shrink();
-              final hasUndownloaded = SearchSection.all.any((s) {
-                return !ctrl.state.isSectionLoaded(s.id).value;
-              });
-              if (!hasUndownloaded) return const SizedBox.shrink();
+              if (ctrl.state.missingSections.isEmpty) {
+                return const SizedBox.shrink();
+              }
               return Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4.0),
                 child: SizedBox(
                   width: double.infinity,
                   child: TextButton.icon(
-                    onPressed: () => ctrl.downloadAllSections(ctrl),
+                    onPressed: ctrl.downloadAllSections,
                     icon: Icon(
                       Icons.download_rounded,
                       size: 18,
@@ -512,7 +533,7 @@ class AiSearchResults extends StatelessWidget {
               for (final section in SearchSection.all) ...[
                 if (ctrl.state.sectionResults(section.id).isNotEmpty)
                   _CategorySection(
-                    title: '${'from'.tr} ${section.titleAr.tr}',
+                    title: '${'from'.tr} ${section.title}',
                     results: ctrl.state.sectionResults(section.id),
                     sectionId: section.id,
                     query: query,
@@ -524,7 +545,7 @@ class AiSearchResults extends StatelessWidget {
                 if (ctrl.state.searchingCategory.value == section.id)
                   _buildSearchingIndicator(
                     context,
-                    'جاري البحث في ${section.titleAr}...',
+                    'جاري البحث في ${section.title}...',
                   ),
               ],
 
@@ -830,7 +851,7 @@ class AiSearchResults extends StatelessWidget {
   String _buildIntroText(String query, AiSearchController ctrl) {
     final enabledTitles = SearchSection.all
         .where((s) => ctrl.state.isSectionEnabled(s.id))
-        .map((s) => s.titleAr.tr)
+        .map((s) => s.title)
         .toList();
 
     String sectionsText;
