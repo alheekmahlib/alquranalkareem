@@ -15,6 +15,7 @@ from embed import WORK
 from section import DIM, FORMAT, Section, open_section
 from source import SECTIONS, load
 from stem import is_footnotes
+from tafsir import AYAH_BOOK, BOOKS
 
 # ليسا في مكتبة التطبيق، فلا زر انتقال لهما.
 NOT_IN_LIBRARY = {'كتاب فقه السنة', 'كتاب الرحيق المختوم'}
@@ -45,7 +46,10 @@ def main(collections):
         stored = [r[0] for r in db.execute('SELECT body FROM passages ORDER BY id')]
         check(stored == [p['text'] for p in passages], f'{name}: النصوص مطابقة للمصدر')
         books = {r[0] for r in db.execute('SELECT name FROM books')}
-        if name != 'hadith':
+        if name == 'quran_tafsir':
+            ayahs = db.execute("SELECT count(*) FROM passages JOIN books b ON b.id = book_id WHERE b.name = ?", (AYAH_BOOK,)).fetchone()[0]
+            check(ayahs == 6236 and books == {AYAH_BOOK, *(book for _, book, _ in BOOKS)}, 'quran_tafsir: الآيات كلها والتفاسير الستة')
+        elif name != 'hadith':
             check(books <= library | NOT_IN_LIBRARY, f'{name}: أسماء الكتب كما في المكتبة')
         else:
             check(all(r[0] for r in db.execute('SELECT origin_id FROM passages')), 'hadith: لكل حديث مصدر نصه')

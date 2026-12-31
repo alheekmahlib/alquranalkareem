@@ -7,7 +7,11 @@ import '../../../core/utils/constants/extensions/extensions.dart';
 import '../../../core/utils/constants/svg_constants.dart';
 import '../../../core/widgets/animated_drawing_widget.dart';
 import '../../../core/widgets/app_bar_widget.dart';
+import '../../../core/widgets/expansion_tile_widget.dart';
+import '../../controllers/general/general_controller.dart';
+import '../quran_page/quran.dart';
 import 'about_app_text.dart';
+import 'midad_sources.dart';
 import 'user_options.dart';
 
 class AboutApp extends StatelessWidget {
@@ -46,6 +50,8 @@ class AboutApp extends StatelessWidget {
                 const Gap(32),
                 const AboutAppText(),
                 const Gap(16),
+                _midadSources(),
+                const Gap(16),
                 const UserOptions(),
               ],
             ),
@@ -65,7 +71,13 @@ class AboutApp extends StatelessWidget {
                 Expanded(
                   flex: 4,
                   child: ListView(
-                    children: const [AboutAppText(), Gap(16), UserOptions()],
+                    children: [
+                      const AboutAppText(),
+                      const Gap(16),
+                      _midadSources(),
+                      const Gap(16),
+                      const UserOptions(),
+                    ],
                   ),
                 ),
               ],
@@ -75,4 +87,12 @@ class AboutApp extends StatelessWidget {
       ),
     );
   }
+
+  Widget _midadSources() => ExpansionTileWidget(
+    getxCtrl: QuranController.instance,
+    manager: GeneralController.instance.state.expansionManager,
+    name: 'midad_sources_expansion_tile',
+    title: 'midadSourcesTitle'.tr,
+    child: const MidadSourcesText(),
+  );
 }

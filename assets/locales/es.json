@@ -1715,7 +1715,7 @@
   "midadDescription": "Tu compañero para buscar conocimiento",
   "downloadSections": "Descarga las secciones en las que deseas buscar",
   "quranTafsir": "Corán y Tafsir",
-  "quranTafsirDescription": "Versículos del Corán con cinco de los libros de Tafsir más famosos",
+  "quranTafsirDescription": "Versículos del Corán con seis de los libros de Tafsir más famosos",
   "hadith": "Hadiz",
   "hadithsDescription": "Hadices proféticos de los libros de hadices más famosos: Sahih al-Bujari, Sahih Muslim, Sunan de Abu Dawud, Yamí at-Tirmidí, Sunan an-Nasá'i y Sunan de Ibn Mayah",
   "aqeedahDescription": "Libros sobre Aqeedah, Tawhid y Iman",
@@ -2123,5 +2123,15 @@
   "midadCheckingDownload": "Comprobando el archivo...",
   "midadDownloadNoSpace": "No se pudo guardar el archivo. Comprueba que haya espacio suficiente e inténtalo de nuevo.",
   "midadDownloadDamaged": "El archivo llegó dañado y no se usó. Inténtalo de nuevo.",
-  "midadDownloadStopped": "La descarga se detuvo. Comprueba la conexión e inténtalo de nuevo para continuar."
+  "midadDownloadStopped": "La descarga se detuvo. Comprueba la conexión e inténtalo de nuevo para continuar.",
+  "midadSearchIntro": "Buscando **@query** en: @sections",
+  "midadGoToAyah": "Ir a la aleya",
+  "midadShowContext": "Mostrar el texto anterior y posterior",
+  "midadHideContext": "Ocultar el texto anterior y posterior",
+  "showMore": "Mostrar más",
+  "midadSourcesTitle": "Fuentes de búsqueda de Midad",
+  "midadSourcesIntro": "La búsqueda de Midad cita los textos de sus libros tal como son, con la fuente debajo de cada uno.",
+  "midadSourcesModel": "Modelo de búsqueda en el dispositivo: @name, con licencia @license. Se redujo su tamaño para funcionar en dispositivos.",
+  "midadSourcesHadith": "Textos de hadices: @names",
+  "midadSourcesBooks": "Libros de tafsir, credo, fiqh y sira: de la biblioteca de la aplicación."
 }

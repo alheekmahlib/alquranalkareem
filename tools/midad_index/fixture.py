@@ -58,6 +58,8 @@ def whole(folder, encode):
     for name in ('aqeedah', 'hadith', 'fiqh', 'seerah'):
         section = Section(open_section(OUT / f'{name}.sqlite'))
         out += expected(section, name, [q['question'] for q in questions if q['section'] == name], encode)
+    tafsir = [q for file in ('tafsir', 'tafsir_new') for q in json.loads((HERE / f'questions/{file}.json').read_text('utf8'))]
+    out += expected(Section(open_section(OUT / 'quran_tafsir.sqlite')), 'quran_tafsir', [q['question'] for q in tafsir], encode)
     (folder / 'searches.json').write_text(json.dumps(out, ensure_ascii=False), 'utf8')
     print(len(out), 'سؤالًا')
 

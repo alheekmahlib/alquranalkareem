@@ -3,7 +3,7 @@ import sqlite3
 import numpy as np
 import pytest
 
-from section import Section, build, fuse, open_section
+from section import Section, agree, build, fuse, open_section
 
 RNG = np.random.default_rng(1)
 
@@ -52,6 +52,13 @@ def test_isnad_is_not_searched_as_words(path):
     assert Section(open_section(path)).words('فلان') == []
 
 
+def test_an_ayah_is_shown_as_in_the_mushaf_and_searched_as_typed(tmp_path):
+    ayah = passage('ٱلۡحَمۡدُ لِلَّهِ رَبِّ ٱلۡعَٰلَمِينَ', search='الحمد لله رب العالمين')
+    section = Section(open_section(build(tmp_path / 'q.sqlite', 'q', [ayah], VECTORS[:1], model='abc')))
+    assert section.words('رب العالمين') == [1]
+    assert section.passage(1)['body'] == ayah['text']
+
+
 def test_question_without_words_still_works(path):
     assert Section(open_section(path)).words('؟؟') == []
     assert len(Section(open_section(path)).search('؟؟', VECTORS[0])) == 4
@@ -93,3 +100,30 @@ def test_both_variant_is_the_middle_of_the_two(tmp_path):
     np.save(tmp_path / 'demo.title.npy', np.array([[0, 1]], np.float16))
     assert load_vectors('demo', 'text', tmp_path).tolist() == [[1, 0]]
     assert np.allclose(load_vectors('demo', 'both', tmp_path), [[0.7071, 0.7071]], atol=1e-3)
+
+
+def test_an_ayah_found_in_several_tafsirs_rises():
+    # 1 و2 من تفسيرين للآية نفسها، و3 وحده عن آية أخرى وأقرب منهما قليلًا.
+    places = {3: ('7:77', 6), 1: ('27:18', 2), 2: ('27:17-19', 3)}
+    assert agree({3: 0.18, 1: 0.17, 2: 0.16}, places) == [1, 3, 2]
+
+
+def test_two_texts_of_one_tafsir_do_not_support_each_other():
+    places = {3: ('7:77', 6), 1: ('27:18', 2), 2: ('27:18', 2)}
+    assert agree({3: 0.18, 1: 0.17, 2: 0.16}, places) == [3, 1, 2]
+
+
+def test_the_first_texts_are_about_different_ayahs_and_none_is_lost():
+    places = {i: ('2:255', i) for i in range(1, 5)} | {i: (f'3:{i}', 1) for i in range(5, 11)}
+    scores = {i: 1 / i for i in places}
+    # خمس آيات مختلفة، ثم الباقي كله بترتيبه.
+    assert agree(scores, places) == [1, 5, 6, 7, 8, 2, 3, 4, 9, 10]
+
+
+def test_only_the_tafsir_section_is_ranked_by_ayah(tmp_path):
+    texts = [passage('نص', book=f'تفسير {i}', page=ayah) for i, ayah in enumerate(('1:1', '1:1', '1:2', '1:3'))]
+    order = {}
+    for name in ('quran_tafsir', 'fiqh'):
+        path = build(tmp_path / f'{name}.sqlite', name, texts, unit([[1, i / 10] + [0] * 254 for i in range(4)]), model='abc')
+        order[name] = [i for i, _ in Section(open_section(path)).search('؟؟', unit([[1] + [0] * 255])[0])]
+    assert order == {'quran_tafsir': [1, 3, 4, 2], 'fiqh': [1, 2, 3, 4]}

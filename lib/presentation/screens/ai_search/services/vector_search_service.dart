@@ -20,6 +20,67 @@ class SearchMetadata {
     this.details = const {},
   });
 
+  /// نص من ملف قسم. [reference] صفحة الكتاب، أو رقم الحديث، أو «سورة:آية» وقد
+  /// تليها آخر آية يشملها النص.
+  factory SearchMetadata.ofPassage({
+    required String sectionId,
+    required int id,
+    required String text,
+    required String book,
+    required String author,
+    required String reference,
+    String? title,
+    String? origin,
+    int matn = 0,
+    String? before,
+    String? after,
+  }) {
+    final ayah = RegExp(r'^(\d+):(\d+)').firstMatch(reference);
+    return SearchMetadata(
+      id: id,
+      preview: text,
+      source: book,
+      author: author,
+      type: book == _mushaf ? 'quran' : sectionId,
+      // العنوان يذكر السورة والآية بلفظهما.
+      reference: ayah == null ? reference : '',
+      details: {
+        'title': ?title,
+        'origin': ?origin,
+        'matn': matn,
+        'before': ?before,
+        'after': ?after,
+        'page_number': ?int.tryParse(reference),
+        if (ayah != null) ...{
+          'surah': int.parse(ayah[1]!),
+          'ayah': int.parse(ayah[2]!),
+        },
+      },
+    );
+  }
+
+  /// اسم كتاب الآيات نفسها في قسم التفسير (`tools/midad_index/tafsir.py`).
+  static const _mushaf = 'القرآن الكريم';
+
+  /// الكتاب ومؤلفه وموضع النص منه، كما تُعرض تحت النص.
+  String get citation {
+    final page = details['page_number'];
+    return [
+      source,
+      // «سنن ابن ماجه» تغني عن ذكر ابن ماجه بعدها.
+      if (!source.contains(author)) author,
+      details['title'] as String? ?? '',
+      page is int ? 'ص $page' : reference,
+    ].where((part) => part.isNotEmpty).join(' — ');
+  }
+
+  /// صاحب نص الحديث الواجب ذكره.
+  String? get origin => details['origin'] as String?;
+
+  /// النص الذي قبل هذا والذي بعده في الباب نفسه من الكتاب، إن وُجدا.
+  String? get before => details['before'] as String?;
+  String? get after => details['after'] as String?;
+
   factory SearchMetadata.fromJson(Map<String, dynamic> json) {
     return SearchMetadata(
       id: json['i'] as int,

@@ -19,6 +19,14 @@ abstract final class SearchFiles {
     sha256: '1e92f9ef57925a0d04969834afca1eaf97b7d72e884cf8b1ad83f197199e0d1c',
   );
   static const sections = {
+    'quran_tafsir': SearchFile(
+      name: 'quran_tafsir.sqlite',
+      tag: 'semantic_quran_tafsir_v3',
+      bytes: 178733056,
+      downloadBytes: 64266422,
+      sha256:
+          '7c55b2364a3763d3cb240e3d7e5fd607ea7221284fc3f57e0746cb8211fd0571',
+    ),
     'hadith': SearchFile(
       name: 'hadith.sqlite',
       tag: 'semantic_hadith_v3',

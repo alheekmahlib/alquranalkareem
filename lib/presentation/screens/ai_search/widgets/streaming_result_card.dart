@@ -1,24 +1,31 @@
 part of '../ai_search.dart';
 
-/// Single result card
-class _StreamingResultCard extends StatelessWidget {
-  final SearchResult result;
-  final Color color;
-  final String query;
-  final String cardKey;
-
-  const _StreamingResultCard({
+/// نص من نتائج البحث ومصدره.
+///
+/// ```dart
+/// SearchResultCard(result: result, cardKey: 'hadith_0', query: 'النية')
+/// ```
+class SearchResultCard extends StatelessWidget {
+  const SearchResultCard({
     super.key,
     required this.result,
-    required this.color,
-    required this.query,
     required this.cardKey,
+    this.query = '',
   });
+
+  final SearchResult result;
+
+  /// موضع البطاقة بين النتائج، لتظهر واحدة بعد واحدة.
+  final String cardKey;
+
+  /// تُميَّز كلماته في النص.
+  final String query;
 
   @override
   Widget build(BuildContext context) {
     final ctrl = AiSearchController.instance;
     final meta = result.metadata;
+    final color = context.theme.colorScheme.surface;
     final isQuran = meta.type == 'quran';
     final baseStyle = AppTextStyles.titleMedium(
       fontFamily: isQuran ? 'uthmanic2' : null,
@@ -37,20 +44,31 @@ class _StreamingResultCard extends StatelessWidget {
         Widget textWidget;
 
         if (isCompleted) {
-          if (query.isNotEmpty) {
-            textWidget = _buildHighlightedText(
-              meta.preview,
-              baseStyle,
-              isQuran,
-            );
-          } else {
-            textWidget = Text(
-              meta.preview,
-              maxLines: isQuran ? 3 : 5,
-              overflow: TextOverflow.ellipsis,
-              style: baseStyle,
-            );
-          }
+          final spans = _highlighted(meta.preview, baseStyle, color);
+          final text = ReadMoreLess(
+            text: spans,
+            maxLines: _lines,
+            collapsedHeight: MediaQuery.textScalerOf(
+              context,
+            ).scale(baseStyle.fontSize! * baseStyle.height! * _lines),
+            textStyle: baseStyle,
+            textAlign: TextAlign.start,
+            readMoreText: 'showFullText'.tr,
+            readLessText: 'readLess'.tr,
+            buttonTextStyle: AppTextStyles.titleMedium(
+              color: color,
+              fontSize: 12,
+            ),
+            iconColor: color,
+          );
+          textWidget = PassageContext(
+            before: meta.before,
+            after: meta.after,
+            style: baseStyle,
+            color: color,
+            full: Text.rich(TextSpan(children: spans), style: baseStyle),
+            child: text,
+          );
         } else if (isStreaming) {
           textWidget = StreamingTextMarkdown(
             text: meta.preview,
@@ -69,7 +87,7 @@ class _StreamingResultCard extends StatelessWidget {
         } else {
           textWidget = Text(
             meta.preview,
-            maxLines: isQuran ? 3 : 5,
+            maxLines: _lines,
             overflow: TextOverflow.ellipsis,
             style: baseStyle.copyWith(color: Colors.transparent),
           );
@@ -100,44 +118,46 @@ class _StreamingResultCard extends StatelessWidget {
                   textWidget,
                   const Gap(6),
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(
-                        Icons.bookmark_outline,
-                        size: 12,
-                        color: color.withValues(alpha: 0.6),
-                      ),
-                      const Gap(4),
-                      Expanded(
-                        child: Text(
-                          meta.reference,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.titleMedium(
-                            color: context.theme.colorScheme.surface.withValues(
-                              alpha: 0.6,
-                            ),
-                            fontSize: 11,
-                          ),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 3),
+                        child: Icon(
+                          Icons.bookmark_outline,
+                          size: 12,
+                          color: color.withValues(alpha: 0.6),
                         ),
                       ),
-                      // زر "الانتقال للكتاب" منفصل (لا يستخدم الضغط المباشر على النص).
-                      if (!isPending && meta.details['book_number'] != null)
-                        CustomButton(
+                      const Gap(4),
+                      Expanded(child: _source(meta.citation, color)),
+                    ],
+                  ),
+                  if (meta.origin case final origin?) ...[
+                    const Gap(2),
+                    _source(
+                      'midadProvidedBy'.trParams({'source': origin}),
+                      color,
+                    ),
+                  ],
+                  if (!isPending)
+                    if (_destination(meta) case final title?)
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: CustomButton(
                           onPressed: () => _navigateToSource(meta),
                           height: 25,
                           width: 130,
                           isCustomSvgColor: true,
                           svgPath: SvgPath.svgBooksOpenBook,
-                          svgColor: context.theme.colorScheme.surface,
-                          title: 'navigateToBook'.tr,
+                          svgColor: color,
+                          title: title.tr,
                           textStyle: AppTextStyles.titleMedium(
-                            color: context.theme.colorScheme.surface,
+                            color: color,
                             fontSize: 12,
                             height: 1.4,
                           ),
                         ),
-                    ],
-                  ),
+                      ),
                 ],
               ),
             ),
@@ -147,75 +167,69 @@ class _StreamingResultCard extends StatelessWidget {
     );
   }
 
-  Widget _buildHighlightedText(String text, TextStyle baseStyle, bool isQuran) {
-    final queryWords = query
-        .replaceAll(
-          RegExp(r'[^\u0600-\u06FF\u0750-\u077F\u08A0-\u08FFa-zA-Z0-9\s]'),
-          '',
-        )
-        .split(' ')
-        .where((w) => w.length > 1)
-        .toList();
+  static final _arabicWord = RegExp(
+    '[\u0620-\u065F\u0670-\u06D3\u06D6-\u06ED]+',
+  );
 
-    final spans = <TextSpan>[];
-    final lowerText = text.toLowerCase();
-    int currentPos = 0;
+  /// الحديث يبدأ بإسناده، فيُعرض منه ما يبلغ المتن غالبًا.
+  int get _lines => (result.metadata.details['matn'] ?? 0) == 0 ? 5 : 10;
 
-    while (currentPos < text.length) {
-      int? earliestMatch;
-      int? matchLength;
+  static Widget _source(String text, Color color) => Text(
+    text,
+    maxLines: 3,
+    overflow: TextOverflow.ellipsis,
+    style: AppTextStyles.titleMedium(
+      color: color.withValues(alpha: 0.6),
+      fontSize: 11,
+      height: 1.5,
+    ),
+  );
 
-      for (final word in queryWords) {
-        final idx = lowerText.indexOf(word.toLowerCase(), currentPos);
-        if (idx >= 0 && (earliestMatch == null || idx < earliestMatch)) {
-          earliestMatch = idx;
-          matchLength = word.length;
-        }
-      }
-
-      if (earliestMatch == null) {
-        spans.add(TextSpan(text: text.substring(currentPos), style: baseStyle));
-        break;
-      }
-
-      if (earliestMatch > currentPos) {
-        spans.add(
-          TextSpan(
-            text: text.substring(currentPos, earliestMatch),
-            style: baseStyle,
-          ),
-        );
-      }
-
-      spans.add(
-        TextSpan(
-          text: text.substring(earliestMatch, earliestMatch + matchLength!),
-          style: AppTextStyles.titleMedium(
-            color: color,
-            fontWeight: FontWeight.bold,
-            // backgroundColor: color.withValues(alpha: 0.15),
-          ),
-        ),
-      );
-
-      currentPos = earliestMatch + matchLength;
+  /// عنوان زر الانتقال، أو null إن لم يكن للنص موضع يُفتح في التطبيق.
+  static String? _destination(SearchMetadata meta) {
+    if (meta.details['ayah'] != null || meta.type == 'quran') {
+      return 'midadGoToAyah';
     }
+    return meta.details['page_number'] is int ? 'navigateToBook' : null;
+  }
 
-    return RichText(
-      maxLines: isQuran ? 3 : 5,
-      overflow: TextOverflow.ellipsis,
-      text: TextSpan(children: spans, style: baseStyle),
+  /// كلمات السؤال المهمة وما يقوم مقامها، كما يجدها البحث، بلون مميز.
+  List<TextSpan> _highlighted(String text, TextStyle baseStyle, Color color) {
+    final asked = ArabicStemmer.queryTerms(
+      query,
+    ).expand(ArabicStemmer.expand).toSet();
+    if (asked.isEmpty) return [TextSpan(text: text)];
+    final marked = baseStyle.copyWith(
+      color: color,
+      fontWeight: FontWeight.bold,
     );
+    final spans = <TextSpan>[];
+    var at = 0;
+    for (final word in _arabicWord.allMatches(text)) {
+      if (!ArabicStemmer.tokens(word[0]!).any(asked.contains)) continue;
+      if (word.start > at) {
+        spans.add(TextSpan(text: text.substring(at, word.start)));
+      }
+      spans.add(TextSpan(text: word[0], style: marked));
+      at = word.end;
+    }
+    return [...spans, if (at < text.length) TextSpan(text: text.substring(at))];
   }
 
   Future<void> _navigateToSource(SearchMetadata meta) async {
     final quranCtrl = QuranController.instance;
     quranCtrl.state.tabBarController.close();
 
-    if (meta.type == 'quran') {
+    final ayah = meta.details['ayah'];
+    if (ayah is int || meta.type == 'quran') {
+      final page = ayah is int
+          ? QuranCtrl.instance.getPageNumberByAyahAndSurahNumber(
+              ayah,
+              meta.details['surah'] as int,
+            )
+          : meta.details['page'] as int? ?? 1;
       Get.to(QuranHome(), transition: Transition.downToUp);
       Future.delayed(const Duration(milliseconds: 500), () {
-        final page = meta.details['page'] as int? ?? 1;
         quranCtrl.changeSurahListOnTap(page);
       });
       return;

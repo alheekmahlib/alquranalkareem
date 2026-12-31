@@ -1,14 +1,30 @@
 part of '../ai_search.dart';
 
-class FloatingMenuWidget extends StatelessWidget {
+class FloatingMenuWidget extends StatefulWidget {
   const FloatingMenuWidget({super.key, required this.ctrl});
 
   final AiSearchController ctrl;
 
   @override
+  State<FloatingMenuWidget> createState() => _FloatingMenuWidgetState();
+}
+
+class _FloatingMenuWidgetState extends State<FloatingMenuWidget> {
+  /// واحد ما بقيت القائمة: الصفحة يُعاد بناؤها عند اكتمال التنزيل، ولو أُنشئ
+  /// غيره لعُدّت القائمة المفتوحة مغلقة وزالت خلفيتها.
+  final _menu = FloatingMenuExpendableController(initialIsOpen: false);
+
+  @override
+  void dispose() {
+    _menu.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final ctrl = widget.ctrl;
     return FloatingMenuExpendable(
-      controller: FloatingMenuExpendableController(initialIsOpen: false),
+      controller: _menu,
       panelWidth: 460,
       panelHeight: 460,
       handleWidth: 40,

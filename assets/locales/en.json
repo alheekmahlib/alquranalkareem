@@ -1708,7 +1708,7 @@
   "midadDescription": "Your companion for seeking knowledge",
   "downloadSections": "Download the sections you want to search in",
   "quranTafsir": "Quran & Tafsir",
-  "quranTafsirDescription": "Quranic verses with five of the most famous Tafsir books",
+  "quranTafsirDescription": "Quranic verses with six of the most famous Tafsir books",
   "hadith": "Hadith",
   "hadithsDescription": "Prophetic hadiths from the most famous hadith books: Sahih al-Bukhari, Sahih Muslim, Sunan Abi Dawud, Jami' at-Tirmidhi, Sunan an-Nasa'i, and Sunan Ibn Majah",
   "aqeedahDescription": "Books on Aqeedah, Tawheed, and Iman",
@@ -2145,5 +2145,14 @@
   "midadCheckingDownload": "Checking the file...",
   "midadDownloadNoSpace": "The file could not be saved. Make sure there is enough space and try again.",
   "midadDownloadDamaged": "The file arrived damaged and was not used. Try again.",
-  "midadDownloadStopped": "The download stopped. Check your connection and try again to continue."
+  "midadDownloadStopped": "The download stopped. Check your connection and try again to continue.",
+  "midadSearchIntro": "Searching for **@query** in: @sections",
+  "midadGoToAyah": "Go to ayah",
+  "midadShowContext": "Show the text around it",
+  "midadHideContext": "Hide the text around it",
+  "midadSourcesTitle": "Midad search sources",
+  "midadSourcesIntro": "Midad search quotes texts from their books as they are, with the source under each one.",
+  "midadSourcesModel": "On-device search model: @name, licensed under @license. Reduced in size to run on devices.",
+  "midadSourcesHadith": "Hadith texts: @names",
+  "midadSourcesBooks": "Tafsir, creed, fiqh and seerah books: from the app's library."
 }

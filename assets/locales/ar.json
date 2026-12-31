@@ -1676,7 +1676,7 @@
   "midadDescription": "مدادك لطلب العلم",
   "downloadSections": "حمل الأقسام التي تريد البحث فيها",
   "quranTafsir": "القرآن والتفسير",
-  "quranTafsirDescription": "آيات القرآن الكريم مع خمسة من أشهر كتب تفسير",
+  "quranTafsirDescription": "آيات القرآن الكريم مع ستة من أشهر كتب التفسير",
   "hadith": "الحديث",
   "hadithsDescription": "الأحاديث النبوية الشريفة من أشهر كتب الحديث: صحيح البخاري، صحيح مسلم، سنن أبي داود، جامع الترمذي، سنن النسائي وسنن ابن ماجه",
   "aqeedahDescription": "كتب العقيدة والتوحيد والإيمان",
@@ -2139,5 +2139,14 @@
   "midadCheckingDownload": "جارِ التحقق من الملف...",
   "midadDownloadNoSpace": "تعذّرت كتابة الملف. تأكد من وجود مساحة كافية ثم حاول مرة أخرى.",
   "midadDownloadDamaged": "وصل الملف تالفًا فلم يُستعمل. حاول مرة أخرى.",
-  "midadDownloadStopped": "توقف التنزيل. تحقق من الاتصال ثم حاول مرة أخرى، وسيُكمل من حيث توقف."
+  "midadDownloadStopped": "توقف التنزيل. تحقق من الاتصال ثم حاول مرة أخرى، وسيُكمل من حيث توقف.",
+  "midadSearchIntro": "أبحث عن **@query** في: @sections",
+  "midadGoToAyah": "الانتقال إلى الآية",
+  "midadShowContext": "عرض ما قبله وما بعده",
+  "midadHideContext": "إخفاء ما قبله وما بعده",
+  "midadSourcesTitle": "مصادر بحث مداد",
+  "midadSourcesIntro": "نصوص بحث مداد منقولة من كتبها كما هي، وتحت كل نص مصدره.",
+  "midadSourcesModel": "نموذج البحث على الجهاز: @name، بترخيص @license. صُغّر حجمه ليعمل على الأجهزة.",
+  "midadSourcesHadith": "نصوص الأحاديث: @names",
+  "midadSourcesBooks": "التفاسير وكتب العقيدة والفقه والسيرة: من مكتبة التطبيق."
 }

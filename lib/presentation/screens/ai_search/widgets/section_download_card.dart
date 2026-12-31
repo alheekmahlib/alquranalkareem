@@ -83,31 +83,35 @@ class SharedDownloadCard extends StatelessWidget {
                                           : context.theme.colorScheme.error,
                                     ),
                                     const Gap(8),
-                                    Text(
-                                      isDownloading
-                                          ? 'downloading'.tr
-                                          : 'sharedFiles'.tr,
-                                      style: AppTextStyles.titleMedium(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.bold,
-                                        color:
-                                            context.theme.colorScheme.surface,
+                                    Flexible(
+                                      child: Text(
+                                        isDownloading
+                                            ? 'downloading'.tr
+                                            : 'sharedFiles'.tr,
+                                        style: AppTextStyles.titleMedium(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.bold,
+                                          color:
+                                              context.theme.colorScheme.surface,
+                                        ),
                                       ),
                                     ),
                                     const Gap(6),
                                     if (isDownloading)
-                                      Text(
-                                        formatProgress(
-                                          progress,
-                                          DeviceSearch.modelDownloadBytes,
-                                        ).convertNumbersToCurrentLang(),
-                                        style: AppTextStyles.titleSmall(
-                                          fontSize: 11,
-                                          color: context
-                                              .theme
-                                              .colorScheme
-                                              .surface
-                                              .withValues(alpha: 0.4),
+                                      Flexible(
+                                        child: Text(
+                                          formatProgress(
+                                            progress,
+                                            DeviceSearch.modelDownloadBytes,
+                                          ).convertNumbersToCurrentLang(),
+                                          style: AppTextStyles.titleSmall(
+                                            fontSize: 11,
+                                            color: context
+                                                .theme
+                                                .colorScheme
+                                                .surface
+                                                .withValues(alpha: 0.4),
+                                          ),
                                         ),
                                       ),
                                   ],
@@ -275,15 +279,19 @@ class SectionDownloadCard extends StatelessWidget {
                                 children: [
                                   Row(
                                     children: [
-                                      Text(
-                                        isAnyDownloading && isActive
-                                            ? 'downloading'.tr
-                                            : section.title,
-                                        style: AppTextStyles.titleMedium(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.bold,
-                                          color:
-                                              context.theme.colorScheme.surface,
+                                      Flexible(
+                                        child: Text(
+                                          isAnyDownloading && isActive
+                                              ? 'downloading'.tr
+                                              : section.title,
+                                          style: AppTextStyles.titleMedium(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.bold,
+                                            color: context
+                                                .theme
+                                                .colorScheme
+                                                .surface,
+                                          ),
                                         ),
                                       ),
                                       const Gap(6),

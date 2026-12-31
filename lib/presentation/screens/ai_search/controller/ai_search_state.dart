@@ -64,8 +64,36 @@ class AiSearchState {
   final Map<String, RxList<SearchResult>> _allResults = {};
   final Map<String, RxList<SearchResult>> _displayResults = {};
 
-  // Progressive loading
-  final RxString searchingCategory = ''.obs;
+  /// الأقسام التي بُحث فيها عن السؤال الحالي.
+  final RxList<SearchSection> searchedSections = <SearchSection>[].obs;
+
+  String get searchedNames =>
+      SearchReport.joinNames(searchedSections.map((s) => s.title));
+
+  /// الأقسام التي وُجد فيها شيء، وأولها ما فيه أقرب نص إلى السؤال.
+  List<SearchSection> get foundSections => nearestFirst({
+    for (final section in SearchSection.all)
+      section: allResultsForSection(section.id),
+  });
+
+  /// أقسام [results] غير الفارغة مرتبة بأقرب نص في كل منها.
+  static List<SearchSection> nearestFirst(
+    Map<SearchSection, List<SearchResult>> results,
+  ) {
+    final nearest = {
+      for (final MapEntry(key: section, value: found) in results.entries)
+        if (found.isNotEmpty) section: found.map((r) => r.score).reduce(max),
+    };
+    final sections = nearest.keys.toList();
+    // sort لا يحفظ ترتيب المتساوي.
+    return sections.toList()..sort((a, b) {
+      final byScore = nearest[b]!.compareTo(nearest[a]!);
+      return byScore != 0
+          ? byScore
+          : sections.indexOf(a).compareTo(sections.indexOf(b));
+    });
+  }
+
   final RxBool allResultsReady = false.obs;
 
   // Streaming state
@@ -342,6 +370,9 @@ class AiSearchState {
       if (!isSectionLoaded(section.id).value) section,
   ];
 
+  /// دون شبكة يجيب المساعد من الكتب المحمّلة إن وُجدت.
+  bool canAsk({required bool isOnline}) => isOnline || hasAnySectionLoaded;
+
   /// Check if any section is downloaded
   bool get hasAnySectionLoaded =>
       SearchSection.all.any((s) => _sectionLoaded[s.id]?.value == true);
@@ -423,8 +454,7 @@ class AiSearchState {
 
   List<String> _buildAllKeys() {
     final keys = <String>[];
-    for (final section in SearchSection.all) {
-      _ensureSection(section.id);
+    for (final section in foundSections) {
       final results = _displayResults[section.id]!;
       for (int i = 0; i < results.length; i++) {
         keys.add('${section.id}_$i');
@@ -454,7 +484,7 @@ class AiSearchState {
       _allResults[section.id]!.clear();
       _displayResults[section.id]!.clear();
     }
-    searchingCategory.value = '';
+    searchedSections.clear();
     allResultsReady.value = false;
     completedCards.clear();
     nextStreamingKey.value = null;

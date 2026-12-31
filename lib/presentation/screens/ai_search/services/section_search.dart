@@ -16,6 +16,10 @@ abstract final class SectionSearch {
   static const _rankConstant = 10;
   static const _meaningWeight = 2;
 
+  /// ما يزيده كل كتاب آخر وجد الآية نفسها، وكم آية مختلفة تتقدم.
+  static const _agreement = 0.5;
+  static const _distinct = 5;
+
   /// أقرب النصوص إلى السؤال، الأفضل أولًا.
   ///
   /// [vector] من [QueryEncoder]. يرمي [FileSystemException] إن لم يوجد الملف،
@@ -53,9 +57,12 @@ abstract final class SectionSearch {
       final near = _nearness(await file.vectors(), vector);
       final meaning = _nearest(near);
       if (meaning.isEmpty || near[meaning.first - 1] < floor) return [];
-      final ranked = _fuse(meaning, await file.words(question)).take(limit);
+      final scores = _fuse(meaning, await file.words(question));
+      final ranked = sectionId == 'quran_tafsir'
+          ? agree(scores, await file.places(scores.keys))
+          : _byScore(scores);
       return await file.passages(sectionId, {
-        for (final id in ranked) id: near[id - 1],
+        for (final id in ranked.take(limit)) id: near[id - 1],
       });
     } on SqliteException catch (e) {
       throw FormatException('Damaged search section: ${e.message}', path);
@@ -96,8 +103,8 @@ abstract final class SectionSearch {
     return best;
   }
 
-  /// دمج الترتيبين بالرتب، والمعنى مقدَّم.
-  static List<int> _fuse(List<int> meaning, List<int> words) {
+  /// دمج الترتيبين بالرتب، والمعنى مقدَّم: رقم القطعة ← درجتها.
+  static Map<int, double> _fuse(List<int> meaning, List<int> words) {
     final scores = <int, double>{};
     void add(List<int> ranked, int weight) {
       for (final (i, id) in ranked.indexed) {
@@ -107,6 +114,10 @@ abstract final class SectionSearch {
 
     add(meaning, _meaningWeight);
     add(words, 1);
+    return scores;
+  }
+
+  static List<int> _byScore(Map<int, double> scores) {
     final order = {for (final (i, id) in scores.keys.indexed) id: i};
     // sort لا يحفظ ترتيب المتساوي.
     return scores.keys.toList()..sort((a, b) {
@@ -114,6 +125,47 @@ abstract final class SectionSearch {
       return byScore != 0 ? byScore : order[a]!.compareTo(order[b]!);
     });
   }
+
+  /// ترتيب نصوص التفسير: ترتفع الآية التي وجدتها كتب عدة، وأول النصوص عن آيات
+  /// مختلفة، ثم الباقي بترتيبه.
+  ///
+  /// [places]: رقم القطعة ← مرجعها («سورة:آية» أو «سورة:أولى-أخيرة») ورقم كتابها.
+  @visibleForTesting
+  static List<int> agree(
+    Map<int, double> scores,
+    Map<int, (String, int)> places,
+  ) {
+    final spans = {for (final id in scores.keys) id: _ayahSpan(places[id]!.$1)};
+    final raised = <int, double>{};
+    for (final MapEntry(key: id, value: own) in scores.entries) {
+      final others = <int, double>{};
+      for (final MapEntry(key: other, value: score) in scores.entries) {
+        final book = places[other]!.$2;
+        if (book != places[id]!.$2 && _overlap(spans[id]!, spans[other]!)) {
+          others[book] = max(others[book] ?? 0, score);
+        }
+      }
+      raised[id] = own + _agreement * others.values.fold(0.0, (a, b) => a + b);
+    }
+    final ranked = _byScore(raised);
+    final first = <int>[];
+    for (final id in ranked) {
+      if (first.length == _distinct) break;
+      if (!first.any((other) => _overlap(spans[id]!, spans[other]!))) {
+        first.add(id);
+      }
+    }
+    return [...first, ...ranked.where((id) => !first.contains(id))];
+  }
+
+  static (int, int, int) _ayahSpan(String reference) {
+    final [surah, ayahs] = reference.split(':');
+    final range = ayahs.split('-');
+    return (int.parse(surah), int.parse(range.first), int.parse(range.last));
+  }
+
+  static bool _overlap((int, int, int) a, (int, int, int) b) =>
+      a.$1 == b.$1 && a.$2 <= b.$3 && b.$2 <= a.$3;
 }
 
 /// ملف القسم مفتوحًا للقراءة. جداوله يبنيها السكربت لا التطبيق.
@@ -178,6 +230,17 @@ class _SectionFile extends GeneratedDatabase {
     return [for (final row in rows) row.read<int>('id')];
   }
 
+  /// مرجع كل قطعة من [ids] ورقم كتابها.
+  Future<Map<int, (String, int)>> places(Iterable<int> ids) async => {
+    for (final row in await customSelect(
+      'SELECT id, reference, book_id FROM passages WHERE id IN (${ids.join(',')})',
+    ).get())
+      row.read<int>('id'): (
+        row.read<String>('reference'),
+        row.read<int>('book_id'),
+      ),
+  };
+
   /// نصوص [near] (الرقم ← القرب) بترتيبها.
   Future<List<SearchResult>> passages(
     String sectionId,
@@ -185,27 +248,33 @@ class _SectionFile extends GeneratedDatabase {
   ) async {
     final rows = await customSelect(
       'SELECT p.id, p.body, p.matn, p.reference, b.name AS book, b.author, '
-      'c.title, o.name AS origin FROM passages p '
+      'c.title, o.name AS origin, '
+      'previous.body AS before, next.body AS after FROM passages p '
       'JOIN books b ON b.id = p.book_id '
       'LEFT JOIN chapters c ON c.id = p.chapter_id '
       'LEFT JOIN origins o ON o.id = p.origin_id '
+      'LEFT JOIN passages previous ON previous.id = p.id - 1 '
+      'AND previous.book_id = p.book_id AND previous.chapter_id = p.chapter_id '
+      'LEFT JOIN passages next ON next.id = p.id + 1 '
+      'AND next.book_id = p.book_id AND next.chapter_id = p.chapter_id '
       'WHERE p.id IN (${near.keys.join(',')})',
     ).get();
+    // الحديث وحدة كاملة، وما يجاوره أحاديث أخرى.
+    final isBook = sectionId != 'hadith';
     final found = {
       for (final row in rows)
-        row.read<int>('id'): SearchMetadata(
+        row.read<int>('id'): SearchMetadata.ofPassage(
+          sectionId: sectionId,
           id: row.read<int>('id'),
-          preview: row.read<String>('body'),
-          source: row.read<String>('book'),
+          text: row.read<String>('body'),
+          book: row.read<String>('book'),
           author: row.read<String>('author'),
-          type: sectionId,
           reference: row.read<String>('reference'),
-          details: {
-            'title': ?row.readNullable<String>('title'),
-            'origin': ?row.readNullable<String>('origin'),
-            'matn': row.read<int>('matn'),
-            'page_number': ?int.tryParse(row.read<String>('reference')),
-          },
+          title: row.readNullable<String>('title'),
+          origin: row.readNullable<String>('origin'),
+          matn: row.read<int>('matn'),
+          before: isBook ? row.readNullable<String>('before') : null,
+          after: isBook ? row.readNullable<String>('after') : null,
         ),
     };
     return [

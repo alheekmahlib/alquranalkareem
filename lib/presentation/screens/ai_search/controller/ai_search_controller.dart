@@ -322,15 +322,15 @@ class AiSearchController extends GetxController {
     try {
       final question = DeviceQuestion(query);
       final failedSections = <String>[];
+      final found = <String, List<SearchResult>>{};
+      state.searchedSections.assignAll(
+        SearchSection.all.where((s) => state.isSectionEnabled(s.id)),
+      );
 
-      for (final section in SearchSection.all) {
-        if (!state.isSectionEnabled(section.id)) continue;
-        if (!state.isSectionLoaded(section.id).value) continue;
-
-        state.searchingCategory.value = section.id;
+      for (final section in state.searchedSections.toList()) {
         try {
           final results = await _device.search(section, question);
-          state.setSectionResults(section.id, results);
+          found[section.id] = results;
           log('  ${section.id}: ${results.length} results', name: 'AiSearch');
         } on SearchModelException catch (e, stack) {
           log('Search model failed: $e\n$stack', name: 'AiSearch');
@@ -338,6 +338,7 @@ class AiSearchController extends GetxController {
           return;
         } catch (e, stack) {
           failedSections.add(section.title);
+          state.searchedSections.remove(section);
           log('[AiSearch] Search failed for ${section.id}: $e');
           log('[AiSearch] Stack: $stack');
         }
@@ -349,7 +350,8 @@ class AiSearchController extends GetxController {
         });
       }
 
-      state.searchingCategory.value = '';
+      // معًا، فلا يتبدل ترتيب الأقسام أمام القارئ.
+      found.forEach(state.setSectionResults);
       state.startStreaming();
 
       // Auto-save to chat history
@@ -358,7 +360,6 @@ class AiSearchController extends GetxController {
       state.errorMessage.value = 'midadSearchFailed'.tr;
       log('AI Search failed: $e', name: 'AiSearch');
     } finally {
-      state.searchingCategory.value = '';
       state.isSearching.value = false;
     }
   }
@@ -373,18 +374,17 @@ class AiSearchController extends GetxController {
         .toList();
     if (sections.isEmpty) return null;
     final searched = <MidadSection>{};
-    final quotations = <Quotation>[];
+    final found = <SearchSection, List<SearchResult>>{};
     try {
       final deviceQuestion = DeviceQuestion(question);
       for (final section in sections) {
         try {
-          final results = await _device.search(
+          found[section] = await _device.search(
             section,
             deviceQuestion,
             limit: perSection,
           );
           searched.add(MidadSection.ofDevice(section.id));
-          quotations.addAll(results.map(QuotationExtractor.fromDevice));
         } on SearchModelException {
           rethrow;
         } catch (e) {
@@ -395,7 +395,13 @@ class AiSearchController extends GetxController {
       log('Device search failed: $e', name: 'AiSearch');
     }
     if (searched.isEmpty) return null;
-    return (searched: searched, quotations: quotations);
+    return (
+      searched: searched,
+      quotations: [
+        for (final section in AiSearchState.nearestFirst(found))
+          ...found[section]!.map(QuotationExtractor.fromDevice),
+      ],
+    );
   }
 
   // ─── Chat History ──────────────────────────────────────────────

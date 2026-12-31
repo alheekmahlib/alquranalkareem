@@ -58,6 +58,23 @@ def report(name, hits):
     print(f'{name:22}', ' | '.join(cells), flush=True)
 
 
+def covers(reference, gold):
+    """هل في النص تفسير آية من الجواب؟ المرجع «سورة:آية» أو «سورة:أولى-أخيرة»."""
+    surah, _, ayahs = reference.partition(':')
+    first, _, last = ayahs.partition('-')
+    return any(surah == s and int(first) <= int(a) <= int(last or first) for s, a in (g.split(':') for g in gold))
+
+
+def tafsir_ranks(section, questions, vectors):
+    """ترتيب أول نص عن آية الجواب لكل سؤال، أو 0، ودرجة أقرب نص."""
+    ranks, best = [], []
+    for q, vector in zip(questions, vectors):
+        found = section.search(q['question'], vector)
+        best.append(max(score for _, score in found))
+        ranks.append(next((n for n, (i, _) in enumerate(found[:20], 1) if covers(section.passage(i)['reference'], q['gold'])), 0))
+    return ranks, best
+
+
 def main(gate):
     from build_model import OUT, Onnx
 
@@ -80,8 +97,27 @@ def main(gate):
         for name, found in groups.items():
             report(name, found)
 
+    tafsir = []
+    section = Section(open_section(OUT / 'quran_tafsir.sqlite'))
+    print('\nالتفسير (ضمن 1/5/10/20)')
+    for file, label in (('tafsir', 'للضبط'), ('tafsir_new', 'الجديدة')):
+        group = json.loads((HERE / f'questions/{file}.json').read_text('utf8'))
+        ranks, near = tafsir_ranks(section, group, [encode(q['question']) for q in group])
+        print(label, '/'.join(str(sum(0 < r <= k for r in ranks)) for k in (1, 5, 10, 20)), 'من', len(ranks))
+        tafsir += group
+        best += near
+
+    names = ('quran_tafsir', 'aqeedah', 'hadith', 'fiqh', 'seerah')
+    sections = [Section(open_section(OUT / f'{n}.sqlite')) for n in names]
+    asked = [(q['section'], q['question']) for q in questions] + [('quran_tafsir', q['question']) for q in tafsir]
+    places = collections.Counter()
+    for name, question in asked:
+        vector = encode(question)
+        scores = {n: s.meaning(vector)[0][1] for n, s in zip(names, sections)}
+        places[sum(score > scores[name] for score in scores.values()) + 1] += 1
+    print('موضع قسم السؤال بين الأقسام الخمسة:', dict(sorted(places.items())))
+
     limit = threshold(best)
-    sections = [Section(open_section(OUT / f'{n}.sqlite')) for n in ('aqeedah', 'hadith', 'fiqh', 'seerah')]
     outside = [max(s.meaning(v)[0][1] for s in sections) for v in map(encode, OUT_OF_SCOPE)]
     print(f'\nحد الصلة {limit:.3f}: يُبقي {sum(b >= limit for b in best)} من {len(best)}، ويردّ {sum(o < limit for o in outside)} من {len(outside)} خارج الموضوع')
     if gate:

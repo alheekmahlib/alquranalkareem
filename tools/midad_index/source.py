@@ -5,6 +5,7 @@
 
 MIDAD_SOURCE: مجلد books.db وseerah.db وhadith.db، للقراءة فقط.
 MIDAD_LIBRARY: مجلد كتب المكتبة، ‎<رقم الكتاب>.json.
+MIDAD_TAFSIR: مجلد التفاسير، انظر tafsir.py.
 """
 import json
 import os
@@ -13,8 +14,9 @@ import sqlite3
 
 from chunking import chunk_book
 from library import parse_book
+from tafsir import load_tafsir
 
-SECTIONS = {'aqeedah': 'books', 'fiqh': 'books', 'seerah': 'seerah', 'hadith': 'hadith'}
+SECTIONS = {'quran_tafsir': None, 'aqeedah': 'books', 'fiqh': 'books', 'seerah': 'seerah', 'hadith': 'hadith'}
 
 
 # رقم الكتاب في المكتبة، وأول صفحة بعد مقدمة المحقق.
@@ -39,7 +41,12 @@ def connect(name):
 
 
 def load(section):
-    """[{book, author, text, title, page, matn}] بترتيب الكتاب. matn موضع المتن بعد الإسناد."""
+    """[{book, author, text, title, page, matn}] بترتيب الكتاب. matn موضع المتن بعد الإسناد.
+
+    وفي قسم التفسير: search ما يُبحث فيه بدل text، وcontext ما يُضم إليه بدل title.
+    """
+    if section == 'quran_tafsir':
+        return load_tafsir(_folder('MIDAD_TAFSIR'))
     db = connect(SECTIONS[section])
     if section == 'hadith':
         return [

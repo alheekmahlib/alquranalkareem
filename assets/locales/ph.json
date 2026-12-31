@@ -1709,7 +1709,7 @@
   "midadDescription": "Kasamahan mo sa paghahanap ng kaalaman",
   "downloadSections": "I-download ang mga seksyong gusto mong hanapin",
   "quranTafsir": "Quran at Tafsir",
-  "quranTafsirDescription": "Mga talata ng Quran kasama ang limang pinakatanyag na aklat ng Tafsir",
+  "quranTafsirDescription": "Mga talata ng Quran kasama ang anim na pinakatanyag na aklat ng Tafsir",
   "hadith": "Hadith",
   "hadithsDescription": "Mga hadith ng Propeta mula sa pinakatanyag na aklat ng hadith: Sahih al-Bukhari, Sahih Muslim, Sunan Abi Dawud, Jami' at-Tirmidhi, Sunan an-Nasa'i, at Sunan Ibn Majah",
   "aqeedahDescription": "Mga aklat tungkol sa Aqeedah, Tawheed, at Iman",
@@ -2117,5 +2117,15 @@
   "midadCheckingDownload": "Sinusuri ang file...",
   "midadDownloadNoSpace": "Hindi ma-save ang file. Tiyaking may sapat na espasyo at subukang muli.",
   "midadDownloadDamaged": "Sira ang dumating na file kaya hindi ito ginamit. Subukang muli.",
-  "midadDownloadStopped": "Huminto ang download. Suriin ang koneksyon at subukang muli para magpatuloy."
+  "midadDownloadStopped": "Huminto ang download. Suriin ang koneksyon at subukang muli para magpatuloy.",
+  "midadSearchIntro": "Hinahanap ang **@query** sa: @sections",
+  "midadGoToAyah": "Pumunta sa ayah",
+  "midadShowContext": "Ipakita ang teksto bago at pagkatapos nito",
+  "midadHideContext": "Itago ang teksto bago at pagkatapos nito",
+  "showMore": "Magpakita pa",
+  "midadSourcesTitle": "Mga pinagmulan ng paghahanap ng Midad",
+  "midadSourcesIntro": "Sinisipi ng paghahanap ng Midad ang mga teksto mula sa mga aklat nang walang pagbabago, at nasa ilalim ng bawat isa ang pinagmulan nito.",
+  "midadSourcesModel": "Modelo ng paghahanap sa device: @name, may lisensyang @license. Pinaliit ito upang gumana sa mga device.",
+  "midadSourcesHadith": "Mga teksto ng hadith: @names",
+  "midadSourcesBooks": "Mga aklat ng tafsir, aqidah, fiqh at seerah: mula sa aklatan ng app."
 }

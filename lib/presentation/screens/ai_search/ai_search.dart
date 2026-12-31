@@ -35,7 +35,7 @@ import 'package:get_storage/get_storage.dart';
 import 'package:material_ui/material_ui.dart' as mui;
 import 'package:network_kit/network_kit.dart' show DownloadRequest;
 import 'package:path_provider/path_provider.dart';
-import 'package:quran_library/quran_library.dart' show QuranCtrl;
+import 'package:quran_library/quran_library.dart' show QuranCtrl, QuranGetters;
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/utils/helpers/app_text_styles.dart';
@@ -50,6 +50,7 @@ import '../../../core/utils/constants/lottie_constants.dart';
 import '../../../core/widgets/animated_drawing_widget.dart';
 import '../../../core/widgets/container_button.dart';
 import '../../../core/widgets/delete_widget.dart';
+import '../../../core/widgets/read_more_less/read_more_less.dart';
 import '../books/books.dart';
 import '../quran_page/quran.dart';
 
@@ -86,8 +87,11 @@ part 'widgets/icon_widget.dart';
 part 'widgets/input_bar_widget.dart';
 part 'widgets/message_bubble.dart';
 part 'widgets/midad_note_widget.dart';
+part 'widgets/nothing_found.dart';
+part 'widgets/passage_context.dart';
 part 'widgets/quotation_card.dart';
 part 'widgets/search_report_view.dart';
+part 'widgets/search_results_list.dart';
 part 'widgets/section_download_card.dart';
 part 'widgets/section_filter_widget.dart';
 part 'widgets/streaming_result_card.dart';

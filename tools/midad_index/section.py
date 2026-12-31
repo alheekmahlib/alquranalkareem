@@ -31,6 +31,9 @@ VECTOR_ROWS = 4096
 LIST = 50
 RANK_K = 10
 MEANING_WEIGHT = 2
+# قيسا بـ measure.py: ما يزيده كل كتاب آخر وجد الآية، وكم آية مختلفة تتقدم.
+AGREEMENT = 0.5
+DISTINCT = 5
 
 SCHEMA = """
 PRAGMA page_size = 8192;
@@ -83,7 +86,7 @@ def build(path, name, passages, vectors, model):
     )
     db.executemany(
         'INSERT INTO passages_fts (rowid, title, body) VALUES (?, ?, ?)',
-        ((i, ' '.join(search_tokens(p['title'])), ' '.join(search_tokens(p['text'][p['matn']:])))
+        ((i, ' '.join(search_tokens(p['title'])), ' '.join(search_tokens(p.get('search') or p['text'][p['matn']:])))
          for i, p in enumerate(passages, 1)),
     )
     small = quantize(vectors)
@@ -105,13 +108,57 @@ def open_section(path):
     return db
 
 
-def fuse(meaning, words):
-    """دمج الترتيبين بالرتب، والمعنى مقدَّم."""
+def fused_scores(meaning, words):
+    """دمج الترتيبين بالرتب، والمعنى مقدَّم: {رقم القطعة: درجتها}."""
     score = collections.defaultdict(float)
     for weight, ranked in ((MEANING_WEIGHT, meaning), (1, words)):
         for rank, i in enumerate(ranked[:LIST], 1):
             score[i] += weight / (RANK_K + rank)
+    return dict(score)
+
+
+def by_score(score):
     return sorted(score, key=lambda i: -score[i])
+
+
+def fuse(meaning, words):
+    return by_score(fused_scores(meaning, words))
+
+
+def agree(scores, places):
+    """ترتيب نصوص التفسير: ترتفع الآية التي وجدتها كتب عدة، وأول النصوص عن آيات مختلفة.
+
+    places: {رقم القطعة: (مرجعها «سورة:آية» أو «سورة:أولى-أخيرة»، رقم كتابها)}
+    """
+    spans = {i: ayah_span(places[i][0]) for i in scores}
+    raised = {}
+    for i in scores:
+        others = {}
+        for j, score in scores.items():
+            book = places[j][1]
+            if book != places[i][1] and overlap(spans[i], spans[j]):
+                others[book] = max(others.get(book, 0), score)
+        # لا sum: تجمع الكسور في بايثون 3.12 بدقة أعلى من Dart، فيختلف ترتيب المتساوي.
+        support = 0.0
+        for score in others.values():
+            support += score
+        raised[i] = scores[i] + AGREEMENT * support
+    ranked = by_score(raised)
+    first = []
+    for i in ranked:
+        if len(first) < DISTINCT and not any(overlap(spans[i], spans[j]) for j in first):
+            first.append(i)
+    return first + [i for i in ranked if i not in first]
+
+
+def ayah_span(reference):
+    surah, _, ayahs = reference.partition(':')
+    first, _, last = ayahs.partition('-')
+    return int(surah), int(first), int(last or first)
+
+
+def overlap(a, b):
+    return a[0] == b[0] and a[1] <= b[2] and b[1] <= a[2]
 
 
 class Section:
@@ -125,8 +172,13 @@ class Section:
     def search(self, question, query):
         """[(رقم القطعة، قربها من السؤال)]، الأفضل أولًا."""
         near = self._near(query)
-        ranked = fuse([i for i, _ in self.meaning(query)], self.words(question))
+        scores = fused_scores([i for i, _ in self.meaning(query)], self.words(question))
+        ranked = agree(scores, self._places(scores)) if self.meta['name'] == 'quran_tafsir' else by_score(scores)
         return [(i, float(near[i - 1])) for i in ranked]
+
+    def _places(self, ids):
+        rows = self.db.execute(f"SELECT id, reference, book_id FROM passages WHERE id IN ({','.join(map(str, ids))})")
+        return {i: (reference, book) for i, reference, book in rows}
 
     def meaning(self, query):
         near = self._near(query)
