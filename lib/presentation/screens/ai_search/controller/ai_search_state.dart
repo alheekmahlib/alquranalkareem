@@ -12,11 +12,46 @@ class AiSearchState {
   final Map<String, RxDouble> _sectionProgress = {};
   final Map<String, RxString> _sectionStatus = {};
 
-  // Shared model status
+  // Shared model status (الإصدار الحالي، ويلزم قبل تنزيل أي قسم)
   final isSharedLoaded = false.obs;
   final isSharedDownloading = false.obs;
   final sharedProgress = 0.0.obs;
   final sharedStatus = ''.obs;
+
+  /// سبب توقف آخر تنزيل، أو '' إن لم يتوقف.
+  final downloadError = ''.obs;
+
+  // ─── الترقية من الإصدار السابق ────────────────────────────────────
+
+  /// أقسام محمّلة بإصدارها السابق ولها إصدار جديد. تعمل حتى تُرقّى.
+  final outdatedSections = <SearchSection>[].obs;
+
+  /// ما تشغله ملفات الإصدار السابق على الجهاز.
+  final oldBytes = 0.obs;
+  final isUpgrading = false.obs;
+  final isUpgradeSkipped = false.obs;
+
+  static const _skippedUpgradeKey = 'ai_search_skipped_upgrade';
+  static const _dataVersion = 'v3';
+
+  /// هل تُعرض بطاقة الترقية من نفسها؟ بعد التخطي تبقى في القائمة العائمة.
+  bool get isUpgradeOffered =>
+      outdatedSections.isNotEmpty &&
+      (isUpgrading.value || !isUpgradeSkipped.value);
+
+  /// ما بقي تنزيله من الترقية.
+  int get upgradeBytes => outdatedSections.fold(
+    isSharedLoaded.value ? 0 : DeviceSearch.modelDownloadBytes,
+    (sum, section) => sum + section.file!.downloadBytes,
+  );
+
+  void loadUpgradeChoice() => isUpgradeSkipped.value =
+      GetStorage().read<String>(_skippedUpgradeKey) == _dataVersion;
+
+  void skipUpgrade() {
+    isUpgradeSkipped.value = true;
+    GetStorage().write(_skippedUpgradeKey, _dataVersion);
+  }
 
   // Global states
   final RxBool isSearching = false.obs;
@@ -29,8 +64,36 @@ class AiSearchState {
   final Map<String, RxList<SearchResult>> _allResults = {};
   final Map<String, RxList<SearchResult>> _displayResults = {};
 
-  // Progressive loading
-  final RxString searchingCategory = ''.obs;
+  /// الأقسام التي بُحث فيها عن السؤال الحالي.
+  final RxList<SearchSection> searchedSections = <SearchSection>[].obs;
+
+  String get searchedNames =>
+      SearchReport.joinNames(searchedSections.map((s) => s.title));
+
+  /// الأقسام التي وُجد فيها شيء، وأولها ما فيه أقرب نص إلى السؤال.
+  List<SearchSection> get foundSections => nearestFirst({
+    for (final section in SearchSection.all)
+      section: allResultsForSection(section.id),
+  });
+
+  /// أقسام [results] غير الفارغة مرتبة بأقرب نص في كل منها.
+  static List<SearchSection> nearestFirst(
+    Map<SearchSection, List<SearchResult>> results,
+  ) {
+    final nearest = {
+      for (final MapEntry(key: section, value: found) in results.entries)
+        if (found.isNotEmpty) section: found.map((r) => r.score).reduce(max),
+    };
+    final sections = nearest.keys.toList();
+    // sort لا يحفظ ترتيب المتساوي.
+    return sections.toList()..sort((a, b) {
+      final byScore = nearest[b]!.compareTo(nearest[a]!);
+      return byScore != 0
+          ? byScore
+          : sections.indexOf(a).compareTo(sections.indexOf(b));
+    });
+  }
+
   final RxBool allResultsReady = false.obs;
 
   // Streaming state
@@ -296,11 +359,19 @@ class AiSearchState {
     _sectionStatus[id]!.value = '';
   }
 
-  /// Get list of section IDs that have been downloaded
-  List<String> get downloadedSectionIds => SearchSection.all
-      .where((s) => _sectionLoaded[s.id]?.value == true)
-      .map((s) => s.id)
-      .toList();
+  /// الأقسام التي تُعرض بطاقاتها: المتاح تنزيله والمحمّل.
+  List<SearchSection> get listedSections => [
+    for (final section in SearchSection.all)
+      if (isSectionLoaded(section.id).value || section.file != null) section,
+  ];
+
+  List<SearchSection> get missingSections => [
+    for (final section in listedSections)
+      if (!isSectionLoaded(section.id).value) section,
+  ];
+
+  /// دون شبكة يجيب المساعد من الكتب المحمّلة إن وُجدت.
+  bool canAsk({required bool isOnline}) => isOnline || hasAnySectionLoaded;
 
   /// Check if any section is downloaded
   bool get hasAnySectionLoaded =>
@@ -383,8 +454,7 @@ class AiSearchState {
 
   List<String> _buildAllKeys() {
     final keys = <String>[];
-    for (final section in SearchSection.all) {
-      _ensureSection(section.id);
+    for (final section in foundSections) {
       final results = _displayResults[section.id]!;
       for (int i = 0; i < results.length; i++) {
         keys.add('${section.id}_$i');
@@ -414,7 +484,7 @@ class AiSearchState {
       _allResults[section.id]!.clear();
       _displayResults[section.id]!.clear();
     }
-    searchingCategory.value = '';
+    searchedSections.clear();
     allResultsReady.value = false;
     completedCards.clear();
     nextStreamingKey.value = null;

@@ -100,6 +100,7 @@ class AiSearchResults extends StatelessWidget {
       children: [
         Column(
           children: [
+            _buildUpgradeOffer(),
             Expanded(child: Center(child: _buildContent(context, ctrl))),
             Obx(() {
               // شريط الإدخال يظهر فقط عند تحميل قسم محلي.
@@ -118,11 +119,31 @@ class AiSearchResults extends StatelessWidget {
     );
   }
 
+  Widget _buildUpgradeOffer() {
+    return Obx(() {
+      if (!ctrl.state.isUpgradeOffered) return const SizedBox.shrink();
+      return ConstrainedBox(
+        // لوحة المفاتيح والخط المكبّر لا يتركان لها إلا بعض الشاشة، فتُمرَّر.
+        constraints: BoxConstraints(maxHeight: Get.height * 0.4),
+        child: SingleChildScrollView(
+          // تحت مقبض القائمة العائمة في موضعه الأول.
+          padding: const EdgeInsets.fromLTRB(16, 48, 16, 0),
+          child: Column(
+            children: [
+              UpgradeCard(ctrl: ctrl, canSkip: true),
+              DownloadErrorText(state: ctrl.state),
+            ],
+          ),
+        ),
+      );
+    });
+  }
+
   /// وضع المساعد الموحَّد — يجمع القرآن وعلومه والأقسام الشرعية.
   Widget _buildAssistantMode(BuildContext context) {
     return Obx(() {
       final controller = ConnectionController.instance;
-      if (!controller.isOnline) {
+      if (!ctrl.state.canAsk(isOnline: controller.isOnline)) {
         return Column(
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -164,18 +185,16 @@ class AiSearchResults extends StatelessWidget {
       return const Center(child: CircularProgressIndicator());
     }
 
-    final hasResults = SearchSection.all.any(
-      (s) => ctrl.state.sectionResults(s.id).isNotEmpty,
-    );
+    final hasResults = ctrl.state.hasAnyResult;
 
     final error = ctrl.state.errorMessage.value;
     Widget content;
     if (!ctrl.state.isSearching.value && !hasResults) {
       content = ctrl.state.currentQuery.value.isNotEmpty && error.isEmpty
-          ? _buildNoResults(context, ctrl)
+          ? NothingFound(state: ctrl.state)
           : _buildEmptyState(context, ctrl);
     } else {
-      content = _buildGroupedResults(context, ctrl);
+      content = SearchResultsList(ctrl: ctrl);
     }
     if (error.isEmpty) return content;
     return Column(
@@ -219,7 +238,7 @@ class AiSearchResults extends StatelessWidget {
                     'أدلة على وجود الله',
                     'كيفية الوضوء',
                     'فضل سورة البقرة',
-                  ].map((s) => _suggestionChip(context, s)).toList(),
+                  ].map((s) => _SuggestedSearch(s, ctrl: ctrl)).toList(),
                 ),
                 const Gap(32),
               ],
@@ -228,24 +247,6 @@ class AiSearchResults extends StatelessWidget {
           const MidadNoteWidget(),
         ],
       ),
-    );
-  }
-
-  Widget _suggestionChip(
-    BuildContext context,
-    String text, {
-    bool? withArrow = false,
-  }) {
-    return ContainerButton(
-      title: text,
-      horizontalPadding: 8.0,
-      withArrow: withArrow,
-      backgroundColor: context.theme.colorScheme.surface,
-      titleStyle: AppTextStyles.titleSmall(color: Colors.black),
-      onPressed: () {
-        ctrl.state.searchTextEditing.text = text;
-        ctrl.search(text);
-      },
     );
   }
 
@@ -342,11 +343,12 @@ class AiSearchResults extends StatelessWidget {
                   textAlign: TextAlign.center,
                 ),
               ),
+            DownloadErrorText(state: ctrl.state),
             // Section cards
-            ...SearchSection.all.map(
+            ...ctrl.state.listedSections.map(
               (section) => SectionDownloadCard(
                 // هدف جولة التحميل على البطاقة الأولى وحدها.
-                cardKey: identical(section, SearchSection.all.first)
+                cardKey: identical(section, ctrl.state.listedSections.first)
                     ? MidadTourKeys.sectionCard
                     : null,
                 section: section,
@@ -358,16 +360,15 @@ class AiSearchResults extends StatelessWidget {
             Obx(() {
               if (!ctrl.state.isSharedLoaded.value)
                 return const SizedBox.shrink();
-              final hasUndownloaded = SearchSection.all.any((s) {
-                return !ctrl.state.isSectionLoaded(s.id).value;
-              });
-              if (!hasUndownloaded) return const SizedBox.shrink();
+              if (ctrl.state.missingSections.isEmpty) {
+                return const SizedBox.shrink();
+              }
               return Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4.0),
                 child: SizedBox(
                   width: double.infinity,
                   child: TextButton.icon(
-                    onPressed: () => ctrl.downloadAllSections(ctrl),
+                    onPressed: ctrl.downloadAllSections,
                     icon: Icon(
                       Icons.download_rounded,
                       size: 18,
@@ -444,410 +445,5 @@ class AiSearchResults extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  Widget _buildNoResults(BuildContext context, AiSearchController ctrl) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const IconWidget(),
-            Icon(
-              Icons.search_off,
-              size: 48,
-              color: context.theme.colorScheme.surface.withValues(alpha: 0.5),
-            ),
-            const Gap(6),
-            Text(
-              'noResultsFound'.tr,
-              style: AppTextStyles.titleMedium(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: context.theme.colorScheme.surface.withValues(alpha: 0.9),
-              ),
-            ),
-            const Gap(8),
-            Text(
-              'tryDifferentQuery'.tr,
-              style: AppTextStyles.titleMedium(
-                fontSize: 13,
-                color: context.theme.colorScheme.surface.withValues(alpha: 0.7),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// Grouped results
-  Widget _buildGroupedResults(BuildContext context, AiSearchController ctrl) {
-    final query = ctrl.state.searchTextEditing.text.trim().isEmpty
-        ? ctrl.state.currentQuery.value
-        : ctrl.state.searchTextEditing.text.trim();
-
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: SelectionArea(
-        child: ListView(
-          padding: const EdgeInsets.only(top: 16, bottom: 16),
-          children: [
-            const IconWidget(),
-            // User query bubble
-            if (query.isNotEmpty) _buildUserQuery(context, query),
-            const Gap(12),
-
-            // Streaming intro text (ChatGPT-style)
-            if (!ctrl.state.introStreamed.value)
-              _buildStreamingIntro(context, ctrl, query)
-            else if (ctrl.state.hasAnyResult)
-              _buildStaticIntro(context, ctrl, query),
-
-            const Gap(16),
-
-            // Results per section — after intro streaming completes
-            if (ctrl.state.introStreamed.value)
-              for (final section in SearchSection.all) ...[
-                if (ctrl.state.sectionResults(section.id).isNotEmpty)
-                  _CategorySection(
-                    title: '${'from'.tr} ${section.titleAr.tr}',
-                    results: ctrl.state.sectionResults(section.id),
-                    sectionId: section.id,
-                    query: query,
-                    hasMore: ctrl.state.hasMore(section.id),
-                    remainingCount: ctrl.state.remainingCount(section.id),
-                    totalCount: ctrl.state.totalCount(section.id),
-                    onShowMore: () => ctrl.state.showMore(section.id),
-                  ),
-                if (ctrl.state.searchingCategory.value == section.id)
-                  _buildSearchingIndicator(
-                    context,
-                    'جاري البحث في ${section.titleAr}...',
-                  ),
-              ],
-
-            // Follow-up suggestions
-            if (ctrl.state.allResultsReady.value) ...[
-              const Gap(16),
-              _buildFollowUpSuggestions(context, query),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildUserQuery(BuildContext context, String query) {
-    return Align(
-      alignment: Alignment.centerRight,
-      child: Container(
-        margin: const EdgeInsets.only(right: 16, left: 48),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        decoration: BoxDecoration(
-          color: context.theme.colorScheme.surface.withValues(alpha: 0.08),
-          borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(16),
-            topRight: Radius.circular(16),
-            bottomRight: Radius.circular(4),
-            bottomLeft: Radius.circular(16),
-          ),
-        ),
-        child: Text(
-          query,
-          style: AppTextStyles.titleMedium(
-            fontSize: 15,
-            height: 1.4,
-            color: context.theme.colorScheme.surface,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSearchingIndicator(BuildContext context, String text) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 14,
-            height: 14,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: context.theme.colorScheme.surface.withValues(alpha: 0.3),
-            ),
-          ),
-          const Gap(10),
-          Text(
-            text,
-            style: TextStyle(
-              fontSize: 13,
-              color: context.theme.colorScheme.surface.withValues(alpha: 0.4),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFollowUpSuggestions(BuildContext context, String query) {
-    final suggestions = _generateFollowUpSuggestions(query);
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: suggestions
-            .map((s) => _suggestionChip(context, s, withArrow: true))
-            .toList(),
-      ),
-    );
-  }
-
-  /// Generate dynamic follow-up suggestions based on query type
-  List<String> _generateFollowUpSuggestions(String query) {
-    final lower = query.trim().toLowerCase();
-    final topic = _extractTopic(query.trim());
-
-    // --- فضائل وأعمال ---
-    if (_matchesAny(lower, ['فضل', 'فضلها', 'فوائد', 'ثواب', 'أجر', 'فائدة'])) {
-      return ['أحاديث عن $topic', '$topic في القرآن الكريم', 'كيفية $topic'];
-    }
-
-    // --- أحكام وفقه ---
-    if (_matchesAny(lower, [
-      'أحكام',
-      'حكم',
-      'كيف',
-      'كيفية',
-      'شروط',
-      'واجب',
-      'سنة',
-      'مستحب',
-      'مكروه',
-      'حرام',
-      'حلال',
-    ])) {
-      return ['أدلة $topic من السنة', '$topic في القرآن الكريم', 'شروط $topic'];
-    }
-
-    // --- عقيدة ---
-    if (_matchesAny(lower, [
-      'عقيدة',
-      'توحيد',
-      'إيمان',
-      'إله',
-      'الله',
-      'قدر',
-      'قضاء',
-      'يوم القيامة',
-      'جنة',
-      'نار',
-    ])) {
-      return [
-        'أدلة $topic من القرآن',
-        'أحاديث عن $topic',
-        '$topic عند أهل السنة',
-      ];
-    }
-
-    // --- سيرة ---
-    if (_matchesAny(lower, [
-      'غزوة',
-      'سيرة',
-      'النبي',
-      'الرسول',
-      'صحابي',
-      'معركة',
-      'فتح',
-      'هجرة',
-    ])) {
-      return ['الدروس المستفادة من $topic', 'أحداث $topic', 'أحاديث عن $topic'];
-    }
-
-    // --- تفسير ---
-    if (_matchesAny(lower, ['تفسير', 'معنى', 'آية', 'سورة', 'تأويل'])) {
-      return ['أسباب نزول $topic', '$topic في كتب التفسير', 'فضل $topic'];
-    }
-
-    // --- أدلة ---
-    if (_matchesAny(lower, ['أدلة', 'دليل', 'برهان', 'حجة'])) {
-      return [
-        'أحاديث عن $topic',
-        '$topic في القرآن الكريم',
-        'أقوال العلماء في $topic',
-      ];
-    }
-
-    // --- حديث ---
-    if (_matchesAny(lower, [
-      'حديث',
-      'أحاديث',
-      'رواه',
-      'البخاري',
-      'مسلم',
-      'سند',
-    ])) {
-      return ['درجة حديث $topic', 'شرح $topic', '$topic في كتب السنة'];
-    }
-
-    // --- مقارنة ---
-    if (_matchesAny(lower, ['فرق', 'مقارنة', 'أيهما', 'أفضل', 'الصحيح'])) {
-      return [
-        'أدلة $topic',
-        'أقوال العلماء في $topic',
-        '$topic في القرآن والسنة',
-      ];
-    }
-
-    // --- افتراضي ---
-    return [
-      'أحاديث عن $topic',
-      '$topic في القرآن الكريم',
-      'أقوال العلماء في $topic',
-    ];
-  }
-
-  /// Extract the core topic from a query by removing question words/prefixes
-  String _extractTopic(String query) {
-    var topic = query.trim();
-
-    // Remove common question prefixes
-    final prefixes = [
-      'ما ',
-      'ما هي ',
-      'ما هو ',
-      'ماذا ',
-      'هل ',
-      'كيف ',
-      'كيفية ',
-      'لماذا ',
-      'لما ',
-      'أين ',
-      'متى ',
-      'من ',
-      'كم ',
-      'أحكام ',
-      'حكم ',
-      'فضل ',
-      'فوائد ',
-      'فائدة ',
-      'أدلة على ',
-      'أدلة ',
-      'دليل على ',
-      'دليل ',
-      'تفسير ',
-      'معنى ',
-      'شروط ',
-      'أسباب ',
-    ];
-
-    for (final prefix in prefixes) {
-      if (topic.startsWith(prefix)) {
-        topic = topic.substring(prefix.length);
-        break; // Only strip the first matching prefix
-      }
-    }
-
-    // Remove trailing question mark
-    if (topic.endsWith('؟') || topic.endsWith('?')) {
-      topic = topic.substring(0, topic.length - 1);
-    }
-
-    return topic.trim();
-  }
-
-  /// Check if text contains any of the keywords
-  bool _matchesAny(String text, List<String> keywords) {
-    for (final kw in keywords) {
-      if (text.contains(kw)) return true;
-    }
-    return false;
-  }
-
-  /// ChatGPT-style streaming intro text
-  Widget _buildStreamingIntro(
-    BuildContext context,
-    AiSearchController ctrl,
-    String query,
-  ) {
-    final introText = _buildIntroText(query, ctrl);
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0),
-      child: Directionality(
-        textDirection: TextDirection.rtl,
-        child: StreamingTextMarkdown(
-          text: introText,
-          wordByWord: true,
-          chunkSize: 1,
-          // fadeInEnabled: true,
-          styleSheet: AppTextStyles.titleMedium(
-            fontSize: 15,
-            height: 1.6,
-            color: context.theme.canvasColor,
-          ),
-          textDirection: TextDirection.rtl,
-          markdownEnabled: true,
-          onComplete: () {
-            ctrl.state.introStreamed.value = true;
-          },
-        ),
-      ),
-    );
-  }
-
-  /// Static intro text (shown after streaming completes, stays visible)
-  Widget _buildStaticIntro(
-    BuildContext context,
-    AiSearchController ctrl,
-    String query,
-  ) {
-    final introText = _buildIntroText(query, ctrl);
-    // Strip markdown bold markers for plain display
-    final plainText = introText.replaceAll('**', '');
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0),
-      child: Directionality(
-        textDirection: TextDirection.rtl,
-        child: Text(
-          plainText,
-          style: AppTextStyles.titleMedium(
-            fontSize: 15,
-            height: 1.6,
-            color: context.theme.canvasColor,
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Build dynamic intro text mentioning ENABLED (selected) sections
-  String _buildIntroText(String query, AiSearchController ctrl) {
-    final enabledTitles = SearchSection.all
-        .where((s) => ctrl.state.isSectionEnabled(s.id))
-        .map((s) => s.titleAr.tr)
-        .toList();
-
-    String sectionsText;
-    if (enabledTitles.isEmpty) {
-      sectionsText = 'المصادر المتاحة';
-    } else if (enabledTitles.length == 1) {
-      sectionsText = enabledTitles.first;
-    } else if (enabledTitles.length == 2) {
-      sectionsText = '${enabledTitles.first}، ثم ${enabledTitles.last}';
-    } else {
-      sectionsText =
-          '${enabledTitles.take(enabledTitles.length - 1).join('، ')}، ثم ${enabledTitles.last}';
-    }
-
-    return 'أبحث عن **$query**...\n\n'
-        'أفهم سؤالك جيداً. دعني أبحث لك في المصادر المتاحة وأجمع أفضل ما يتعلق بموضوعك.\n\n'
-        'سأبدأ البحث في $sectionsText...\n\n'
-        'النتائج ستظهر تباعاً فور العثور عليها...';
   }
 }

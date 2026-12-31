@@ -1,16 +1,15 @@
 part of '../ai_search.dart';
 
 class AiSearchController extends GetxController {
-  AiSearchController({LlmService? llm}) : _llm = llm ?? LlmService();
+  AiSearchController({LlmService? llm, DeviceSearch? device})
+    : _llm = llm ?? LlmService(),
+      _device = device ?? DeviceSearch();
 
   static AiSearchController get instance =>
       GetInstance().putOrFind(() => AiSearchController());
 
   final state = AiSearchState();
-  final _searchService = VectorSearchService();
-  final _downloadService = ModelDownloadService();
-  final _embeddingService = EmbeddingService();
-  final _bm25Service = BM25Service();
+  final DeviceSearch _device;
   final _chatHistoryService = ChatHistoryService();
   final LlmService _llm;
   late final _unifiedOrchestrator = UnifiedOrchestrator(
@@ -145,122 +144,88 @@ class AiSearchController extends GetxController {
 
   Future<void> _initCheck() async {
     try {
-      // Load persisted enabled sections
       state.loadEnabledSections();
-
-      // Check shared model exists
-      final sharedDownloaded = await _downloadService.isSharedDownloaded();
-      state.isSharedLoaded.value = sharedDownloaded;
-      log('[AiSearch] Shared downloaded: $sharedDownloaded');
-
-      // Check which sections exist on disk (NO loading into memory)
-      bool hadSavedPrefs = state.enabledSections.isNotEmpty;
-      for (final section in SearchSection.all) {
-        final downloaded = await _downloadService.isSectionDownloaded(section);
-        final hasBinary = await _searchService.hasBinary(section.id);
-        final isReady = downloaded && hasBinary;
-        state.setSectionLoaded(section.id, isReady);
-        // First time (no saved prefs): auto-enable all downloaded sections
-        if (!hadSavedPrefs && isReady) {
-          state.enabledSections.add(section.id);
-        }
-        log(
-          '[AiSearch] ${section.id} on disk: $downloaded, binary: $hasBinary',
-        );
+      state.loadUpgradeChoice();
+      final isFirstTime = state.enabledSections.isEmpty;
+      await _refreshDevice();
+      // First time (no saved prefs): auto-enable all downloaded sections
+      if (isFirstTime) {
+        state.enabledSections.addAll([
+          for (final section in SearchSection.all)
+            if (state.isSectionLoaded(section.id).value) section.id,
+        ]);
       }
       state.saveEnabledSections();
-
-      // DO NOT load anything into memory here — everything is lazy.
-      // ONNX model, metadata, and BM25 are loaded only when search is performed.
     } catch (e) {
       log('[AiSearch] _initCheck error: $e');
     } finally {
       isInitialized.value = true;
-      log('[AiSearch] Init complete (lazy — nothing loaded yet)');
-      for (final s in SearchSection.all) {
-        log('[AiSearch] ${s.id}: state=${state.isSectionLoaded(s.id).value}');
-      }
     }
   }
 
-  /// Download shared model files
-  /// [onExternalProgress] / [onExternalStatus] let callers (e.g. downloadSection)
-  /// pipe the shared progress into the section card UI.
-  Future<void> downloadShared({
-    void Function(double progress)? onExternalProgress,
-    void Function(String status)? onExternalStatus,
-  }) async {
-    final cancelToken = CancelToken();
-    _cancelTokens['shared'] = cancelToken;
-
-    state.isSharedDownloading.value = true;
-    state.isSharedLoaded.value = false;
-
-    try {
-      await _downloadService.downloadShared(
-        onProgress: (p) {
-          state.sharedProgress.value = p;
-          onExternalProgress?.call(p);
-        },
-        onStatus: (s) {
-          state.sharedStatus.value = s;
-          onExternalStatus?.call(s);
-          log('Shared: $s', name: 'AiSearch');
-        },
-        cancelToken: cancelToken,
-      );
-      await _embeddingService.init();
-      state.isSharedLoaded.value = true;
-    } catch (e) {
-      if (!cancelToken.isCancelled) {
-        log('Shared download failed: $e', name: 'AiSearch');
+  /// يقرأ ما على الجهاز من الملفات. لا يحمّل شيئًا في الذاكرة.
+  Future<void> _refreshDevice() async {
+    state.isSharedLoaded.value = await _device.hasModel();
+    final outdated = <SearchSection>[];
+    for (final section in SearchSection.all) {
+      final version = await _device.versionOf(section);
+      state.setSectionLoaded(section.id, version != SectionVersion.none);
+      if (version == SectionVersion.old && section.file != null) {
+        outdated.add(section);
       }
+    }
+    state.oldBytes.value = outdated.isEmpty ? 0 : await _device.oldBytes();
+    state.outdatedSections.value = outdated;
+  }
+
+  /// ينزّل نموذج البحث، ويلزم قبل أي قسم. يعيد false إن لم يكتمل.
+  Future<bool> downloadShared() async {
+    if (_cancelTokens.containsKey('shared')) return false;
+    final cancelToken = _cancelTokens['shared'] = CancelToken();
+    state.sharedProgress.value = 0;
+    state.sharedStatus.value = '';
+    state.isSharedDownloading.value = true;
+    try {
+      return await _runDownload(
+        cancelToken,
+        () => _device.downloadModel(
+          onProgress: (p) => state.sharedProgress.value = p,
+          onCheck: () => state.sharedStatus.value = 'midadCheckingDownload'.tr,
+          cancelToken: cancelToken,
+        ),
+      );
     } finally {
       state.isSharedDownloading.value = false;
       _cancelTokens.remove('shared');
     }
   }
 
-  /// Download a specific section
-  Future<void> downloadSection(SearchSection section) async {
-    // Prevent starting a new download if previous one is still running
-    if (_cancelTokens.containsKey(section.id)) return;
-
-    // Set UI state FIRST so the card shows progress immediately
+  /// ينزّل القسم، أو يرقّيه إن كان محمّلًا بإصداره السابق. يعيد false إن لم
+  /// يكتمل، ويبقى السابق يعمل.
+  Future<bool> downloadSection(SearchSection section) async {
+    if (!state.isSharedLoaded.value || _cancelTokens.containsKey(section.id)) {
+      return false;
+    }
+    final cancelToken = _cancelTokens[section.id] = CancelToken();
+    final isNew = !state.isSectionLoaded(section.id).value;
     state.resetSectionProgress(section.id);
     state.setSectionDownloading(section.id, true);
-    state.downloadingSectionId.value = section.id;
-
-    // Shared model must be downloaded before any section
-    if (!state.isSharedLoaded.value) {
-      state.setSectionDownloading(section.id, false);
-      state.downloadingSectionId.value = '';
-      return;
-    }
-
-    final cancelToken = CancelToken();
-    _cancelTokens[section.id] = cancelToken;
-
     try {
-      await _downloadService.downloadSection(
-        section,
-        onProgress: (p) => state.sectionProgress(section.id).value = p,
-        onStatus: (s) => state.sectionStatus(section.id).value = s,
-        cancelToken: cancelToken,
+      final isDone = await _runDownload(
+        cancelToken,
+        () => _device.downloadSection(
+          section,
+          onProgress: (p) => state.sectionProgress(section.id).value = p,
+          onCheck: () => state.sectionStatus(section.id).value =
+              'midadCheckingDownload'.tr,
+          cancelToken: cancelToken,
+        ),
       );
-
-      // Load the newly downloaded section (metadata only — conversion already done)
-      await _searchService.loadSection(section.id);
-      state.setSectionLoaded(section.id, true);
-      state.onSectionDownloaded(section.id);
-
-      log('Downloaded & loaded: ${section.titleAr}', name: 'AiSearch');
-    } catch (e) {
-      if (cancelToken.isCancelled) {
-        log('Download cancelled: ${section.titleAr}', name: 'AiSearch');
-      } else {
-        log('Download failed for ${section.id}: $e', name: 'AiSearch');
+      // القسم المرقّى يبقى على اختيار المستخدم.
+      if (isNew && state.isSectionLoaded(section.id).value) {
+        state.onSectionDownloaded(section.id);
       }
+      return isDone;
     } finally {
       state.setSectionDownloading(section.id, false);
       state.resetSectionProgress(section.id);
@@ -269,58 +234,70 @@ class AiSearchController extends GetxController {
     }
   }
 
-  /// Cancel a section or shared download
-  void cancelDownload(String id) {
-    _cancelTokens[id]?.cancel();
-    if (id == 'shared') {
-      state.isSharedDownloading.value = false;
-      state.sharedProgress.value = 0;
-      state.sharedStatus.value = '';
-    } else {
-      state.setSectionDownloading(id, false);
-      state.resetSectionProgress(id);
+  /// يشغّل [download] ويعرض سبب توقفه، ثم يقرأ ما صار على الجهاز.
+  Future<bool> _runDownload(
+    CancelToken cancelToken,
+    Future<void> Function() download,
+  ) async {
+    state.downloadError.value = '';
+    try {
+      await download();
+      return !cancelToken.isCancelled;
+    } catch (e) {
+      if (!cancelToken.isCancelled) {
+        log('Download failed: $e', name: 'AiSearch');
+        state.downloadError.value = switch (e) {
+          FileSystemException() => 'midadDownloadNoSpace',
+          FormatException() => 'midadDownloadDamaged',
+          SearchModelException() => 'midadSearchModelError',
+          _ => 'midadDownloadStopped',
+        }.tr;
+      }
+      return false;
+    } finally {
+      await _refreshDevice();
     }
-    state.downloadingSectionId.value = '';
   }
 
-  /// Delete shared files only
-  Future<void> deleteShared() async {
-    await _downloadService.deleteShared();
-    state.isSharedLoaded.value = false;
-    // Also unload all sections since they depend on shared
-    for (final section in SearchSection.all) {
-      _searchService.unloadSection(section.id);
-      _bm25Service.unloadSection(section.id);
-      state.setSectionLoaded(section.id, false);
+  /// يرقّي النموذج ثم الأقسام المحمّلة قسمًا قسمًا. يتوقف عند أول تعذّر أو
+  /// إلغاء، ويكمل من حيث توقف إن أُعيد.
+  Future<void> upgrade() async {
+    if (state.isUpgrading.value) return;
+    state.isUpgrading.value = true;
+    try {
+      if (!state.isSharedLoaded.value && !await downloadShared()) return;
+      for (final section in state.outdatedSections.toList()) {
+        if (!await downloadSection(section)) return;
+      }
+    } finally {
+      state.isUpgrading.value = false;
     }
+  }
+
+  void skipUpgrade() => state.skipUpgrade();
+
+  void cancelUpgrade() => cancelDownload(
+    state.isSharedDownloading.value
+        ? 'shared'
+        : state.downloadingSectionId.value,
+  );
+
+  /// Cancel a section or shared download
+  void cancelDownload(String id) => _cancelTokens[id]?.cancel();
+
+  /// Delete the search model. Sections stay on disk until it is back.
+  Future<void> deleteShared() async {
+    await _device.deleteModel();
+    await _refreshDevice();
     state.clearResults();
   }
 
   /// Delete a specific section
   Future<void> deleteSection(SearchSection section) async {
-    _searchService.unloadSection(section.id);
-    _bm25Service.unloadSection(section.id);
-    await _downloadService.deleteSection(section);
-    state.setSectionLoaded(section.id, false);
+    await _device.deleteSection(section);
+    await _refreshDevice();
     state.clearResults();
   }
-
-  /// Delete all data
-  Future<void> deleteAll() async {
-    for (final section in SearchSection.all) {
-      _searchService.unloadSection(section.id);
-      _bm25Service.unloadSection(section.id);
-    }
-    await _downloadService.deleteAll();
-    for (final section in SearchSection.all) {
-      state.setSectionLoaded(section.id, false);
-    }
-    state.isSharedLoaded.value = false;
-    state.clearResults();
-  }
-
-  /// Get downloaded size
-  Future<int> getDownloadedSize() => _downloadService.getDownloadedSize();
 
   /// Search across all loaded sections
   Future<void> search(String query) async {
@@ -343,36 +320,25 @@ class AiSearchController extends GetxController {
     state.clearResults();
 
     try {
-      // Lazy init: load ONNX model only when first search is performed.
-      // init() returns without being ready when the runtime rejects the model.
-      final List<double> embedding;
-      try {
-        await _embeddingService.init();
-        embedding = await _embeddingService.embed(query);
-      } catch (e, stack) {
-        log('Embedding failed: $e\n$stack', name: 'AiSearch');
-        state.errorMessage.value = 'midadSearchModelError'.tr;
-        return;
-      }
-
+      final question = DeviceQuestion(query);
       final failedSections = <String>[];
+      final found = <String, List<SearchResult>>{};
+      state.searchedSections.assignAll(
+        SearchSection.all.where((s) => state.isSectionEnabled(s.id)),
+      );
 
-      // Search each enabled section — load ONE at a time, unload after search
-      // This keeps peak memory low: ONNX (130MB) + 1 section metadata only
-      for (final section in SearchSection.all) {
-        if (!state.isSectionEnabled(section.id)) continue;
-        if (!state.isSectionLoaded(section.id).value) continue;
-
-        state.searchingCategory.value = section.id;
+      for (final section in state.searchedSections.toList()) {
         try {
-          final results = await _searchSection(section, query, embedding);
-          state.setSectionResults(section.id, results);
-          log(
-            '  ${section.titleAr}: ${results.length} results',
-            name: 'AiSearch',
-          );
+          final results = await _device.search(section, question);
+          found[section.id] = results;
+          log('  ${section.id}: ${results.length} results', name: 'AiSearch');
+        } on SearchModelException catch (e, stack) {
+          log('Search model failed: $e\n$stack', name: 'AiSearch');
+          state.errorMessage.value = 'midadSearchModelError'.tr;
+          return;
         } catch (e, stack) {
-          failedSections.add(section.titleAr);
+          failedSections.add(section.title);
+          state.searchedSections.remove(section);
           log('[AiSearch] Search failed for ${section.id}: $e');
           log('[AiSearch] Stack: $stack');
         }
@@ -384,7 +350,8 @@ class AiSearchController extends GetxController {
         });
       }
 
-      state.searchingCategory.value = '';
+      // معًا، فلا يتبدل ترتيب الأقسام أمام القارئ.
+      found.forEach(state.setSectionResults);
       state.startStreaming();
 
       // Auto-save to chat history
@@ -393,52 +360,8 @@ class AiSearchController extends GetxController {
       state.errorMessage.value = 'midadSearchFailed'.tr;
       log('AI Search failed: $e', name: 'AiSearch');
     } finally {
-      state.searchingCategory.value = '';
       state.isSearching.value = false;
     }
-  }
-
-  Future<void> _lastSectionSearch = Future.value();
-
-  /// يبحث في قسم محمّل على الجهاز ثم يفرّغه من الذاكرة.
-  ///
-  /// الأقسام كبيرة، فلا يُحمَّل قسمان معاً ولو طلبهما البحث الدلالي والمساعد
-  /// في وقت واحد.
-  Future<List<SearchResult>> _searchSection(
-    SearchSection section,
-    String query,
-    List<double> embedding, {
-    int topK = 15,
-  }) {
-    final search = _lastSectionSearch.then((_) async {
-      final id = section.id;
-      try {
-        await _searchService.loadSection(id);
-        // BM25 for small sections only
-        const bm25Threshold = 10000;
-        if (_searchService.sectionChunkCount(id) <= bm25Threshold) {
-          try {
-            await _bm25Service.loadSection(id);
-          } catch (e) {
-            log('BM25 load failed for $id: $e', name: 'AiSearch');
-          }
-        }
-        if (_bm25Service.sectionDocCount(id) == 0) {
-          return await _searchService.searchSection(id, embedding, topK: topK);
-        }
-        return await _searchService.hybridSearchSection(
-          id,
-          embedding,
-          _bm25Service.normalize(_bm25Service.score(id, query)),
-          topK: topK,
-        );
-      } finally {
-        _searchService.unloadSection(id);
-        _bm25Service.unloadSection(id);
-      }
-    });
-    _lastSectionSearch = search.then((_) {}, onError: (_) {});
-    return search;
   }
 
   /// بديل المساعد عند تعذّر الخوادم: أقرب نصوص كل قسم محمّل على الجهاز.
@@ -451,20 +374,19 @@ class AiSearchController extends GetxController {
         .toList();
     if (sections.isEmpty) return null;
     final searched = <MidadSection>{};
-    final quotations = <Quotation>[];
+    final found = <SearchSection, List<SearchResult>>{};
     try {
-      await _embeddingService.init();
-      final embedding = await _embeddingService.embed(question);
+      final deviceQuestion = DeviceQuestion(question);
       for (final section in sections) {
         try {
-          final results = await _searchSection(
+          found[section] = await _device.search(
             section,
-            question,
-            embedding,
-            topK: perSection,
+            deviceQuestion,
+            limit: perSection,
           );
           searched.add(MidadSection.ofDevice(section.id));
-          quotations.addAll(results.map(QuotationExtractor.fromDevice));
+        } on SearchModelException {
+          rethrow;
         } catch (e) {
           log('Device search failed for ${section.id}: $e', name: 'AiSearch');
         }
@@ -473,7 +395,13 @@ class AiSearchController extends GetxController {
       log('Device search failed: $e', name: 'AiSearch');
     }
     if (searched.isEmpty) return null;
-    return (searched: searched, quotations: quotations);
+    return (
+      searched: searched,
+      quotations: [
+        for (final section in AiSearchState.nearestFirst(found))
+          ...found[section]!.map(QuotationExtractor.fromDevice),
+      ],
+    );
   }
 
   // ─── Chat History ──────────────────────────────────────────────
@@ -549,15 +477,9 @@ class AiSearchController extends GetxController {
     } catch (_) {}
   }
 
-  void downloadAllSections(AiSearchController ctrl) async {
-    for (final section in SearchSection.all) {
-      if (!ctrl.state.isSectionLoaded(section.id).value) {
-        try {
-          await ctrl.downloadSection(section);
-        } catch (e) {
-          log('[AiSearch] Download all failed at ${section.id}: $e');
-        }
-      }
+  Future<void> downloadAllSections() async {
+    for (final section in state.missingSections) {
+      if (!await downloadSection(section)) return;
     }
   }
 

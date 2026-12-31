@@ -124,6 +124,15 @@ void main() {
       'midadFeedbackDialogBody',
       'midadFeedbackSendQuestion',
       'midadFeedbackRatingOnly',
+      'midadSearchIntro',
+      'midadGoToAyah',
+      'showMore',
+      'showFullText',
+      'midadSourcesTitle',
+      'midadSourcesIntro',
+      'midadSourcesModel',
+      'midadSourcesHadith',
+      'midadSourcesBooks',
     ];
     for (final file in Directory('assets/locales').listSync()) {
       final code = file.uri.pathSegments.last.replaceAll('.json', '');

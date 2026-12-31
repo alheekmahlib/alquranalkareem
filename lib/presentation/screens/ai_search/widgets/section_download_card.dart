@@ -83,29 +83,35 @@ class SharedDownloadCard extends StatelessWidget {
                                           : context.theme.colorScheme.error,
                                     ),
                                     const Gap(8),
-                                    Text(
-                                      isDownloading
-                                          ? 'downloading'.tr
-                                          : 'sharedFiles'.tr,
-                                      style: AppTextStyles.titleMedium(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.bold,
-                                        color:
-                                            context.theme.colorScheme.surface,
+                                    Flexible(
+                                      child: Text(
+                                        isDownloading
+                                            ? 'downloading'.tr
+                                            : 'sharedFiles'.tr,
+                                        style: AppTextStyles.titleMedium(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.bold,
+                                          color:
+                                              context.theme.colorScheme.surface,
+                                        ),
                                       ),
                                     ),
                                     const Gap(6),
                                     if (isDownloading)
-                                      Text(
-                                        '${(progress * 15).toStringAsFixed(1)} / 15 MB'
-                                            .convertNumbersToCurrentLang(),
-                                        style: AppTextStyles.titleSmall(
-                                          fontSize: 11,
-                                          color: context
-                                              .theme
-                                              .colorScheme
-                                              .surface
-                                              .withValues(alpha: 0.4),
+                                      Flexible(
+                                        child: Text(
+                                          formatProgress(
+                                            progress,
+                                            DeviceSearch.modelDownloadBytes,
+                                          ).convertNumbersToCurrentLang(),
+                                          style: AppTextStyles.titleSmall(
+                                            fontSize: 11,
+                                            color: context
+                                                .theme
+                                                .colorScheme
+                                                .surface
+                                                .withValues(alpha: 0.4),
+                                          ),
                                         ),
                                       ),
                                   ],
@@ -154,7 +160,8 @@ class SharedDownloadCard extends StatelessWidget {
                               title: isDownloading
                                   ? 'cancel'.tr
                                   : 'download'.tr +
-                                        ' 15 MB'.convertNumbersToCurrentLang(),
+                                        ' ${formatMegabytes(DeviceSearch.modelDownloadBytes)}'
+                                            .convertNumbersToCurrentLang(),
                               titleStyle: AppTextStyles.titleSmall(),
                               horizontalPadding: 8.0,
                               verticalPadding: 2.0,
@@ -217,7 +224,8 @@ class SectionDownloadCard extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: Opacity(
-          opacity: isSharedReady ? 1.0 : 0.4,
+          // القسم المحمّل بإصداره السابق يعمل بلا النموذج الجديد.
+          opacity: isSharedReady || isDownloaded ? 1.0 : 0.4,
           child: ClipRRect(
             key: cardKey,
             borderRadius: BorderRadius.circular(12),
@@ -271,22 +279,29 @@ class SectionDownloadCard extends StatelessWidget {
                                 children: [
                                   Row(
                                     children: [
-                                      Text(
-                                        isAnyDownloading && isActive
-                                            ? 'downloading'.tr
-                                            : section.titleAr.tr,
-                                        style: AppTextStyles.titleMedium(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.bold,
-                                          color:
-                                              context.theme.colorScheme.surface,
+                                      Flexible(
+                                        child: Text(
+                                          isAnyDownloading && isActive
+                                              ? 'downloading'.tr
+                                              : section.title,
+                                          style: AppTextStyles.titleMedium(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.bold,
+                                            color: context
+                                                .theme
+                                                .colorScheme
+                                                .surface,
+                                          ),
                                         ),
                                       ),
                                       const Gap(6),
                                       isAnyDownloading && isActive
                                           ? Text(
-                                              '${(progress * double.parse(section.sizeLabel.replaceAll(' MB', ''))).toStringAsFixed(1)} / ${section.sizeLabel}'
-                                                  .convertNumbersToCurrentLang(),
+                                              formatProgress(
+                                                progress,
+                                                section.file?.downloadBytes ??
+                                                    0,
+                                              ).convertNumbersToCurrentLang(),
                                               style: AppTextStyles.titleSmall(
                                                 fontSize: 11,
                                                 color: context
@@ -325,7 +340,7 @@ class SectionDownloadCard extends StatelessWidget {
                                   else
                                     const Gap(2),
                                   Text(
-                                    section.description.tr,
+                                    section.description,
                                     style: AppTextStyles.titleMedium(
                                       fontSize: 12,
                                       color: context.theme.colorScheme.surface
@@ -363,7 +378,7 @@ class SectionDownloadCard extends StatelessWidget {
                                 title: isAnyDownloading && isActive
                                     ? 'cancel'.tr
                                     : 'download'.tr +
-                                          ' ${section.sizeLabel}'
+                                          ' ${formatMegabytes(section.file?.downloadBytes ?? 0)}'
                                               .convertNumbersToCurrentLang(),
                                 titleStyle: AppTextStyles.titleSmall(),
                                 horizontalPadding: 8.0,

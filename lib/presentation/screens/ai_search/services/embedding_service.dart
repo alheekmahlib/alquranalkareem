@@ -81,6 +81,16 @@ class EmbeddingService {
     _isReady = true;
   }
 
+  /// يفرّغ النموذج من الذاكرة قبل حذف ملفاته.
+  Future<void> close() async {
+    _isReady = false;
+    final session = _session;
+    _session = null;
+    _trieRoot = null;
+    _entries = [];
+    await session?.close();
+  }
+
   /// Generate embedding for a query
   Future<List<double>> embed(String text) async {
     if (!_isReady || _session == null) {

@@ -62,10 +62,9 @@ class _CategorySection extends StatelessWidget {
         // Result cards
         ...List.generate(results.length, (index) {
           final cardKey = '${sectionId}_$index';
-          return _StreamingResultCard(
+          return SearchResultCard(
             key: ValueKey(cardKey),
             result: results[index],
-            color: context.theme.colorScheme.surface,
             query: query,
             cardKey: cardKey,
           );
@@ -108,7 +107,7 @@ class _CategorySection extends StatelessWidget {
                     ),
                     const Gap(6),
                     Text(
-                      'عرض المزيد ($remainingCount)',
+                      '${'showMore'.tr} ($remainingCount)',
                       style: TextStyle(
                         color: context.theme.colorScheme.surface.withValues(
                           alpha: 0.8,

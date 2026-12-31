@@ -1,14 +1,30 @@
 part of '../ai_search.dart';
 
-class FloatingMenuWidget extends StatelessWidget {
+class FloatingMenuWidget extends StatefulWidget {
   const FloatingMenuWidget({super.key, required this.ctrl});
 
   final AiSearchController ctrl;
 
   @override
+  State<FloatingMenuWidget> createState() => _FloatingMenuWidgetState();
+}
+
+class _FloatingMenuWidgetState extends State<FloatingMenuWidget> {
+  /// واحد ما بقيت القائمة: الصفحة يُعاد بناؤها عند اكتمال التنزيل، ولو أُنشئ
+  /// غيره لعُدّت القائمة المفتوحة مغلقة وزالت خلفيتها.
+  final _menu = FloatingMenuExpendableController(initialIsOpen: false);
+
+  @override
+  void dispose() {
+    _menu.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final ctrl = widget.ctrl;
     return FloatingMenuExpendable(
-      controller: FloatingMenuExpendableController(initialIsOpen: false),
+      controller: _menu,
       panelWidth: 460,
       panelHeight: 460,
       handleWidth: 40,
@@ -42,10 +58,23 @@ class FloatingMenuWidget extends StatelessWidget {
       panelChild: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          ...SearchSection.all.map(
-            (section) => SectionDownloadCard(
-              section: section,
-              onDownload: () => ctrl.downloadSection(section),
+          Obx(() {
+            if (ctrl.state.outdatedSections.isNotEmpty) {
+              return UpgradeCard(ctrl: ctrl);
+            }
+            if (ctrl.state.isSharedLoaded.value) return const SizedBox.shrink();
+            return SharedDownloadCard(onDownload: ctrl.downloadShared);
+          }),
+          DownloadErrorText(state: ctrl.state),
+          Obx(
+            () => Column(
+              children: [
+                for (final section in ctrl.state.listedSections)
+                  SectionDownloadCard(
+                    section: section,
+                    onDownload: () => ctrl.downloadSection(section),
+                  ),
+              ],
             ),
           ),
           const Gap(12),
@@ -53,16 +82,15 @@ class FloatingMenuWidget extends StatelessWidget {
           Obx(() {
             if (!ctrl.state.isSharedLoaded.value)
               return const SizedBox.shrink();
-            final hasUndownloaded = SearchSection.all.any((s) {
-              return !ctrl.state.isSectionLoaded(s.id).value;
-            });
-            if (!hasUndownloaded) return const SizedBox.shrink();
+            if (ctrl.state.missingSections.isEmpty) {
+              return const SizedBox.shrink();
+            }
             return Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4.0),
               child: SizedBox(
                 width: double.infinity,
                 child: TextButton.icon(
-                  onPressed: () => ctrl.downloadAllSections(ctrl),
+                  onPressed: ctrl.downloadAllSections,
                   icon: Icon(
                     Icons.download_rounded,
                     size: 18,

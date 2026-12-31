@@ -45,17 +45,12 @@ abstract final class QuotationExtractor {
           ? QuotationType.ayah
           : QuotationType.values.asNameMap()[result.sectionId] ??
                 QuotationType.tafsir,
-      attribution: [
-        if (book.source.isNotEmpty) book.source,
-        if (book.author.isNotEmpty) book.author,
-        if (page is int)
-          'ص $page'
-        else if (book.reference.isNotEmpty)
-          book.reference,
-      ].join(' — '),
-      sourceLabel: 'midadDeviceBooks'.tr,
+      attribution: book.citation,
+      sourceLabel: book.origin ?? 'midadDeviceBooks'.tr,
       bookSourceName: isAyah || book.source.isEmpty ? null : book.source,
       pageNumber: page is int ? page : null,
+      surah: book.details['surah'] as int?,
+      ayah: book.details['ayah'] as int?,
     );
   }
 

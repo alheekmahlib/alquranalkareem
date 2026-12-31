@@ -1,0 +1,10 @@
+# بايثون 3.12. النسخ مثبّتة لأن بناء الفهرس يجب أن يعطي النتيجة نفسها كل مرة.
+torch==2.16.0
+transformers==5.27.1
+tokenizers==0.23.3
+onnx==1.24.0
+onnx_ir==1.2.0
+# نسخة ONNX Runtime نفسها التي في التطبيق (flutter_onnxruntime).
+onnxruntime==1.28.0
+numpy==2.6.0
+pytest==9.2.0
