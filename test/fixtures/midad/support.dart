@@ -28,6 +28,17 @@ List<Quotation> midadExtract(
   limit: limit,
 );
 
+/// محلل الرموز الذي يبنيه `tools/midad_index` وينزّله التطبيق مع النموذج.
+Map<String, dynamic> midadTokenizerJson() {
+  final file = File('test/fixtures/midad/tokenizer.json.gz');
+  return jsonDecode(utf8.decode(gzip.decode(file.readAsBytesSync())))
+      as Map<String, dynamic>;
+}
+
+/// متجه سؤال محفوظ (float32) من `tools/midad_index/fixture.py`.
+Float32List midadVector(Map<String, dynamic> search) =>
+    base64Decode(search['vector'] as String).buffer.asFloat32List();
+
 /// ترجمات ملف لغة من ملفات التطبيق.
 Map<String, String> midadLocale(String code) =>
     (jsonDecode(File('assets/locales/$code.json').readAsStringSync())

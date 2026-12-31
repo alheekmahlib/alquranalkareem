@@ -19,6 +19,7 @@ export MIDAD_LIBRARY=…   # مجلد كتب المكتبة ‎<رقم>.json م�
 | الأقسام | `python build_section.py aqeedah hadith fiqh seerah` | دقيقتان |
 | الفحص | `python verify.py ../../assets/json/collections_v2.json` | دقيقة |
 | القياس | `python measure.py --gate` | دقيقة |
+| بيانات اختبار التطبيق | `python fixture.py ../../test/fixtures/midad` ثم `python fixture.py --full .work/parity` | نصف دقيقة |
 
 الصيغة لكل قسم `text` (النص وحده) أو `title` (العنوان ثم النص) أو `both` (وسط المتجهين)، ويقارنها `choose.py` بأسئلة الضبط وحدها. المخرجات في `.work/out`، ولا تُحفظ في git.
 
@@ -27,6 +28,7 @@ export MIDAD_LIBRARY=…   # مجلد كتب المكتبة ‎<رقم>.json م�
 - `stem.py`: كلمات البحث. تطابق خادم البحث، ويختبرها التطبيق بـ `tests/data/stem_cases.json`.
 - `library.py` و`source.py`: قراءة الكتب والأحاديث. `chunking.py`: التقطيع عند العناوين والجمل.
 - `section.py`: صيغة الملف والبحث المرجعي فيه. نسخة Dart يجب أن تعطي النتائج نفسها.
+- `fixture.py`: قسم صغير بنتائجه لاختبارات Dart، ونتائج الأسئلة كلها لاختبار المطابقة الكامل `test/midad_offline_parity_test.dart`.
 - `questions/`: أسئلة القياس. كُتبت آليًا وراجعها صاحب التطبيق، وكذلك المرادفات في `stem.py`.
 
 ## المصادر والرخص
