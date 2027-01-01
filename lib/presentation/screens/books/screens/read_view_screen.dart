@@ -288,6 +288,11 @@ class ReadViewScreen extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(16.0),
             child: SingleChildScrollView(
+              // الشريط العلوي الكلاسيكي (70) يتجاوز رأس الصفحة وحاشيتها (56)
+              // فيغطي أول سطر؛ الشريط المبسّط (53) لا يبلغه.
+              padding: EdgeInsets.only(
+                top: context.ui.showCornerBlocks ? 16.0 : 0.0,
+              ),
               child: GetX<GeneralController>(
                 builder: (generalCtrl) =>
                     _buildTextContent(context, page, generalCtrl),
@@ -454,6 +459,7 @@ class ReadViewScreen extends StatelessWidget {
       color: Get.theme.colorScheme.inversePrimary,
       height: 1.5,
       fontFamily: 'naskh',
+      fontFamilyFallback: honorificsFallback,
       fontSize: generalCtrl.state.fontSizeArabic.value,
     );
   }
@@ -464,6 +470,7 @@ class ReadViewScreen extends StatelessWidget {
       color: Get.theme.colorScheme.inversePrimary.withValues(alpha: .8),
       height: 1.4,
       fontFamily: 'naskh',
+      fontFamilyFallback: honorificsFallback,
       fontSize: (generalCtrl.state.fontSizeArabic.value * 0.85).roundToDouble(),
     );
   }
@@ -602,6 +609,7 @@ class _NarratorNotFoundSheet extends StatelessWidget {
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
                 fontFamily: 'naskh',
+                fontFamilyFallback: honorificsFallback,
                 color: context.theme.colorScheme.inversePrimary,
               ),
               textAlign: TextAlign.center,
@@ -623,6 +631,7 @@ class _NarratorNotFoundSheet extends StatelessWidget {
             style: TextStyle(
               fontSize: 15,
               fontFamily: 'naskh',
+              fontFamilyFallback: honorificsFallback,
               color: context.theme.colorScheme.inversePrimary.withValues(
                 alpha: .7,
               ),

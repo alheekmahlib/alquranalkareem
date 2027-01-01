@@ -134,6 +134,7 @@ class BookDetails extends StatelessWidget {
                 textStyle: TextStyle(
                   fontSize: 20,
                   fontFamily: 'naskh',
+                  fontFamilyFallback: honorificsFallback,
                   color: context.theme.colorScheme.inversePrimary,
                 ),
                 textAlign: TextAlign.justify,

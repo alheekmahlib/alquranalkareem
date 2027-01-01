@@ -133,6 +133,7 @@ class _AyahTafsirWidgetState extends State<AyahTafsirWidget> {
                                 .buildTextSpans(),
                             textStyle: TextStyle(
                               fontFamily: 'naskh',
+                              fontFamilyFallback: honorificsFallback,
                               fontSize:
                                   TafsirCtrl.instance.fontSizeArabic.value,
                               color: Theme.of(

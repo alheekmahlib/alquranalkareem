@@ -99,7 +99,9 @@ class ActualTafsir extends StatelessWidget {
                 children: <InlineSpan>[
                   isTafsir
                       ? TextSpan(
-                          children: tafsir.tafsirText.toFlutterText(isDark),
+                          children: tafsir.tafsirText
+                              .toFlutterText(isDark)
+                              .withHonorificsFont(),
                           style: TextStyle(
                             color: s.textColor,
                             height: 1.5,
@@ -158,7 +160,9 @@ class ActualTafsir extends StatelessWidget {
     }
     final spans = <InlineSpan>[
       // النص الأساسي بدون HTML tags
-      TextSpan(children: translation.text.toFlutterText(isDark)),
+      TextSpan(
+        children: translation.text.toFlutterText(isDark).withHonorificsFont(),
+      ),
     ];
 
     // إضافة الحواشي إذا وجدت
@@ -241,7 +245,7 @@ class ActualTafsir extends StatelessWidget {
                   height: 1.4,
                 ),
               ),
-            ],
+            ].withHonorificsFont(),
           ),
         );
       }

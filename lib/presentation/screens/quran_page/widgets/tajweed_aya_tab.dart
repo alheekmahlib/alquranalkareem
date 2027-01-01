@@ -199,7 +199,7 @@ class _TajweedAyaTab extends StatelessWidget {
                                   color:
                                       context.theme.colorScheme.inversePrimary,
                                   fontFamily: 'naskh',
-                                  package: 'quran_library',
+                                  fontFamilyFallback: honorificsFallback,
                                 ),
                             markedStyle:
                                 tafsirStyle.tajweedMarkedTextStyle ??

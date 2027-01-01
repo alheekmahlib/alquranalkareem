@@ -252,6 +252,12 @@ flutter:
     - family: naskh
       fonts:
         - asset: assets/fonts/NotoNaskhArabic-VariableFont_wght.ttf
+
+    # رموز الترضي والتعظيم وحدها (U+FD40-FD4F وFDCF وFDFE وFDFF)، مقتطعة من Noto Naskh Arabic 2.021 (OFL 1.1).
+    - family: honorifics
+      fonts:
+        - asset: assets/fonts/NotoNaskhArabic-Honorifics.ttf
+
     - family: ayahNumber
       fonts:
         - asset: assets/fonts/Uthmanic_NeoCOLORD-Regular.ttf

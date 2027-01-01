@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../presentation/screens/quran_page/widgets/search/search_extensions/highlight_extension.dart';
+import '../../helpers/app_text_styles.dart';
 
 extension TextSpanExtension on String {
   List<TextSpan> buildTextSpans() {
@@ -58,11 +59,13 @@ extension TextSpanExtension on String {
           matchedTextStyle = const TextStyle(
             color: Color(0xff008000),
             fontFamily: 'uthmanic2',
+            fontFamilyFallback: honorificsFallback,
           );
         } else if (isParenthesesMatch) {
           matchedTextStyle = const TextStyle(
             color: Color(0xff008000),
             fontFamily: 'uthmanic2',
+            fontFamilyFallback: honorificsFallback,
           );
         } else if (isSquareBracketMatch) {
           matchedTextStyle = const TextStyle(color: Color(0xff814714));
@@ -72,6 +75,7 @@ extension TextSpanExtension on String {
           matchedTextStyle = const TextStyle(
             color: Color(0xffa24308),
             fontFamily: 'naskh',
+            fontFamilyFallback: honorificsFallback,
           );
         }
 
@@ -148,11 +152,13 @@ extension TextSpanExtension on String {
           matchedTextStyle = const TextStyle(
             color: Color(0xff008000),
             fontFamily: 'uthmanic2',
+            fontFamilyFallback: honorificsFallback,
           );
         } else if (isParenthesesMatch) {
           matchedTextStyle = const TextStyle(
             color: Color(0xff008000),
             fontFamily: 'uthmanic2',
+            fontFamilyFallback: honorificsFallback,
           );
         } else if (isSquareBracketMatch) {
           matchedTextStyle = const TextStyle(color: Color(0xff814714));
@@ -162,6 +168,7 @@ extension TextSpanExtension on String {
           matchedTextStyle = const TextStyle(
             color: Color(0xffa24308),
             fontFamily: 'naskh',
+            fontFamilyFallback: honorificsFallback,
           );
         }
 
@@ -350,16 +357,19 @@ extension TextSpanExtension on String {
           matchedTextStyle = const TextStyle(
             color: Color(0xff008000),
             fontFamily: 'uthmanic2',
+            fontFamilyFallback: honorificsFallback,
           );
         } else if (isParenthesesMatch) {
           matchedTextStyle = const TextStyle(
             color: Color(0xff008000),
             fontFamily: 'naskh',
+            fontFamilyFallback: honorificsFallback,
           );
         } else if (isCustomParenthesesMatch) {
           matchedTextStyle = const TextStyle(
             color: Color(0xff008000),
             fontFamily: 'uthmanic2',
+            fontFamilyFallback: honorificsFallback,
           );
         } else if (isSquareBracketMatch) {
           matchedTextStyle = const TextStyle(color: Color(0xff814714));
@@ -369,6 +379,7 @@ extension TextSpanExtension on String {
           matchedTextStyle = const TextStyle(
             color: Color(0xffa24308),
             fontFamily: 'naskh',
+            fontFamilyFallback: honorificsFallback,
           );
         }
 
@@ -410,6 +421,7 @@ extension TextSpanExtension on String {
             const TextStyle(
               color: Color(0xff008000),
               fontFamily: 'uthmanic2',
+              fontFamilyFallback: honorificsFallback,
               fontSize: 18,
             ),
           );
@@ -420,6 +432,7 @@ extension TextSpanExtension on String {
               style: const TextStyle(
                 color: Color(0xff008000),
                 fontFamily: 'uthmanic2',
+                fontFamilyFallback: honorificsFallback,
                 fontSize: 18,
               ),
             ),
@@ -431,7 +444,11 @@ extension TextSpanExtension on String {
           _processNestedHtml(
             content,
             spans,
-            const TextStyle(color: Color(0xff0066cc), fontFamily: 'naskh'),
+            const TextStyle(
+              color: Color(0xff0066cc),
+              fontFamily: 'naskh',
+              fontFamilyFallback: honorificsFallback,
+            ),
           );
         } else {
           spans.add(
@@ -440,6 +457,7 @@ extension TextSpanExtension on String {
               style: const TextStyle(
                 color: Color(0xff0066cc),
                 fontFamily: 'naskh',
+                fontFamilyFallback: honorificsFallback,
               ),
             ),
           );
@@ -450,7 +468,11 @@ extension TextSpanExtension on String {
           _processNestedHtml(
             content,
             spans,
-            const TextStyle(color: Color(0xff814714), fontFamily: 'naskh'),
+            const TextStyle(
+              color: Color(0xff814714),
+              fontFamily: 'naskh',
+              fontFamilyFallback: honorificsFallback,
+            ),
           );
         } else {
           spans.add(
@@ -459,6 +481,7 @@ extension TextSpanExtension on String {
               style: const TextStyle(
                 color: Color(0xff814714),
                 fontFamily: 'naskh',
+                fontFamilyFallback: honorificsFallback,
               ),
             ),
           );
@@ -474,6 +497,7 @@ extension TextSpanExtension on String {
               color: Color(0xff666666),
               fontSize: 12,
               fontFamily: 'naskh',
+              fontFamilyFallback: honorificsFallback,
             ),
           ),
         );
@@ -521,12 +545,14 @@ extension TextSpanExtension on String {
           nestedStyle = const TextStyle(
             color: Color(0xff814714),
             fontFamily: 'naskh',
+            fontFamilyFallback: honorificsFallback,
           );
           break;
         case 'c2':
           nestedStyle = const TextStyle(
             color: Color(0xff0066cc),
             fontFamily: 'naskh',
+            fontFamilyFallback: honorificsFallback,
           );
           break;
         default:
