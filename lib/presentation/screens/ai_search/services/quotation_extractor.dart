@@ -49,6 +49,7 @@ abstract final class QuotationExtractor {
       sourceLabel: book.origin ?? 'midadDeviceBooks'.tr,
       bookSourceName: isAyah || book.source.isEmpty ? null : book.source,
       pageNumber: page is int ? page : null,
+      hadithId: result.sectionId == 'hadith' ? book.id : null,
       surah: book.details['surah'] as int?,
       ayah: book.details['ayah'] as int?,
     );
@@ -356,9 +357,11 @@ abstract final class QuotationExtractor {
       RegExp(r'ص\s*\.?\s*(\d+)').firstMatch(meta['المرجع'] ?? '')?.group(1) ??
           '',
     );
-    // معرّف الراوي رقمه في جدول الرواة لا رقم مقطع، فلا يُجلب به نص. والحديث
-    // الكامل يعلّمه الخادم «نص كامل» فلا بقية له تُجلب.
-    final passageId = isNarrator || lines.first.contains('نص كامل')
+    final type = isNarrator
+        ? QuotationType.scholar
+        : _librarySection(meta['القسم'] ?? meta['التصنيف'] ?? tool);
+    // معرّف الراوي رقمه في جدول الرواة لا رقم مقطع، فلا يُجلب به نص.
+    final id = isNarrator
         ? null
         : int.tryParse(
             RegExp(
@@ -366,6 +369,8 @@ abstract final class QuotationExtractor {
                 ).firstMatch(lines.first)?.group(1) ??
                 '',
           );
+    // الحديث الكامل يعلّمه الخادم «نص كامل» فلا بقية له تُجلب.
+    final passageId = lines.first.contains('نص كامل') ? null : id;
     final attribution = [
       if (book.isNotEmpty) book,
       if (_cleanAttribution(meta['المؤلف'] ?? '') case final author
@@ -380,9 +385,7 @@ abstract final class QuotationExtractor {
     ].join(' — ');
     return Quotation(
       text: body,
-      type: isNarrator
-          ? QuotationType.scholar
-          : _librarySection(meta['القسم'] ?? meta['التصنيف'] ?? tool),
+      type: type,
       attribution: attribution.isEmpty ? null : attribution,
       toolName: tool,
       sourceLabel: [
@@ -395,6 +398,7 @@ abstract final class QuotationExtractor {
       passageSource: passageId == null ? null : source,
       bookSourceName: book.isEmpty ? null : book,
       pageNumber: page,
+      hadithId: type == QuotationType.hadith ? id : null,
     );
   }
 

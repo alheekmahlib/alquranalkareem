@@ -1844,8 +1844,6 @@
   "midadSectionsFailed": "Lagama raadin karin: @sections. Isku day mar kale.",
   "midadSearchFailed": "Raadintu ma dhammaan. Isku day mar kale.",
   "midadHistorySaveFailed": "Laguma kaydin karin taariikhda.",
-  "midadBookUnavailable": "Kitaabku ma diyaarsana",
-  "midadBookUnavailableDesc": "Si sax ah looma aqoonsan karin kitaabka ama bogga maktabadda.",
   "midad": "Midad",
   "deviceSync": "Isku-dhubka qalabka",
   "@deviceSync": {

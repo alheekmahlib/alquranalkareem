@@ -1864,8 +1864,6 @@
   "midadSectionsFailed": "Şu bölümlerde arama yapılamadı: @sections. Tekrar deneyin.",
   "midadSearchFailed": "Arama tamamlanamadı. Tekrar deneyin.",
   "midadHistorySaveFailed": "Geçmişe kaydedilemedi.",
-  "midadBookUnavailable": "Kitap mevcut değil",
-  "midadBookUnavailableDesc": "Kitap veya sayfa kütüphanede kesin olarak belirlenemedi.",
   "midad": "Midad",
   "deviceSync": "Cihaz senkronizasyonu",
   "@deviceSync": {

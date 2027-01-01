@@ -190,8 +190,16 @@ class SearchResultCard extends StatelessWidget {
     if (meta.details['ayah'] != null || meta.type == 'quran') {
       return 'midadGoToAyah';
     }
-    return meta.details['page_number'] is int ? 'navigateToBook' : null;
+    return _bookPlace(meta) == null ? null : 'navigateToBook';
   }
+
+  static BookPlace? _bookPlace(SearchMetadata meta) =>
+      AiSearchController.instance.bookPlace(
+        meta.source,
+        page: meta.details['page_number'] as int?,
+        hadithId: meta.type == 'hadith' ? meta.id : null,
+        reference: meta.reference,
+      );
 
   /// كلمات السؤال المهمة وما يقوم مقامها، كما يجدها البحث، بلون مميز.
   List<TextSpan> _highlighted(String text, TextStyle baseStyle, Color color) {
@@ -235,10 +243,8 @@ class SearchResultCard extends StatelessWidget {
       return;
     }
 
-    final pageNumber = meta.details['page_number'];
-    await AiSearchController.instance.openBookPage(
-      meta.source,
-      pageNumber is int ? pageNumber : null,
-    );
+    if (_bookPlace(meta) case final place?) {
+      await AiSearchController.instance.openBookPlace(place);
+    }
   }
 }

@@ -20,6 +20,7 @@ export MIDAD_TAFSIR=…    # التفاسير آية آية، انظر أول ta
 | الأقسام | `python build_section.py quran_tafsir aqeedah hadith fiqh seerah` | ثلاث دقائق |
 | الفحص | `python verify.py ../../assets/json/collections_v2.json` | دقيقة |
 | القياس | `python measure.py --gate` | دقيقة |
+| صفحات الأحاديث | `python hadith_pages.py ../../assets/json/midad_hadith_pages.json` | عشر ثوان، ويُعاد كلما تغيرت الأحاديث |
 | ملفات الإصدار | `python release.py` ثم `dart format` على الملف المكتوب | دقيقة |
 | بيانات اختبار التطبيق | `python fixture.py ../../test/fixtures/midad` ثم `python fixture.py --full .work/parity` | نصف دقيقة |
 
@@ -32,6 +33,7 @@ export MIDAD_TAFSIR=…    # التفاسير آية آية، انظر أول ta
 - `tafsir.py`: آيات القرآن وستة تفاسير. لكل نص سورته وآيته، والنص المشترك بين آيات متتابعة يُذكر مرة.
 - `section.py`: صيغة الملف والبحث المرجعي فيه. نسخة Dart يجب أن تعطي النتائج نفسها.
 - `fixture.py`: قسم صغير بنتائجه لاختبارات Dart، ونتائج الأسئلة كلها لاختبار المطابقة الكامل `test/midad_offline_parity_test.dart`.
+- `hadith_pages.py`: صفحة كل حديث في كتابه من مكتبة التطبيق، لزر الانتقال إلى الكتاب. وما لم يتأكد موضعه يبقى بلا صفحة.
 - `release.py`: يضغط المخرجات، ويكتب أسماءها ووسومها وأحجامها وبصماتها في `services/search_files.dart`. لا يرفع شيئًا.
 - `questions/`: أسئلة القياس. كُتبت آليًا وراجعها صاحب التطبيق، وكذلك المرادفات في `stem.py`. أما `tafsir_new.json` فلم تُراجَع بعد، وقورنت عليها طرق الترتيب، فلا تصلح اختبارًا مستقلًا لها.
 

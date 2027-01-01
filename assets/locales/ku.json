@@ -1864,8 +1864,6 @@
   "midadSectionsFailed": "نەتوانرا بگەڕێین لە: @sections. دووبارە هەوڵ بدەوە.",
   "midadSearchFailed": "گەڕانەکە تەواو نەبوو. دووبارە هەوڵ بدەوە.",
   "midadHistorySaveFailed": "نەتوانرا لە مێژوودا پاشەکەوت بکرێت.",
-  "midadBookUnavailable": "کتێبەکە بەردەست نییە",
-  "midadBookUnavailableDesc": "نەتوانرا کتێبەکە یان لاپەڕەکە بە وردی لە کتێبخانەدا دیاری بکرێت.",
   "midad": "مداد",
   "deviceSync": "هاوکات‌کردنی ئامێرەکان",
   "@deviceSync": {

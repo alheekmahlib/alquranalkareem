@@ -18,7 +18,7 @@ void main() {
   });
 
   test(
-    'all indexed hadith sources resolve to the library book and release',
+    'hadith sources of the previous offline index resolve to the library',
     () {
       const expected = <String, int>{
         'كتاب صحيح البخاري - ط السلطانية': 1681,
@@ -100,4 +100,49 @@ void main() {
       expect(otherEdition!.book.bookNumber, isNot(1363));
     },
   );
+
+  // أسماء المصادر كما هي في قواعد الخادم وملفات الإصدار الثالث، وهي واحدة.
+  test('every indexed book of the library resolves to it', () {
+    const books = <String, int>{
+      'كتاب شرح العقيدة الطحاوية - ط الرسالة': 8352,
+      'كتاب الروح - ابن القيم - ط عطاءات العلم': 390,
+      'كتاب أصول الإيمان لمحمد بن عبد الوهاب - ت الجوابرة': 1395,
+      'كتاب التوحيد لابن عبد الوهاب': 11318,
+      'كتاب العقيدة الواسطية - ت ابن مانع': 18098,
+      'كتاب المغني لابن قدامة - ت التركي': 6910,
+      'كتاب المجموع شرح المهذب - ط المنيرية': 2186,
+      'كتاب بداية المجتهد ونهاية المقتصد': 21739,
+      'كتاب زاد المستقنع في اختصار المقنع - ت العسكر': 11230,
+      'كتاب سير أعلام النبلاء - ط الرسالة': 10906,
+      'كتاب البداية والنهاية - ت التركي': 4445,
+      'كتاب تاريخ الطبري = تاريخ الرسل والملوك، وصلة تاريخ الطبري': 9783,
+      'كتاب مختصر سيرة الرسول صلى الله عليه وسلم لمحمد بن عبد الوهاب': 31465,
+    };
+    for (final MapEntry(key: source, value: number) in books.entries) {
+      final match = LocalSearchBookResolver.resolve(source, collections);
+      expect(match?.book.bookNumber, number, reason: source);
+    }
+  });
+
+  test('a source that names no single edition of the library is refused', () {
+    for (final source in const [
+      'كتاب فقه السنة',
+      'كتاب الرحيق المختوم',
+      'صحيح البخاري',
+      'صحيح مسلم',
+      'سنن أبي داود',
+      'جامع الترمذي',
+      'سنن النسائي',
+      'سنن ابن ماجه',
+      'تفسير السعدي',
+      'تفسير ابن كثير',
+      'تفسير البغوي',
+      'تفسير الطبري',
+      'تفسير القرطبي',
+      'أضواء البيان',
+    ]) {
+      final match = LocalSearchBookResolver.resolve(source, collections);
+      expect(match, isNull, reason: source);
+    }
+  });
 }

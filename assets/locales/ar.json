@@ -1849,8 +1849,6 @@
   "midadSectionsFailed": "تعذّر البحث في: @sections. حاول مرة أخرى.",
   "midadSearchFailed": "تعذّر إكمال البحث. حاول مرة أخرى.",
   "midadHistorySaveFailed": "تعذّر الحفظ في السجل.",
-  "midadBookUnavailable": "الكتاب غير متاح",
-  "midadBookUnavailableDesc": "تعذّر تحديد الكتاب أو موضع الصفحة في المكتبة بدقة.",
   "quranSearch": "القرآن وعلومه",
   "onlineSearch": "الأقسام الشرعية",
   "onlineSearchDesc": "الحديث والفقه والعقيدة والسيرة",

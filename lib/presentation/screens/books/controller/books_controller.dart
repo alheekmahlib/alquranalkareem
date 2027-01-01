@@ -141,6 +141,10 @@ class BooksController extends GetxController {
     }
   }
 
+  /// يوقف تحميل الكتاب ويحذف ما نزل منه، فينتهي [downloadBook] بلا رسالة خطأ.
+  Future<void> cancelBookDownload(int bookNumber) =>
+      AppDownloads.service.cancel('$_bookDownloadPrefix$bookNumber');
+
   static const String _bookDownloadPrefix = 'book_';
 
   DownloadRequest _bookRequest(

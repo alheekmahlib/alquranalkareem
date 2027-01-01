@@ -1866,8 +1866,6 @@
   "midadSectionsFailed": "Hindi makapaghanap sa: @sections. Subukang muli.",
   "midadSearchFailed": "Hindi natapos ang paghahanap. Subukang muli.",
   "midadHistorySaveFailed": "Hindi ma-save sa kasaysayan.",
-  "midadBookUnavailable": "Hindi available ang aklat",
-  "midadBookUnavailableDesc": "Hindi matukoy nang eksakto ang aklat o pahina sa aklatan.",
   "midad": "Midad",
   "deviceSync": "Pag-sync ng mga device",
   "@deviceSync": {

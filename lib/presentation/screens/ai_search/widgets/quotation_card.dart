@@ -50,9 +50,8 @@ class QuotationCard extends StatelessWidget {
                 _buildFullTextButton(theme),
               if (canLoadNextPart) _buildNextPartButton(theme),
               const Spacer(),
-              if (quotation.bookSourceName != null &&
-                  quotation.pageNumber != null)
-                _buildNavigateToBookButton(theme),
+              if (quotation.bookSourceName case final book?)
+                _buildNavigateToBookButton(theme, book),
             ],
           ),
           // النسبة التفصيلية في الأسفل إن وُجدت.
@@ -369,24 +368,31 @@ class QuotationCard extends StatelessWidget {
     });
   }
 
-  /// زر "الانتقال للكتاب" — يفتح الكتاب في الصفحة الصحيحة.
-  Widget _buildNavigateToBookButton(ThemeData theme) {
-    return CustomButton(
-      onPressed: () => AiSearchController.instance.openBookPage(
-        quotation.bookSourceName!,
-        quotation.pageNumber!,
-      ),
-      height: 25,
-      width: 130,
-      isCustomSvgColor: true,
-      svgPath: SvgPath.svgBooksOpenBook,
-      svgColor: theme.colorScheme.surface,
-      title: 'navigateToBook'.tr,
-      textStyle: AppTextStyles.titleMedium(
-        color: theme.colorScheme.surface,
-        fontSize: 12,
-        height: 1.4,
-      ),
-    );
+  /// زر "الانتقال للكتاب"، ولا يظهر لكتاب ليس في المكتبة.
+  Widget _buildNavigateToBookButton(ThemeData theme, String book) {
+    final ctrl = AiSearchController.instance;
+    return Obx(() {
+      final place = ctrl.bookPlace(
+        book,
+        page: quotation.pageNumber,
+        hadithId: quotation.hadithId,
+        reference: quotation.attribution ?? '',
+      );
+      if (place == null) return const SizedBox.shrink();
+      return CustomButton(
+        onPressed: () => ctrl.openBookPlace(place),
+        height: 25,
+        width: 130,
+        isCustomSvgColor: true,
+        svgPath: SvgPath.svgBooksOpenBook,
+        svgColor: theme.colorScheme.surface,
+        title: 'navigateToBook'.tr,
+        textStyle: AppTextStyles.titleMedium(
+          color: theme.colorScheme.surface,
+          fontSize: 12,
+          height: 1.4,
+        ),
+      );
+    });
   }
 }
