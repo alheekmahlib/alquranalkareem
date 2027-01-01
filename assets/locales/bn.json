@@ -1872,8 +1872,6 @@
   "midadSectionsFailed": "এগুলোতে খোঁজা যায়নি: @sections। আবার চেষ্টা করুন।",
   "midadSearchFailed": "অনুসন্ধান সম্পূর্ণ করা যায়নি। আবার চেষ্টা করুন।",
   "midadHistorySaveFailed": "ইতিহাসে সংরক্ষণ করা যায়নি।",
-  "midadBookUnavailable": "বইটি পাওয়া যাচ্ছে না",
-  "midadBookUnavailableDesc": "গ্রন্থাগারে বই বা পৃষ্ঠা সঠিকভাবে নির্ধারণ করা যায়নি।",
   "midad": "মিদাদ",
   "deviceSync": "ডিভাইস সিঙ্ক",
   "@deviceSync": {

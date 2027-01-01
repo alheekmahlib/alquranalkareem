@@ -3,6 +3,7 @@ import 'package:floating_menu_expendable/floating.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:network_kit/network_kit.dart';
 
 import 'fixtures/midad/device.dart';
 import 'fixtures/midad/support.dart';
@@ -191,6 +192,8 @@ void main() {
       final device = FakeDevice();
       addTearDown(device.dispose);
       ctrl = Get.put(AiSearchController(device: device.search));
+      // تسأل البطاقة المكتبة عن كتابها، والمكتبة تتابع التنزيلات.
+      Get.put(DownloadService());
       addTearDown(Get.reset);
       tester.view.physicalSize = const Size(400, 1600);
       tester.view.devicePixelRatio = 1;

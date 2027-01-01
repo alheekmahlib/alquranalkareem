@@ -1866,8 +1866,6 @@
   "midadSectionsFailed": "Tidak dapat mencari di: @sections. Coba lagi.",
   "midadSearchFailed": "Pencarian tidak dapat diselesaikan. Coba lagi.",
   "midadHistorySaveFailed": "Tidak dapat menyimpan ke riwayat.",
-  "midadBookUnavailable": "Kitab tidak tersedia",
-  "midadBookUnavailableDesc": "Kitab atau halaman tidak dapat ditentukan dengan tepat di perpustakaan.",
   "midad": "Midad",
   "deviceSync": "Sinkronisasi perangkat",
   "@deviceSync": {

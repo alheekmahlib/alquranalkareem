@@ -53,6 +53,7 @@ class AiSearchController extends GetxController {
     // يُنشأ أول مرة يُبنى فيها تبويب مداد): من افتتح الشاشة على وضع
     // المساعد لا يمرّ بطريق شاشة الدلالي التي كانت تستدعيها.
     ensureInitialized();
+    _loadHadithPages();
     // زامن حالة "هل يوجد نص؟" مع حقل الإدخال ليُعيد بناء زر الإرسال.
     state.searchTextEditing.addListener(_syncInputText);
     // مرّر قائمة رسائل المساعد للأسفل مع كل رسالة، إلا النصوص المنقولة:
@@ -663,140 +664,60 @@ class AiSearchController extends GetxController {
     _replaceQuotation((q) => identical(q, quotation), (q) => [q, next]);
   }
 
-  /// يفتح كتاب المكتبة المطابق لاسم المصدر عند صفحته، ويعرض تحميله إن لزم.
-  ///
-  /// أرقام كتب مصادر البحث ليست أرقام المكتبة، فالمطابقة بالعنوان الكامل
-  /// وتُرفض عند الالتباس ([LocalSearchBookResolver]).
-  Future<void> openBookPage(String sourceName, int? pageNumber) async {
-    final booksCtrl = BooksController.instance;
-    if (booksCtrl.state.booksInfo.isEmpty) await booksCtrl.fetchBooks();
-    final match = LocalSearchBookResolver.resolve(
-      sourceName,
-      booksCtrl.state.booksInfo,
-    );
-    if (match == null ||
-        pageNumber == null ||
-        pageNumber < 1 ||
-        (match.book.pageTotal > 0 && pageNumber > match.book.pageTotal)) {
-      Get.snackbar(
-        'midadBookUnavailable'.tr,
-        'midadBookUnavailableDesc'.tr,
-        snackPosition: SnackPosition.BOTTOM,
-      );
-      return;
-    }
-    if (booksCtrl.isBookDownloaded(match.book.bookNumber)) {
-      booksCtrl.moveToBookPageByNumber(pageNumber - 1, match.book.bookNumber);
-    } else {
-      _showBookDownloadDialog(match, pageNumber);
+  final _libraryBooks = <String, LocalSearchBookMatch?>{};
+
+  /// صفحات الأحاديث في كتبها، أو null حتى تُحمَّل.
+  final hadithPages = Rxn<HadithPages>();
+
+  Future<void> _loadHadithPages() async {
+    try {
+      hadithPages.value = await HadithPages.load();
+    } catch (e) {
+      log('[AiSearch] hadith pages: $e');
     }
   }
 
-  /// يعرض تحميل الكتاب ثم يفتحه عند اكتماله ما دام الحوار مفتوحاً.
-  void _showBookDownloadDialog(LocalSearchBookMatch match, int pageNumber) {
-    final context = Get.context;
-    if (context == null) return;
+  /// موضع النص في المكتبة، أو null فلا يُعرض زر الانتقال إليه. داخل `Obx`
+  /// يظهر الزر حين تُحمَّل قائمة المكتبة وصفحات الأحاديث.
+  ///
+  /// موضع الحديث يُعرف من [hadithId] و[reference]، وغيره من [page].
+  BookPlace? bookPlace(
+    String source, {
+    int? page,
+    int? hadithId,
+    String reference = '',
+  }) {
+    if (page != null) return _placeOf(source, page);
+    final pages = hadithPages.value;
+    if (pages == null || hadithId == null) return null;
+    final hadith = pages.find(source, hadithId, reference);
+    return hadith == null ? null : _placeOf(hadith.title, hadith.page);
+  }
+
+  /// أرقام كتب مصادر البحث ليست أرقام المكتبة، فالمطابقة بالعنوان الكامل
+  /// وتُرفض عند الالتباس ([LocalSearchBookResolver]).
+  BookPlace? _placeOf(String title, int page) {
+    final library = BooksController.instance.state.booksInfo;
+    if (library.isEmpty) return null;
+    final match = _libraryBooks.putIfAbsent(
+      title,
+      () => LocalSearchBookResolver.resolve(title, library),
+    );
+    if (match == null || page < 1) return null;
+    final total = match.book.pageTotal;
+    return total > 0 && page > total ? null : (match: match, page: page);
+  }
+
+  /// يفتح كتاب المكتبة عند صفحته، ويعرض تحميله إن لزم.
+  Future<void> openBookPlace(BookPlace place) async {
     final booksCtrl = BooksController.instance;
-    final book = match.book;
-    final bookNumber = book.bookNumber;
-    Worker? downloadedWorker;
-    var dialogOpen = true;
-
-    void openDownloadedBook() {
-      if (!dialogOpen || !booksCtrl.isBookDownloaded(bookNumber)) return;
-      downloadedWorker?.dispose();
-      dialogOpen = false;
-      Get.back();
-      booksCtrl.moveToBookPageByNumber(pageNumber - 1, bookNumber);
+    final number = place.match.book.bookNumber;
+    if (booksCtrl.isBookDownloaded(number)) {
+      // رقم الصفحة يبدأ من 1، وترتيبها في القارئ من 0.
+      await booksCtrl.moveToBookPageByNumber(place.page - 1, number);
+    } else {
+      await Get.dialog(BookDownloadDialog(place: place));
     }
-
-    Get.dialog(
-      Obx(
-        () => Dialog(
-          backgroundColor: context.theme.colorScheme.primaryContainer,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                TitleWidget(title: book.bookFullName, horizontalPadding: 0.0),
-                const Gap(12),
-                Text(
-                  'please_download_book_first'.tr,
-                  style: AppTextStyles.titleMedium(
-                    fontSize: 14,
-                    color: context.theme.colorScheme.inversePrimary.withValues(
-                      alpha: 0.6,
-                    ),
-                  ),
-                ),
-                const Gap(16),
-                // Download button + progress bar
-                Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    SizedBox(
-                      width: double.infinity,
-                      child: ContainerButton(
-                        onPressed:
-                            booksCtrl.state.downloading[bookNumber] == true
-                            ? () {}
-                            : () async {
-                                downloadedWorker?.dispose();
-                                downloadedWorker = ever(
-                                  booksCtrl.state.downloaded,
-                                  (_) => openDownloadedBook(),
-                                );
-                                await booksCtrl.downloadBook(
-                                  bookNumber,
-                                  book.bookType,
-                                  match.collection.bookUrlType,
-                                );
-                                openDownloadedBook();
-                              },
-                        height: 44,
-                        width: Get.width,
-                        verticalPadding: 0.0,
-                        horizontalPadding: 0.0,
-                        isTitleCentered: true,
-                        progressBackgroundColor: context
-                            .theme
-                            .colorScheme
-                            .primary
-                            .withValues(alpha: 0.2),
-                        progressColor: context.theme.colorScheme.primary,
-                        svgPath: SvgPath.svgAudioDownload,
-                        backgroundColor: context.theme.colorScheme.surface,
-                        svgColor: context.theme.colorScheme.secondaryContainer,
-                        downloadProgress:
-                            '${booksCtrl.state.downloadProgress[bookNumber] ?? 0}',
-                        isDownloading:
-                            booksCtrl.state.downloading[bookNumber] == true,
-                        title: booksCtrl.state.downloading[bookNumber] == true
-                            ? 'downloading'.tr
-                            : 'download'.tr,
-                      ),
-                    ),
-                  ],
-                ),
-                const Gap(16),
-                TextButton(
-                  onPressed: () => Get.back(),
-                  child: Text('cancel'.tr, style: AppTextStyles.titleSmall()),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    ).whenComplete(() {
-      dialogOpen = false;
-      downloadedWorker?.dispose();
-    });
   }
 
   /// يرسل تقييم [message] ويحفظه معها. [question] نص السؤال، ولا يُمرَّر إلا

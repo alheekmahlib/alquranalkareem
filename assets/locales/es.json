@@ -1872,8 +1872,6 @@
   "midadSectionsFailed": "No se pudo buscar en: @sections. Inténtalo de nuevo.",
   "midadSearchFailed": "No se pudo completar la búsqueda. Inténtalo de nuevo.",
   "midadHistorySaveFailed": "No se pudo guardar en el historial.",
-  "midadBookUnavailable": "Libro no disponible",
-  "midadBookUnavailableDesc": "No se pudo determinar con exactitud el libro o la página en la biblioteca.",
   "midad": "Midad",
   "deviceSync": "Sincronización de dispositivos",
   "@deviceSync": {

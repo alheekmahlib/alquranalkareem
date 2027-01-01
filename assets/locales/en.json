@@ -1880,8 +1880,6 @@
   "midadSectionsFailed": "Could not search in: @sections. Try again.",
   "midadSearchFailed": "The search could not be completed. Try again.",
   "midadHistorySaveFailed": "Could not save to history.",
-  "midadBookUnavailable": "Book not available",
-  "midadBookUnavailableDesc": "Could not determine the exact book or page in the library.",
   "quranSearch": "Quran & Its Sciences",
   "onlineSearch": "Islamic Sciences",
   "onlineSearchDesc": "Hadith, Fiqh, Aqeedah, and Seerah",

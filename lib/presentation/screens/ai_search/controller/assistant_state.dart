@@ -58,6 +58,10 @@ class Quotation {
   /// رقم الصفحة في الكتاب (مستخرج من حقل المرجع في MCP).
   final int? pageNumber;
 
+  /// معرّف الحديث في مصدره، تُعرف به صفحته من الكتاب ([HadithPages]). يبقى
+  /// ولو لم يكن للنص بقية تُجلب بـ [passageId].
+  final int? hadithId;
+
   /// حواشي الكتاب (فروق النسخ، تخريج الأحاديث) مرقمةً.
   final List<String> footnotes;
 
@@ -82,6 +86,7 @@ class Quotation {
     this.passageSource,
     this.bookSourceName,
     this.pageNumber,
+    this.hadithId,
     this.footnotes = const [],
     this.surah,
     this.ayah,
@@ -135,6 +140,7 @@ class Quotation {
     sourceLabel: sourceLabel,
     bookSourceName: bookSourceName,
     pageNumber: pageNumber,
+    hadithId: hadithId,
     footnotes: footnotes,
     surah: surah,
     ayah: ayah,
@@ -159,6 +165,7 @@ class Quotation {
       passageSource: QuotationSource.values.asNameMap()[json['ps']],
       bookSourceName: text('bn'),
       pageNumber: json['pg'] as int?,
+      hadithId: json['hid'] as int?,
       footnotes: [for (final note in json['fn'] as List? ?? const []) '$note'],
       surah: json['su'] as int?,
       ayah: json['ay'] as int?,
@@ -179,6 +186,7 @@ class Quotation {
     if (bookSourceName != null && bookSourceName!.isNotEmpty)
       'bn': bookSourceName,
     'pg': ?pageNumber,
+    'hid': ?hadithId,
     if (footnotes.isNotEmpty) 'fn': footnotes,
     'su': ?surah,
     'ay': ?ayah,

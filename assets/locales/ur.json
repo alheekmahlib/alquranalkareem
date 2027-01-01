@@ -1872,8 +1872,6 @@
   "midadSectionsFailed": "ان میں تلاش نہ ہو سکی: @sections۔ دوبارہ کوشش کریں۔",
   "midadSearchFailed": "تلاش مکمل نہ ہو سکی۔ دوبارہ کوشش کریں۔",
   "midadHistorySaveFailed": "تاریخچے میں محفوظ نہ ہو سکا۔",
-  "midadBookUnavailable": "کتاب دستیاب نہیں",
-  "midadBookUnavailableDesc": "لائبریری میں کتاب یا صفحے کا درست تعین نہ ہو سکا۔",
   "midad": "مداد",
   "deviceSync": "ڈیوائسز کی مطابقت",
   "@deviceSync": {
