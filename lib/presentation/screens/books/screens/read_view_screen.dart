@@ -108,6 +108,14 @@ class ReadViewScreen extends StatelessWidget {
             ),
           ),
         ),
+        // يشغّل جولة القارئ تلقائياً أول مرة — المنطق في _buildPageView
+        // أدناه؛ لا يُبنى ذلك الجسم إلا بعد جهوزية صفحات الكتاب.
+        // يرتفع زر الإعادة فوق شريط القراءة السفلي، ويظهر ويختفي معه.
+        TourReplayButton(
+          bottom: 80.0,
+          barController: booksCtrl.state.navBarController,
+          onPressed: () => AppTour.instance.replayBooksReaderTour(),
+        ),
         Align(
           alignment: Alignment.bottomCenter,
           child: NavBarWidget(
@@ -146,13 +154,6 @@ class ReadViewScreen extends StatelessWidget {
             onSubmitted: (query) =>
                 booksCtrl.searchBooks(query, bookNumber: bookNumber),
           ),
-        ),
-        // يشغّل جولة القارئ تلقائياً أول مرة — المنطق في _buildPageView
-        // أدناه؛ لا يُبنى ذلك الجسم إلا بعد جهوزية صفحات الكتاب.
-        // يرتفع زر الإعادة فوق شريط القراءة السفلي.
-        TourReplayButton(
-          bottom: 80.0,
-          onPressed: () => AppTour.instance.replayBooksReaderTour(),
         ),
       ],
     );
