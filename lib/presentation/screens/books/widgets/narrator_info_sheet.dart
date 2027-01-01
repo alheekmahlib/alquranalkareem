@@ -288,6 +288,7 @@ class NarratorDownloadSheet extends StatelessWidget {
               fontSize: 20,
               fontWeight: FontWeight.bold,
               fontFamily: 'naskh',
+              fontFamilyFallback: honorificsFallback,
               color: context.theme.colorScheme.inversePrimary,
             ),
           ),
@@ -298,6 +299,7 @@ class NarratorDownloadSheet extends StatelessWidget {
             style: TextStyle(
               fontSize: 14,
               fontFamily: 'naskh',
+              fontFamilyFallback: honorificsFallback,
               color: context.theme.colorScheme.inversePrimary.withValues(
                 alpha: .5,
               ),
@@ -325,6 +327,7 @@ class NarratorDownloadSheet extends StatelessWidget {
                     '${(ctrl.downloadProgress.value * 100).toStringAsFixed(0)}%',
                     style: TextStyle(
                       fontFamily: 'naskh',
+                      fontFamilyFallback: honorificsFallback,
                       fontSize: 16,
                       color: context.theme.colorScheme.inversePrimary,
                     ),
@@ -339,7 +342,11 @@ class NarratorDownloadSheet extends StatelessWidget {
                 icon: const Icon(Icons.download),
                 label: const Text(
                   'تحميل',
-                  style: TextStyle(fontFamily: 'naskh', fontSize: 18),
+                  style: TextStyle(
+                    fontFamily: 'naskh',
+                    fontFamilyFallback: honorificsFallback,
+                    fontSize: 18,
+                  ),
                 ),
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 14),

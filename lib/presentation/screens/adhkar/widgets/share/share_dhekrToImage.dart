@@ -94,6 +94,7 @@ Widget buildZekrShareImage({
                               style: const TextStyle(
                                 fontSize: 19,
                                 fontFamily: 'naskh',
+                                fontFamilyFallback: honorificsFallback,
                                 color: Color(0xff161f07),
                               ),
                             ),

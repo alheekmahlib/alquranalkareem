@@ -247,10 +247,11 @@ extension QuranGetters on QuranController {
       );
 
   TafsirStyle get tafsirStyle {
-    return TafsirStyle.defaults(
+    final defaults = TafsirStyle.defaults(
       context: Get.context!,
       isDark: ThemeController.instance.isDarkMode,
-    ).copyWith(
+    );
+    return defaults.copyWith(
       handleWidget: const SizedBox.shrink(),
       backgroundColor: Get.theme.colorScheme.primary,
       textColor: Get.theme.colorScheme.inversePrimary,
@@ -318,6 +319,14 @@ extension QuranGetters on QuranController {
       tajweedStatusTextStyle: AppTextStyles.titleSmall(),
       tafsirIsEmptyNote: 'noTafsirForThisAyah'.tr, // لا يوجد تفسير لهذه الآية
       tajweedDownloadButtonWidget: const TajweedDownloadButton(),
+      // نمط الحزمة الافتراضي نفسه بخط التطبيق؛ `package` يمنع الخط الاحتياطي.
+      tajweedContentTextStyle: TextStyle(
+        fontSize: 22,
+        height: 1.7,
+        color: defaults.tajweedContentTextStyle?.color,
+        fontFamily: 'naskh',
+        fontFamilyFallback: honorificsFallback,
+      ),
       tajweedMarkedTextStyle: AppTextStyles.titleMedium(
         color: Get.theme.colorScheme.surface,
       ),
