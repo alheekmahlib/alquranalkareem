@@ -1453,8 +1453,8 @@
     "type": "text",
     "placeholders": {}
   },
-  "What'sNewDetails18": "۞ Added the «Simplified» interface style: a calmer design without side lines and ornaments, bottom sheets included. Choose it in Settings → Interface style, or keep Classic.\n۞ Improved the Hijri calendar in landscape mode.\n۞ Added the riwayat of Warsh, Qalun, Shubah and Al-Duri, each with its own font, reciters and color.\n۞ Ayah playback options: «Download first», «Play and save» or «Play only».\n۞ Faster ayah downloads; surah downloads continue in the background.",
-  "@What'sNewDetails18": {
+  "What'sNewDetails19": "۞ «Midad» shows book texts as they are, with sources and no generated answer, and says where it searched.\n۞ More accurate results, full hadiths and narrator biographies.\n۞ A result opens its book at the right page, offering the download first if needed. Most hadiths too.\n۞ Offline Midad: more accurate, smaller download, six tafsirs. Already downloaded it? Tap «Upgrade».\n۞ Fixed honorific symbols shown as boxes, and surah names over ayahs in Qalun, Shubah and Al-Duri.",
+  "@What'sNewDetails19": {
     "type": "text",
     "placeholders": {}
   },

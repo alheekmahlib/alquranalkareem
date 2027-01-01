@@ -1454,8 +1454,8 @@
     "type": "text",
     "placeholders": {}
   },
-  "What'sNewDetails18": "۞ «Sade» arayüz stili eklendi: yan çizgiler ve süslemeler olmadan, alt paneller dahil daha sakin bir tasarım. Ayarlar → Arayüz stili bölümünden seçebilirsiniz; Klasik stil de mevcut.\n۞ Yatay modda Hicri takvim iyileştirildi.\n۞ Verş, Kâlûn, Şu'be ve ed-Dûrî rivayetleri eklendi; her birinin yazı tipi, kârileri ve rengi farklı.\n۞ Ayet çalma seçenekleri: «Önce indir», «Çal ve kaydet» veya «Yalnızca çal».\n۞ Ayetler daha hızlı iner, sure indirmeleri arka planda sürer.",
-  "@What'sNewDetails18": {
+  "What'sNewDetails19": "۞ «Midad» kitap metinlerini üretilmiş cevap olmadan, kaynaklarıyla gösterir ve nerede aradığını belirtir.\n۞ Daha isabetli sonuçlar, tam hadisler ve ravi biyografileri.\n۞ Sonuç, kitabını doğru sayfada açar; gerekirse önce indirme sunar. Çoğu hadis de.\n۞ İnternetsiz Midad: daha isabetli, daha küçük indirme, altı tefsir. İndirdiyseniz «Yükselt»e dokunun.\n۞ Kutu görünen saygı simgeleri ve Kâlûn, Şu'be, ed-Dûrî'de ayetlere binen sure adları düzeltildi.",
+  "@What'sNewDetails19": {
     "type": "text",
     "placeholders": {}
   },

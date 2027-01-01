@@ -1454,8 +1454,8 @@
     "type": "text",
     "placeholders": {}
   },
-  "What'sNewDetails18": "۞ Idinagdag ang «Pinasimple» na estilo ng interface: mas payapang disenyo na walang mga linya at palamuti sa gilid, kasama ang mga panel sa ibaba. Piliin ito sa Settings → Estilo ng interface; nananatili ang Klasikong estilo.\n۞ Pinahusay ang Hijri calendar sa landscape mode.\n۞ Idinagdag ang mga riwayah nina Warsh, Qalun, Shubah at Al-Duri, bawat isa ay may sariling font, mga qari at kulay.\n۞ Mga opsyon sa pagpapatugtog ng mga ayah: «I-download muna», «I-play at i-save» o «I-play lamang».\n۞ Mas mabilis na pag-download ng mga ayah, at tuloy ang pag-download ng surah sa background.",
-  "@What'sNewDetails18": {
+  "What'sNewDetails19": "۞ Ipinapakita ng «Midad» ang mismong teksto ng mga aklat kasama ang pinagmulan, walang gawa-gawang sagot, at sinasabi kung saan ito naghanap.\n۞ Mas tumpak na resulta sa «Midad», buong mga hadith, at talambuhay ng mga tagapagsalaysay.\n۞ Binubuksan ng resulta ang aklat sa mismong pahina ng teksto, at iniaalok muna ang pag-download kung wala pa ito. Kasama ang karamihan ng mga hadith.\n۞ Mas tumpak ang «Midad» kahit walang internet, mas maliit ang download, at may anim na tafsir. Kung na-download mo na ito dati, pindutin ang «I-upgrade» sa Midad.\n۞ Inayos ang mga simbolo ng paggalang na lumalabas bilang kahon sa mga aklat at tafsir.\n۞ Inayos ang mga pangalan ng surah na pumapatong sa mga ayah sa riwayah nina Qalun, Shubah at Al-Duri.",
+  "@What'sNewDetails19": {
     "type": "text",
     "placeholders": {}
   },

@@ -1460,8 +1460,8 @@
     "type": "text",
     "placeholders": {}
   },
-  "What'sNewDetails18": "۞ Nuevo estilo de interfaz «Simplificado»: más sereno, sin líneas laterales ni ornamentos, incluidos los paneles inferiores. Elígelo en Ajustes → Estilo de la interfaz, o conserva el Clásico.\n۞ Calendario Hiyri mejorado en horizontal.\n۞ Nuevas riwayas: Warsh, Qalún, Shuba y Al-Duri, con fuente, lectores y color propios.\n۞ Audio de aleyas: «Descargar primero», «Reproducir y guardar» o «Solo reproducir».\n۞ Descarga más rápida de aleyas, y suras en segundo plano.",
-  "@What'sNewDetails18": {
+  "What'sNewDetails19": "۞ «Midad» muestra los textos de los libros con sus fuentes, sin respuestas generadas, e indica dónde buscó.\n۞ Más precisión, hadices completos y biografías de transmisores.\n۞ Cada resultado abre su libro en la página correcta, o permite descargarlo antes; también la mayoría de hadices.\n۞ Midad sin conexión: más preciso, más ligero y con seis tafsires. ¿Ya lo tenías? Pulsa «Actualizar».\n۞ Corregidos símbolos honoríficos y nombres de suras en Qalún, Shuba y Al-Duri.",
+  "@What'sNewDetails19": {
     "type": "text",
     "placeholders": {}
   },

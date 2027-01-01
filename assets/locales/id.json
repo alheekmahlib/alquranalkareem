@@ -1454,8 +1454,8 @@
     "type": "text",
     "placeholders": {}
   },
-  "What'sNewDetails18": "۞ Menambahkan gaya antarmuka «Sederhana»: desain lebih tenang tanpa garis samping dan ornamen, termasuk panel bawah. Pilih di Pengaturan → Gaya antarmuka; gaya Klasik tetap tersedia.\n۞ Peningkatan kalender Hijriah dalam mode lanskap.\n۞ Menambahkan riwayat Warsy, Qalun, Syu'bah, dan Ad-Duri, masing-masing dengan font, qari, dan warna tersendiri.\n۞ Pilihan pemutaran ayat surah: «Unduh dahulu», «Putar dan simpan», atau «Putar saja».\n۞ Unduhan ayat lebih cepat, dan unduhan surah berlanjut di latar belakang.",
-  "@What'sNewDetails18": {
+  "What'sNewDetails19": "۞ «Midad» menampilkan teks kitab apa adanya beserta sumbernya, tanpa jawaban buatan, dan menjelaskan di mana pencarian dilakukan.\n۞ Hasil «Midad» lebih akurat, hadis lengkap, dan biografi perawi.\n۞ Hasil membuka kitabnya tepat di halaman teksnya, dan menawarkan unduhan dahulu jika kitab belum ada. Ini mencakup sebagian besar hadis.\n۞ Pencarian «Midad» tanpa internet lebih akurat, unduhannya lebih kecil, dan mencakup enam tafsir. Jika sudah pernah mengunduhnya, ketuk «Perbarui» di Midad.\n۞ Memperbaiki simbol penghormatan yang tampil sebagai kotak di kitab dan tafsir.\n۞ Memperbaiki nama surah yang menimpa ayat pada riwayat Qalun, Syu'bah, dan Ad-Duri.",
+  "@What'sNewDetails19": {
     "type": "text",
     "placeholders": {}
   },
