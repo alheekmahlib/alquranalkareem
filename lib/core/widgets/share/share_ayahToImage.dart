@@ -173,7 +173,7 @@ class VerseImageCreator extends StatelessWidget {
                     height: 1.8,
                     color: context.theme.colorScheme.inversePrimary,
                     fontFamily: 'naskh',
-                    package: 'quran_library',
+                    fontFamilyFallback: honorificsFallback,
                   ),
                   markedStyle: TextStyle(
                     fontSize: 15,
@@ -181,7 +181,7 @@ class VerseImageCreator extends StatelessWidget {
                     color: context.theme.colorScheme.surface,
                     fontWeight: FontWeight.w700,
                     fontFamily: 'naskh',
-                    package: 'quran_library',
+                    fontFamilyFallback: honorificsFallback,
                   ),
                 ),
                 textAlign: TextAlign.justify,

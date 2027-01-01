@@ -37,6 +37,7 @@ class TextWidget extends StatelessWidget {
                     color: Theme.of(context).hintColor,
                     height: 1.4,
                     fontFamily: 'naskh',
+                    fontFamilyFallback: honorificsFallback,
                     fontSize: TafsirCtrl.instance.fontSizeArabic.value,
                   ),
                 ),

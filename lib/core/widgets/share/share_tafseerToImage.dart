@@ -11,6 +11,7 @@ import '/core/utils/constants/extensions/svg_extensions.dart';
 import '../../../presentation/screens/quran_page/quran.dart';
 import '../../utils/constants/extensions/extensions.dart';
 import '../../utils/constants/svg_constants.dart';
+import '../../utils/helpers/app_text_styles.dart';
 
 class TafseerImageCreator extends StatelessWidget {
   final int verseNumber;
@@ -211,6 +212,7 @@ class TafseerImageCreator extends StatelessWidget {
                                   style: const TextStyle(
                                     fontSize: 13,
                                     fontFamily: 'naskh',
+                                    fontFamilyFallback: honorificsFallback,
                                     color: Color(0xff161f07),
                                   ),
                                 ),

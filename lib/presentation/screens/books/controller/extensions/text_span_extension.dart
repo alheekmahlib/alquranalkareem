@@ -191,6 +191,7 @@ extension TextSpanExtension on String {
               special = const TextStyle(
                 color: Color(0xff008000),
                 fontFamily: 'naskh',
+                fontFamilyFallback: honorificsFallback,
               );
             } else if (isSquareBracketMatch) {
               special = const TextStyle(color: Color(0xff814714));

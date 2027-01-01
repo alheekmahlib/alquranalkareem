@@ -234,6 +234,7 @@ class AdhkarList extends StatelessWidget {
                     color: Theme.of(context).hintColor,
                     height: 1.5,
                     fontFamily: 'naskh',
+                    fontFamilyFallback: honorificsFallback,
                     fontSize: TafsirCtrl.instance.fontSizeArabic.value - 2,
                   ),
                 ),
